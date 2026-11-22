@@ -180,9 +180,11 @@ Download the newest **desktop** release — its tag is named `desktop-v*` — fr
 
 **Windows.** Unzip the downloaded folder anywhere you like, keeping its files
 together, and run `LearnAnywhere.exe` from inside it. No installer; the program
-writes only inside your own user profile. The `Examples` folder in the ZIP holds a
-ready-made English deck and its mask. The [quick start](QUICKSTART.md)
-([Deutsch](QUICKSTART.de.md)) walks a first-time user through every step.
+writes only inside your own user profile. On its first start it offers to set up a
+`LearnAnywhere` folder in Documents and copy a ready-made English deck and its mask
+into it; **Help ▸ Copy examples...** does the same at any time. The
+[quick start](QUICKSTART.md) ([Deutsch](QUICKSTART.de.md)) walks a first-time user
+through every step.
 
 **Windows 11 Smart App Control.** The program is not code-signed. Where Smart App Control
 is active, Windows blocks it with no **Run anyway** and no per-app exception, so the only

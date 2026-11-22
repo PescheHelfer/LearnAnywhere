@@ -231,6 +231,58 @@ enum LearnAnywhereMessage {
   /// Help submenu: opens the bundled user guide.
   helpUserGuide,
 
+  /// Help submenu: copies the bundled example deck and mask to a folder.
+  helpCopyExamples,
+
+  /// Copy examples dialog: title.
+  copyExamplesTitle,
+
+  /// Copy examples dialog: text above the destination folder.
+  copyExamplesBody,
+
+  /// Copy examples / welcome dialog: button that picks another folder.
+  copyExamplesChange,
+
+  /// Copy examples dialog: button that copies.
+  copyExamplesCopy,
+
+  /// Copy examples: title of the prompt shown when the files already exist.
+  copyExamplesConflictTitle,
+
+  /// Copy examples: body of that prompt; replacing loses the deck's flags.
+  copyExamplesConflictBody,
+
+  /// Copy examples conflict prompt: overwrite the existing files.
+  copyExamplesReplace,
+
+  /// Copy examples conflict prompt: keep the files and open the deck.
+  copyExamplesOpenExisting,
+
+  /// Status after copying the examples; `{folder}` is the destination.
+  copyExamplesDone,
+
+  /// Copying the examples failed; `{detail}` is the reason.
+  errorCopyExamplesFailed,
+
+  /// Creating the folder chosen in the welcome dialog failed; `{detail}` is
+  /// the reason.
+  errorCreateFolderFailed,
+
+  /// Welcome dialog: title.
+  welcomeTitle,
+
+  /// Welcome dialog: text above the proposed Start folder.
+  welcomeBody,
+
+  /// Welcome dialog: text below the folder, saying it can be changed later.
+  welcomeHint,
+
+  /// Welcome dialog: checkbox that copies the examples and opens the deck.
+  welcomeCopyExamples,
+
+  /// Welcome dialog: button that stops the dialog from appearing again.
+  welcomeDontAskAgain,
+
   /// About command.
   helpAbout,
 
@@ -1807,7 +1859,33 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.menuLexicon: 'Le&xicon', // top-bar X
       LearnAnywhereMessage.menuHelp: '&Help', // top-bar H
       LearnAnywhereMessage.helpUserGuide: '&User guide', // U
+      LearnAnywhereMessage.helpCopyExamples: '&Copy examples...', // C
       LearnAnywhereMessage.helpAbout: '&About', // A
+      LearnAnywhereMessage.copyExamplesTitle: 'Copy examples',
+      LearnAnywhereMessage.copyExamplesBody:
+          'The example deck and its mask will be copied to this folder:',
+      LearnAnywhereMessage.copyExamplesChange: 'Change...',
+      LearnAnywhereMessage.copyExamplesCopy: 'Copy',
+      LearnAnywhereMessage.copyExamplesConflictTitle: 'Examples already there',
+      LearnAnywhereMessage.copyExamplesConflictBody:
+          'This folder already holds the examples. Replacing them discards '
+          'the difficult-unit flags you have set in the example deck.',
+      LearnAnywhereMessage.copyExamplesReplace: 'Replace',
+      LearnAnywhereMessage.copyExamplesOpenExisting: 'Open existing',
+      LearnAnywhereMessage.copyExamplesDone: 'Examples copied to {folder}.',
+      LearnAnywhereMessage.errorCopyExamplesFailed:
+          'The examples could not be copied: {detail}',
+      LearnAnywhereMessage.errorCreateFolderFailed:
+          'The folder could not be created: {detail}',
+      LearnAnywhereMessage.welcomeTitle: 'Welcome to Learn Anywhere',
+      LearnAnywhereMessage.welcomeBody:
+          'Learn Anywhere keeps your decks in this folder, and every file '
+          'dialog opens there:',
+      LearnAnywhereMessage.welcomeHint:
+          'You can change it at any time under Options ▸ Start folder.',
+      LearnAnywhereMessage.welcomeCopyExamples:
+          'Copy the example deck and open it',
+      LearnAnywhereMessage.welcomeDontAskAgain: "Don't ask again",
       LearnAnywhereMessage.menuOptions: '&Options', // top-bar O
       LearnAnywhereMessage.menuOptionsAdvancedLearning: '&Advanced Learning Options', // A
       LearnAnywhereMessage.menuOptionsStatistics: 'Stat&istics', // I
@@ -2660,7 +2738,36 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.menuLexicon: 'Le&xikon', // top-bar X
       LearnAnywhereMessage.menuHelp: '&Hilfe', // top-bar H
       LearnAnywhereMessage.helpUserGuide: '&Benutzerhandbuch', // B
+      LearnAnywhereMessage.helpCopyExamples: 'Beispiele &kopieren...', // K
       LearnAnywhereMessage.helpAbout: '&Programminfo', // P
+      LearnAnywhereMessage.copyExamplesTitle: 'Beispiele kopieren',
+      LearnAnywhereMessage.copyExamplesBody:
+          'Die Beispiel-Lern-Datei und ihre Maske werden in diesen Ordner '
+          'kopiert:',
+      LearnAnywhereMessage.copyExamplesChange: 'Ändern...',
+      LearnAnywhereMessage.copyExamplesCopy: 'Kopieren',
+      LearnAnywhereMessage.copyExamplesConflictTitle:
+          'Beispiele schon vorhanden',
+      LearnAnywhereMessage.copyExamplesConflictBody:
+          'In diesem Ordner liegen die Beispiele bereits. Wenn Sie sie '
+          'ersetzen, gehen die Kennzeichnungen schwieriger Einheiten verloren, '
+          'die Sie in der Beispiel-Lern-Datei gesetzt haben.',
+      LearnAnywhereMessage.copyExamplesReplace: 'Ersetzen',
+      LearnAnywhereMessage.copyExamplesOpenExisting: 'Vorhandene öffnen',
+      LearnAnywhereMessage.copyExamplesDone: 'Beispiele nach {folder} kopiert.',
+      LearnAnywhereMessage.errorCopyExamplesFailed:
+          'Die Beispiele konnten nicht kopiert werden: {detail}',
+      LearnAnywhereMessage.errorCreateFolderFailed:
+          'Der Ordner konnte nicht erstellt werden: {detail}',
+      LearnAnywhereMessage.welcomeTitle: 'Willkommen bei Learn Anywhere',
+      LearnAnywhereMessage.welcomeBody:
+          'Learn Anywhere legt Ihre Lern-Dateien in diesem Ordner ab, und jeder '
+          'Dateidialog öffnet sich dort:',
+      LearnAnywhereMessage.welcomeHint:
+          'Sie können ihn jederzeit unter Optionen ▸ Startordner ändern.',
+      LearnAnywhereMessage.welcomeCopyExamples:
+          'Beispiel-Lern-Datei kopieren und öffnen',
+      LearnAnywhereMessage.welcomeDontAskAgain: 'Nicht mehr fragen',
       LearnAnywhereMessage.menuOptions: '&Optionen', // top-bar O
       LearnAnywhereMessage.menuOptionsAdvancedLearning: '&Erweiterte Lernoptionen', // E
       LearnAnywhereMessage.menuOptionsStatistics: 'Statisti&ken', // K

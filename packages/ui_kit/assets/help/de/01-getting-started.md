@@ -50,8 +50,27 @@ Die Android-Begleit-App wird von derselben Releases-Seite installiert; siehe
 
 ## Der erste Start
 
-Das Programm öffnet den Bildschirm **Arbeitsbereich**, in dem noch nichts geladen ist;
-entsprechend meldet er **Keine Datei geladen**. Alles Weitere erreichen Sie über die
+Beim allerersten Start öffnet Learn Anywhere **Willkommen bei Learn Anywhere** und schlägt
+einen Ort für Ihre Lern-Dateien vor: einen Ordner `LearnAnywhere` in Ihrem Ordner
+**Dokumente**. **OK** legt ihn an und macht ihn zu Ihrem
+[Startordner](11-settings.md#startordner), sodass sich jeder Dateidialog dort öffnet;
+**Ändern...** wählt stattdessen einen anderen Ordner. Ist **Beispiel-Lern-Datei kopieren
+und öffnen** angehakt, kopiert das Programm außerdem eine fertige Englisch-Lern-Datei
+samt Maske nach `Examples\English` in diesem Ordner und öffnet sie, sodass Sie gleich
+eine Sitzung ausprobieren können. Schließen Sie das Fenster ohne Antwort, erscheint es
+beim nächsten Start wieder; **Nicht mehr fragen** beendet das endgültig. Wurde auf diesem
+Computer schon eine frühere Version von Learn Anywhere benutzt, entfällt die Begrüßung.
+
+Die Beispiele lassen sich jederzeit mit **Hilfe ▸ Beispiele kopieren...** kopieren. Der
+Befehl schlägt `Examples\English` in Ihrem Startordner vor — oder in `LearnAnywhere` in
+Dokumente, wenn kein Startordner gesetzt ist —, lässt Sie den Ordner mit **Ändern...**
+wechseln und öffnet die Lern-Datei, sobald sie kopiert ist. Liegen die Beispiele schon
+dort, fragt er zuerst: **Vorhandene öffnen** behält Ihre Kopie, auch die schwierigen
+Einheiten, die Sie darin gekennzeichnet haben, während **Ersetzen** das Original
+zurückholt.
+
+Ohne die Beispiele öffnet das Programm den Bildschirm **Arbeitsbereich**, in dem noch
+nichts geladen ist; entsprechend meldet er **Keine Datei geladen**. Alles Weitere erreichen Sie über die
 Menüleiste am oberen Rand:
 
 **Datei · Edit · Lern · Statistik · Lexikon · Optionen · Hilfe**

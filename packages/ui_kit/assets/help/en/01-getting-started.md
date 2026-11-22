@@ -45,8 +45,25 @@ The Android companion is installed from the same Releases page; see
 
 ## The first run
 
-The program opens on the **Workspace** screen with nothing loaded, so it reports
-**No file loaded**. Everything is reached from the menu bar along the top:
+On its very first start Learn Anywhere opens **Welcome to Learn Anywhere** and proposes a
+home for your decks: a `LearnAnywhere` folder inside your **Documents** folder. **OK**
+creates it and makes it your [Start folder](11-settings.md#start-folder), so every file
+dialog opens there; **Change...** picks another folder instead. With **Copy the example
+deck and open it** ticked, the program also copies a ready-made English deck and its mask
+into `Examples\English` in that folder and opens the deck, so you can try a session
+straight away. Closing the window without an answer brings it back at the next start;
+**Don't ask again** stops it for good. If an earlier version of Learn Anywhere has already
+been used on this computer, there is no welcome.
+
+The examples can be copied at any time with **Help ▸ Copy examples...**. It proposes
+`Examples\English` in your Start folder — or in `LearnAnywhere` in Documents when no
+Start folder is set — lets you **Change...** the folder, and opens the deck once it is
+copied. If the examples are already there, it asks first: **Open existing** keeps your
+copy, including any difficult units you have marked in it, while **Replace** puts the
+original back.
+
+Without the examples, the program starts on the **Workspace** screen with nothing
+loaded, so it reports **No file loaded**. Everything is reached from the menu bar along the top:
 
 **File · Edit · Learn · Statistics · Lexicon · Options · Help**
 

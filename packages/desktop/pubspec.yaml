@@ -17,6 +17,12 @@ dependencies:
   learn_anywhere_ui_kit:
     path: ../ui_kit
   path: ^1.9.0
+  # The Documents folder as the OS reports it (Windows known folder, XDG on
+  # Linux). The two Dart-only implementations, NOT the path_provider facade:
+  # that one drags path_provider_android and its jni FFI plugin into the
+  # Windows and Linux builds. Both already come in through shared_preferences.
+  path_provider_linux: ^2.2.1
+  path_provider_windows: ^2.3.0
   shared_preferences: ^2.3.2
   window_manager: ^0.3.9
 

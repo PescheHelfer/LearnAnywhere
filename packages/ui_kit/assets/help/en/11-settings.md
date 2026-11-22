@@ -206,13 +206,18 @@ program finds the units you keep getting wrong when a session ends, as described
 **Options ▸ Start folder...** points every file dialog at one folder of your choosing:
 decks, statistics files and masks alike. The prompt shows the folder currently set, if
 any; **Choose folder...** opens a folder picker, **Clear start folder** removes the
-setting again.
+setting again. On its first start the program proposes `LearnAnywhere` in your
+**Documents** folder as the start folder (see
+[Getting started](01-getting-started.md#the-first-run)); an earlier installation keeps
+whatever it had.
 
 With a start folder set, every Load and Save dialog opens there — whatever folder you
 last saved in. That is the point of it: the folder your decks live in stays one click
 away no matter where the last file went. Clearing the setting restores the normal
 behaviour at once, with no restart: each dialog opens again where you last used that
-kind of file, because those folders are remembered underneath the whole time.
+kind of file, because those folders are remembered underneath the whole time. A kind of
+file you have never used yet opens in `LearnAnywhere` in Documents if that folder exists,
+otherwise in Documents itself.
 
 If the start folder is gone — deleted, renamed, or on a drive that is not connected —
 the dialog still opens, at the remembered folder instead. A folder that has vanished

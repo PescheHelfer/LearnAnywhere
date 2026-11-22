@@ -230,14 +230,19 @@ beschrieben:
 **Optionen ▸ Startordner...** richtet jeden Dateidialog auf einen Ordner Ihrer Wahl
 aus: Lern-Dateien, Statistikdateien und Masken gleichermaßen. Der Dialog zeigt den
 derzeit gesetzten Ordner, falls es einen gibt; **Ordner wählen...** öffnet die
-Ordnerauswahl, **Startordner zurücksetzen** entfernt die Einstellung wieder.
+Ordnerauswahl, **Startordner zurücksetzen** entfernt die Einstellung wieder. Beim ersten
+Start schlägt das Programm `LearnAnywhere` in Ihrem Ordner **Dokumente** als Startordner
+vor (siehe [Erste Schritte](01-getting-started.md#der-erste-start)); eine frühere
+Installation behält, was sie hatte.
 
 Mit gesetztem Startordner öffnet sich jeder Lade- und Speicherdialog dort — unabhängig
 davon, wo zuletzt gespeichert wurde. Genau das ist der Zweck: Der Ordner, in dem Ihre
 Lern-Dateien liegen, bleibt einen Klick entfernt, ganz gleich wohin die letzte Datei
 ging. Ein Zurücksetzen stellt das gewohnte Verhalten sofort wieder her, ohne Neustart:
 Jeder Dialog öffnet sich wieder dort, wo diese Art von Datei zuletzt verwendet wurde,
-denn diese Ordner werden die ganze Zeit im Hintergrund weiter gemerkt.
+denn diese Ordner werden die ganze Zeit im Hintergrund weiter gemerkt. Eine Art von
+Datei, die Sie noch nie verwendet haben, öffnet sich in `LearnAnywhere` in Dokumente,
+falls es diesen Ordner gibt, sonst in Dokumente selbst.
 
 Ist der Startordner verschwunden — gelöscht, umbenannt oder auf einem nicht
 verbundenen Laufwerk —, öffnet sich der Dialog trotzdem, dann eben im gemerkten Ordner.

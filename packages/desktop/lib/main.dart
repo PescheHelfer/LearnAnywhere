@@ -6,12 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:learn_anywhere_core/core.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
+import 'package:path_provider_linux/path_provider_linux.dart';
+import 'package:path_provider_windows/path_provider_windows.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'services/window_geometry_service.dart';
 import 'src/about/about_page.dart';
 import 'src/editor/unit_editor_page.dart';
+import 'src/examples/example_copier.dart';
+import 'src/examples/example_dialogs.dart';
 import 'src/file_operations/desktop_document.dart';
 import 'src/file_operations/desktop_file_picker.dart';
 import 'src/file_operations/desktop_file_service.dart';
@@ -36,6 +40,14 @@ Future<void> main() async {
   await windowManager.setPreventClose(true);
   final SharedPreferences sharedPrefs = await SharedPreferences.getInstance();
   final DesktopPrefs prefs = DesktopPrefs(sharedPrefs);
+  // Settled before anything else writes a preference or the settings file,
+  // both of which would make a first-time learner look like an old hand.
+  final bool showWelcome = prefs.takeWelcomeDue(
+    settingsFileExists: File(
+      const DesktopFileService().settingsFilePath(),
+    ).existsSync(),
+  );
+  final String? documentsFolder = await _documentsFolder();
 
   final WindowGeometryService geometryService = WindowGeometryService();
 
@@ -51,7 +63,32 @@ Future<void> main() async {
     await windowManager.focus();
   });
 
-  runApp(LearnAnywhereDesktopApp(prefs: prefs));
+  runApp(
+    LearnAnywhereDesktopApp(
+      prefs: prefs,
+      filePicker: DesktopFilePicker(documentsFolder: documentsFolder),
+      showWelcome: showWelcome,
+    ),
+  );
+}
+
+/// The user's Documents folder as the operating system reports it, or null.
+///
+/// Windows' known folder rather than `%USERPROFILE%\Documents`, which is
+/// wrong wherever OneDrive has moved Documents; the XDG documents directory on
+/// Linux, which a desktop may localize.
+Future<String?> _documentsFolder() async {
+  try {
+    if (Platform.isWindows) {
+      return await PathProviderWindows().getApplicationDocumentsPath();
+    }
+    if (Platform.isLinux) {
+      return await PathProviderLinux().getApplicationDocumentsPath();
+    }
+  } on Object {
+    // Unresolvable: the file picker falls back to the home folder.
+  }
+  return null;
 }
 
 /// Desktop shell for Learn Anywhere.
@@ -63,7 +100,19 @@ final class LearnAnywhereDesktopApp extends StatefulWidget {
     this.filePicker = const DesktopFilePicker(),
     this.speechEngine,
     this.settingsPath,
+    this.showWelcome = false,
+    this.exampleCopier,
   });
+
+  /// Whether to show the first-start welcome dialog once the settings are
+  /// loaded. `main` decides it ([DesktopPrefs.takeWelcomeDue]); it is off by
+  /// default so a widget test sees the program as an existing learner does,
+  /// unless it is testing the welcome itself.
+  final bool showWelcome;
+
+  /// Copies the bundled examples out. Null uses the root bundle; a test
+  /// passes one with a fake asset loader.
+  final ExampleCopier? exampleCopier;
 
   /// Desktop-specific preferences (theme, locale, dialog dirs, window bounds).
   final DesktopPrefs prefs;
@@ -235,6 +284,8 @@ final class _LearnAnywhereDesktopAppState
         filePicker: widget.filePicker,
         speechEngine: _speechEngine,
         settingsPath: widget.settingsPath,
+        showWelcome: widget.showWelcome,
+        exampleCopier: widget.exampleCopier ?? ExampleCopier(),
         appTheme: _appTheme,
         locale: _locale,
         zoomPercent: _zoomPercent,
@@ -340,6 +391,8 @@ final class _DesktopHome extends StatefulWidget {
     required this.filePicker,
     required this.speechEngine,
     required this.settingsPath,
+    required this.showWelcome,
+    required this.exampleCopier,
     required this.appTheme,
     required this.locale,
     required this.zoomPercent,
@@ -359,6 +412,12 @@ final class _DesktopHome extends StatefulWidget {
 
   /// See [LearnAnywhereDesktopApp.settingsPath].
   final String? settingsPath;
+
+  /// See [LearnAnywhereDesktopApp.showWelcome].
+  final bool showWelcome;
+
+  /// See [LearnAnywhereDesktopApp.exampleCopier].
+  final ExampleCopier exampleCopier;
   final _AppTheme appTheme;
   final Locale locale;
   final int zoomPercent;
@@ -726,7 +785,11 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
           autoLoadStatistics: widget.prefs.autoLoadStats,
           autoSaveStatistics: widget.prefs.autoSaveStats,
         );
-    unawaited(_loadSettings());
+    // The welcome may open a deck, so it waits for the settings that deck
+    // opening reads and writes.
+    unawaited(
+      _loadSettings().then((_) => widget.showWelcome ? _offerWelcome() : null),
+    );
   }
 
   @override
@@ -1119,6 +1182,125 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   void _setStartFolder(String? folder) {
     setState(() => _startFolder = folder);
     widget.prefs.setStartFolder(folder);
+  }
+
+  // --- Welcome and examples -------------------------------------------------
+
+  /// The first-start welcome: proposes the Learn Anywhere folder in Documents
+  /// as Start folder and offers to copy the examples into it.
+  ///
+  /// Closing the dialog leaves the welcome pending, so it returns at the next
+  /// start; only OK (once the folder exists) and Don't ask again settle it.
+  Future<void> _offerWelcome() async {
+    await WidgetsBinding.instance.endOfFrame;
+    final String? documents = _filePicker.documentsOrHome();
+    if (!mounted || documents == null) {
+      return;
+    }
+    final WelcomeAnswer? answer = await showWelcomeDialog(
+      context: context,
+      proposedFolder: ExamplePaths.learnAnywhereFolder(documents),
+      pickFolder: _pickExampleFolder,
+    );
+    if (!mounted) {
+      return;
+    }
+    switch (answer) {
+      case null:
+        break;
+      case WelcomeDeclined():
+        widget.prefs.markWelcomeDeclined();
+      case WelcomeAccepted(:final String folder, :final bool copyExamples):
+        bool created = false;
+        await _guardedFileOperation(() async {
+          await widget.exampleCopier.createFolder(folder);
+          created = true;
+        });
+        if (!created || !mounted) {
+          break;
+        }
+        _setStartFolder(folder);
+        widget.prefs.markWelcomed();
+        if (copyExamples) {
+          await _copyExamplesTo(ExamplePaths.destination(folder));
+        }
+    }
+    if (mounted) {
+      _restoreContentFocus();
+    }
+  }
+
+  /// Help ▸ Copy examples…: asks where to, then copies and opens the deck.
+  ///
+  /// Offered in the Start folder, else in the Learn Anywhere folder in
+  /// Documents — the place a first-time learner was offered at the welcome.
+  Future<void> _copyExamples() async {
+    final String base = ExamplePaths.examplesBase(
+      startFolder: _usableStartFolder,
+      documentsFolder: _filePicker.documentsOrHome() ?? Directory.current.path,
+    );
+    final String? destination = await showCopyExamplesDialog(
+      context: context,
+      initialDestination: ExamplePaths.destination(base),
+      pickFolder: _pickExampleFolder,
+    );
+    if (destination != null && mounted) {
+      await _copyExamplesTo(destination);
+    }
+    if (mounted) {
+      _restoreContentFocus();
+    }
+  }
+
+  /// Copies the examples into [destination], asking first when they are
+  /// already there, and opens the example deck.
+  Future<void> _copyExamplesTo(String destination) async {
+    bool keepExisting = false;
+    if (widget.exampleCopier.anyExist(destination)) {
+      final ExampleConflictChoice? choice = await showExampleConflictDialog(
+        context,
+      );
+      if (choice == null || !mounted) {
+        return;
+      }
+      keepExisting = choice == ExampleConflictChoice.openExisting;
+    }
+    String? deckPath;
+    await _guardedFileOperation(() async {
+      deckPath = await widget.exampleCopier.copyTo(
+        destination,
+        keepExisting: keepExisting,
+      );
+    });
+    final String? opened = deckPath;
+    if (opened == null || !mounted) {
+      return;
+    }
+    await _openDeckPath(opened);
+    // Only a plain success is restated: a note the opening raised (an
+    // unreadable lifetime record, a mask remark) says more than this would.
+    if (!keepExisting &&
+        mounted &&
+        _document.deckPath == opened &&
+        _lastFileStatus ==
+            LearnAnywhereLocalizations.of(
+              context,
+            ).message(LearnAnywhereMessage.fileOpenDeckDone)) {
+      _setFileStatus(
+        LearnAnywhereMessage.copyExamplesDone,
+        placeholders: <String, String>{'folder': destination},
+      );
+    }
+  }
+
+  /// Lets the learner pick a folder for the examples or the welcome, opening
+  /// at [current] or, while that does not exist yet, at its parent.
+  Future<String?> _pickExampleFolder(String current) {
+    return _filePicker.pickDirectory(
+      initialDirectory: _filePicker.directoryExists(current)
+          ? current
+          : _filePicker.directoryOf(current),
+    );
   }
 
   // --- Session statistics auto-save target (§3.7) ---------------------------
@@ -1994,6 +2176,13 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
             onPressed: () => unawaited(_showHelpDialog()),
             child: MenuAcceleratorLabel(
               messages.message(LearnAnywhereMessage.helpUserGuide),
+              builder: menuAcceleratorBuilder,
+            ),
+          ),
+          MenuItemButton(
+            onPressed: () => unawaited(_copyExamples()),
+            child: MenuAcceleratorLabel(
+              messages.message(LearnAnywhereMessage.helpCopyExamples),
               builder: menuAcceleratorBuilder,
             ),
           ),

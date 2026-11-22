@@ -6,7 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Typed wrapper around [SharedPreferences] for desktop-specific settings.
 ///
 /// Covers UI theme, UI language, the zoom level, the content frame, the start
-/// folder, and last-used file-dialog directories.
+/// folder, whether the welcome dialog is still due, and last-used file-dialog
+/// directories.
 /// Window geometry is handled separately by `WindowGeometryService`.
 /// Pure learning-engine settings are stored in the JSON settings file
 /// managed by the core package.
@@ -27,6 +28,11 @@ final class DesktopPrefs {
   static const String _keyContentFrame = 'content_frame';
   static const String _keyAutoLoadStats = 'auto_load_stats';
   static const String _keyAutoSaveStats = 'auto_save_stats';
+  static const String _keyWelcome = 'welcome';
+
+  static const String _welcomePending = 'pending';
+  static const String _welcomeDone = 'done';
+  static const String _welcomeDeclined = 'declined';
 
   // --- Theme & locale -------------------------------------------------------
 
@@ -94,6 +100,43 @@ final class DesktopPrefs {
       unawaited(_prefs.setString(_keyStartFolder, value));
     }
   }
+
+  // --- Welcome ----------------------------------------------------------------
+
+  /// Settles, once per start, whether the welcome dialog is due, and returns
+  /// the answer.
+  ///
+  /// With nothing recorded yet, a learner who already has a settings file or
+  /// any stored preference is not new: they are recorded as welcomed and
+  /// never asked. A genuinely first start is recorded as pending, so closing
+  /// the dialog without an answer brings it back at the next start — by then
+  /// the window geometry alone would make the learner look like an old hand.
+  /// Only [markWelcomed] and [markWelcomeDeclined] end the asking.
+  bool takeWelcomeDue({required bool settingsFileExists}) {
+    switch (_prefs.getString(_keyWelcome)) {
+      case _welcomePending:
+        return true;
+      case _welcomeDone:
+      case _welcomeDeclined:
+        return false;
+    }
+    final bool existingLearner =
+        settingsFileExists || _prefs.getKeys().isNotEmpty;
+    unawaited(
+      _prefs.setString(
+        _keyWelcome,
+        existingLearner ? _welcomeDone : _welcomePending,
+      ),
+    );
+    return !existingLearner;
+  }
+
+  /// Records that the learner confirmed the welcome dialog.
+  void markWelcomed() => unawaited(_prefs.setString(_keyWelcome, _welcomeDone));
+
+  /// Records that the learner asked never to see the welcome dialog again.
+  void markWelcomeDeclined() =>
+      unawaited(_prefs.setString(_keyWelcome, _welcomeDeclined));
 
   // --- Last-used dialog directories -----------------------------------------
 

@@ -9,7 +9,21 @@ language the project does not use, or there is a real gap worth adding.
 
 **Start folder** — the folder every file dialog opens at when one is set. Not the "home
 directory": the operating-system home is already what the file picker falls back to on
-its own, and the two must stay distinguishable in prose. German: **Startordner**.
+its own, and the two must stay distinguishable in prose. Not the *Learn Anywhere folder*
+either, which is only the one proposed at the *welcome*; the learner may choose any
+other, or none. German: **Startordner**.
+
+**Learn Anywhere folder** — the folder named `LearnAnywhere` inside the learner's
+Documents folder: the home for decks proposed to a first-time learner. A suggestion and a
+fallback, never a requirement; nothing breaks when it does not exist.
+
+**Welcome** — the one-time greeting at a learner's very first start, which proposes the
+Learn Anywhere folder as start folder and offers the *examples*. Not an installer: it
+belongs to the program, whichever way it was installed. German: **Willkommen**.
+
+**Examples** — the ready-made English deck and its mask that ship inside the program and
+are copied out for the learner to practise. Once copied they are an ordinary deck and
+mask of the learner's, with statistics and flags of their own. German: **Beispiele**.
 
 **Content frame** — the centred, width-limited box a screen's content sits in. Not the
 mask, which sits inside it. Not the window, which the frame sits inside in turn. German:

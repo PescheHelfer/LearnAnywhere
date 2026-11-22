@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart' as fs;
+import 'package:learn_anywhere_core/core.dart';
 import 'package:path/path.dart' as p;
 
 /// Bridges desktop file operations to the native OS open/save dialogs.
@@ -15,7 +16,14 @@ import 'package:path/path.dart' as p;
 /// starting directory each dialog was opened with.
 class DesktopFilePicker {
   /// Creates a desktop file picker.
-  const DesktopFilePicker();
+  const DesktopFilePicker({this.documentsFolder});
+
+  /// The user's Documents folder as the operating system reports it, resolved
+  /// once at start-up: Windows' known folder, which follows a OneDrive
+  /// redirection, or the XDG documents directory on Linux. Null when it could
+  /// not be resolved, and in a test that passes none; the profile/home folder
+  /// stands in then.
+  final String? documentsFolder;
 
   /// Shows a native "Open file" dialog filtered to [extension].
   ///
@@ -65,8 +73,8 @@ class DesktopFilePicker {
   /// Returns the folder the dialog should open in.
   ///
   /// Uses the folder of [currentPath] when a file is loaded, otherwise the
-  /// user's documents folder (Windows) or home folder, falling back to the
-  /// current working directory.
+  /// Learn Anywhere folder in Documents when it exists, else Documents (or the
+  /// home folder), else null so the dialog picks for itself.
   String? initialDirectory(String? currentPath) {
     if (currentPath != null) {
       final String directory = directoryOf(currentPath);
@@ -99,18 +107,28 @@ class DesktopFilePicker {
     return directory == '.' && !path.startsWith('.') ? '' : directory;
   }
 
-  String? _documentsOrHome() {
+  /// The user's Documents folder, else their profile/home folder, else null.
+  ///
+  /// The base the Learn Anywhere folder and the examples are offered in.
+  String? documentsOrHome() {
+    final String? documents = documentsFolder;
+    if (documents != null && documents.isNotEmpty) {
+      return documents;
+    }
     final Map<String, String> env = Platform.environment;
-    final String? base = Platform.isWindows
-        ? env['USERPROFILE']
-        : env['HOME'];
-    if (base == null || base.isEmpty) {
+    final String? home = Platform.isWindows ? env['USERPROFILE'] : env['HOME'];
+    return home == null || home.isEmpty ? null : home;
+  }
+
+  /// Where a dialog opens when nothing more specific applies: the Learn
+  /// Anywhere folder inside Documents when it exists, else Documents (or
+  /// home).
+  String? _documentsOrHome() {
+    final String? base = documentsOrHome();
+    if (base == null) {
       return null;
     }
-    // Prefer the user's documents folder on both platforms, falling back to the
-    // profile/home root when it doesn't exist (a Linux desktop may localize or
-    // omit ~/Documents entirely).
-    final Directory documents = Directory(p.join(base, 'Documents'));
-    return documents.existsSync() ? documents.path : base;
+    final String learnAnywhere = ExamplePaths.learnAnywhereFolder(base);
+    return directoryExists(learnAnywhere) ? learnAnywhere : base;
   }
 }
