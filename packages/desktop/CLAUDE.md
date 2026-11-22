@@ -73,6 +73,39 @@ and **Help ▸ Copy examples…**. One step is easy to forget:
   outgoing version, as above. The link breaks if the asset is renamed, so keep the file
   name pattern.
 
+## Building the Store package (MSIX)
+
+The Microsoft Store build is an MSIX made by the `msix` tool from the `msix_config`
+block in `pubspec.yaml`. The tool is activated **globally at a pinned version**, never
+added as a dependency — why is in the comment above `msix_config`:
+
+```powershell
+dart pub global activate msix 3.18.0      # once per machine
+cd packages/desktop
+dart pub global run msix:create           # local test package, signed with msix's test certificate
+dart pub global run msix:create --store   # unsigned upload package; the Store signs it
+```
+
+Both run `flutter build windows --release` first and write
+`build/msix/Learn_Anywhere.msix`.
+
+- **Local test package.** Signed with the test certificate bundled in `msix`; installing
+  that certificate needs administrator rights (the tool offers to). Then
+  `Add-AppxPackage build\msix\Learn_Anywhere.msix`, or double-click it. It installs
+  beside the ZIP build without touching it. Remove it with
+  `Get-AppxPackage *LearnAnywhere* | Remove-AppxPackage`.
+- **Store package.** Needs the real `identity_name`, `publisher` (`CN=...`) and
+  `publisher_display_name` from **Partner Center ▸ Product identity**; replace the
+  placeholders before the first upload and keep them from then on — they are the app's
+  identity, and changing them makes a different app.
+- **Version.** Taken from `version:` as `X.Y.Z.0`. Every Store upload needs a higher
+  version than the last, so a resubmission of the same code still bumps the patch number
+  (and the About history, per the bump rule above).
+- **Taskbar identity.** A packaged process runs under the package's own AppUserModelID;
+  `windows/runner/main.cpp` sets `kAppUserModelId` only when unpackaged. Check that
+  pinning works after any change there.
+- **Never commit** `.msix`, `.pfx` or `.cer` files; `.gitignore` covers them.
+
 ## Keep `test/*.dart` in sync with UI drift
 
 Widget tests here find things by exact string/key, so they silently rot when the UI

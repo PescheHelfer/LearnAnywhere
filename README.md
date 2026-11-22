@@ -250,6 +250,8 @@ melos run test:core          # pure-Dart core suite
 flutter test                 # run inside packages/ui_kit and packages/desktop
 
 flutter build windows        # from packages/desktop
+dart pub global run msix:create   # from packages/desktop: Microsoft Store package (MSIX),
+                                  # after `dart pub global activate msix 3.18.0`
 flutter build linux          # from packages/desktop
 
 # from packages/mobile; needs the Android SDK and NDK

@@ -67,6 +67,16 @@ app.*.map.json
 /appimage-build/
 *.AppImage
 
+# Microsoft Store packages and signing material — built locally, never committed.
+# A certificate or its private key in the repository would let anyone sign as us.
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.msixupload
+*.pfx
+*.cer
+
 # IDE metadata
 .idea/
 *.iml

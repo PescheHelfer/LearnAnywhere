@@ -1,5 +1,6 @@
 name: learn_anywhere_desktop
-description: Desktop shell for Learn Anywhere on Windows and Linux.
+# Also the package description the Microsoft Store package shows (msix_config).
+description: Learn Anywhere, a vocabulary trainer for Windows and Linux.
 publish_to: 'none'
 version: 1.3.0+1
 
@@ -42,3 +43,27 @@ flutter:
     # Copied out byte for byte by Help > Copy examples and the welcome dialog;
     # file names must match exampleFileNames in core's example_paths.dart.
     - assets/examples/English/
+
+# Microsoft Store package (MSIX), built by the msix tool activated GLOBALLY at a
+# pinned version — not a dev dependency: msix 3.x needs image ^4, which mobile's
+# flutter_launcher_icons 0.9.3 (image ^3) keeps out of the workspace, and the
+# msix 2.x the solver falls back to registers a bogus "none" plugin in the
+# Windows runner. Steps: packages/desktop/CLAUDE.md, "Building the Store package".
+#
+# - identity_name (and the publisher it pairs with, left out here so the msix
+#   test certificate supplies one) are PLACEHOLDERS until Partner Center >
+#   Product identity assigns the real values.
+# - The package version is derived from `version:` above as X.Y.Z.0; the Store
+#   reserves the fourth number and requires it to be 0. Never set msix_version.
+# - No capabilities are listed on purpose: the manifest then declares only
+#   runFullTrust, which every packaged desktop app has. Add none without a
+#   feature that needs it — each one is justified to Store certification.
+msix_config:
+  display_name: Learn Anywhere
+  publisher_display_name: SbitFire Software
+  identity_name: SbitFireSoftware.LearnAnywhere
+  logo_path: ../../design/icons/learn-anywhere-1024.png
+  languages: en-us, de-de
+  architecture: x64
+  output_path: build/msix
+  output_name: Learn_Anywhere
