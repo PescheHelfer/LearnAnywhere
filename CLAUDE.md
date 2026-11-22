@@ -26,6 +26,11 @@ mismatch** instead of silently editing the other. Values that must agree:
 | default size | `1280×720` | `runner/main.cpp` | `runner/my_application.cc` |
 | company | `SbitFire Software` | `Runner.rc` `CompanyName` | — |
 
+`kAppUserModelId` applies only to the unpackaged (ZIP) build. An MSIX / Microsoft Store
+install runs under its package's own AppUserModelID, which the runner deliberately leaves
+alone (overriding it breaks taskbar pinning); the package identity itself comes from
+Partner Center and lives in `msix_config` in `packages/desktop/pubspec.yaml`.
+
 The native binary name is **not** the Dart package name: `packages/desktop/pubspec.yaml`
 is still `learn_anywhere_desktop` and every `package:learn_anywhere_desktop/...` import
 depends on it. Never "fix" one to match the other. When Android arrives, its
