@@ -33,3 +33,6 @@ flutter:
   # not listed as a whole.
   assets:
     - assets/icons/learn_anywhere_128.png
+    # Copied out byte for byte by Help > Copy examples and the welcome dialog;
+    # file names must match exampleFileNames in core's example_paths.dart.
+    - assets/examples/English/

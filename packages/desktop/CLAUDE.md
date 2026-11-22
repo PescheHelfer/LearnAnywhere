@@ -63,10 +63,10 @@ definition, which is how the AppImage version silently sat a release behind.
 ## Releasing the Windows ZIP
 
 The release ZIP is packed by hand from `build/windows/x64/runner/Release/`, with no
-top-level folder inside it. Two steps are easy to forget:
+top-level folder inside it. It carries no `Examples` folder any more: the example deck
+and mask are app assets (`assets/examples/English/`), copied out by the welcome dialog
+and **Help ▸ Copy examples…**. One step is easy to forget:
 
-- Copy the repo's `examples/English/` into the ZIP as `Examples/English/`. The root
-  `QUICKSTART.md` / `QUICKSTART.de.md` tell first-time users to copy it from there.
 - Both quick-start files link straight to the ZIP
   (`.../releases/download/desktop-vX.Y.Z/Learn_Anywhere-X.Y.Z-x86_64.zip`) and name the
   version in the link text. Update both whenever the version changes. Grep for the
