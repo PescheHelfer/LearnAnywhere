@@ -247,3 +247,15 @@ Two separate stores, both entirely local — nothing here is ever sent anywhere:
 
 Neither file needs to be touched by hand — everything in it is reachable from the menus
 described in this chapter — but both are plain, readable text if you ever want to look.
+
+## Privacy
+
+Learn Anywhere works entirely on your computer. It has no account, no advertising and no
+usage tracking, and it never connects to the internet: your decks, masks, statistics and
+settings stay in the files and folders described above. Speech uses the voices installed
+in your operating system, which speak on your computer too. Links in this guide are
+offered for copying rather than opened, so even they do not reach the internet unless you
+paste them into a browser yourself.
+
+The full privacy policy is in `PRIVACY.md` in the program's source repository,
+<https://github.com/PescheHelfer/LearnAnywhere>.

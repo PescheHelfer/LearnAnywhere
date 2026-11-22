@@ -278,3 +278,16 @@ irgendwohin gesendet:
 Keine der beiden Dateien muss von Hand angefasst werden — alles darin ist über die in
 diesem Kapitel beschriebenen Menüs erreichbar —, aber beide sind reiner, lesbarer Text,
 falls Sie doch einmal nachsehen möchten.
+
+## Datenschutz
+
+Learn Anywhere arbeitet vollständig auf Ihrem Computer. Es gibt kein Konto, keine Werbung
+und keine Nutzungsauswertung, und das Programm verbindet sich nie mit dem Internet: Ihre
+Lern-Dateien, Masken, Statistiken und Einstellungen bleiben in den oben beschriebenen
+Dateien und Ordnern. Die Sprachausgabe verwendet die in Ihrem Betriebssystem installierten
+Stimmen, die ebenfalls auf Ihrem Computer sprechen. Links in diesem Handbuch werden zum
+Kopieren angeboten statt geöffnet, sodass selbst sie das Internet erst erreichen, wenn Sie
+sie selbst in einen Browser einfügen.
+
+Die vollständige Datenschutzerklärung steht in `PRIVACY.de.md` im Quellcode-Repository
+des Programms, <https://github.com/PescheHelfer/LearnAnywhere>.

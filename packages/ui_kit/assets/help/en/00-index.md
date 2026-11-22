@@ -35,7 +35,7 @@ learning units, and the drill still runs until everything is mastered.
 | [How answers are judged](08-answer-evaluation.md) | Matching rules, near misses, and correcting a verdict |
 | [Statistics](09-statistics.md) | Accuracy buckets, the unit list, and building a deck of the hard ones |
 | [The lexicon](10-lexicon.md) | Searching loaded units, and searching across files on disk |
-| [Settings](11-settings.md) | Learning options, appearance, language, speech, and where settings are stored |
+| [Settings](11-settings.md) | Learning options, appearance, language, speech, the start folder, where settings are stored, and privacy |
 | [Keyboard shortcuts](12-keyboard-shortcuts.md) | Every key the program listens to |
 | [Troubleshooting](13-troubleshooting.md) | What the warnings mean and how to get out of trouble |
 | [The Android companion](14-android-companion.md) | The read-only phone app: importing decks, practising, and what it leaves out |

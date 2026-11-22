@@ -320,6 +320,12 @@ which wrote the code.
 Learn Anywhere is an independent, unofficial project and is not affiliated with or
 endorsed by Ulrich Veigel Softwareservice.
 
+## Privacy
+
+Learn Anywhere collects no personal data: no account, no advertising, no tracking, and no
+network connections. Your decks, statistics and settings stay on your device. The full
+statement is in [`PRIVACY.md`](PRIVACY.md) ([Deutsch](PRIVACY.de.md)).
+
 ## License
 
 Learn Anywhere is free software: you can redistribute it and/or modify it under the
