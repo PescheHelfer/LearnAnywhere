@@ -248,6 +248,12 @@ Two separate stores, both entirely local — nothing here is ever sent anywhere:
 Neither file needs to be touched by hand — everything in it is reachable from the menus
 described in this chapter — but both are plain, readable text if you ever want to look.
 
+**Installed from the Microsoft Store.** Windows keeps the settings of a Store app in a
+private folder of that app instead of `%APPDATA%`, and deletes them when you uninstall
+it. Settings an earlier ZIP version left in `%APPDATA%` are picked up and kept up to date
+where they are, so switching from the ZIP to the Store loses nothing. Your decks, masks
+and statistics live in folders you chose and are never touched by an uninstall.
+
 ## Privacy
 
 Learn Anywhere works entirely on your computer. It has no account, no advertising and no

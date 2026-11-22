@@ -7,27 +7,34 @@ zeigen [Der Mask Editor](05-mask-editor.md) und
 
 ## Installation
 
-Laden Sie die neueste **Desktop**-Version, deren Tag mit `desktop-v` beginnt, von der
+**Windows, aus dem Microsoft Store.** Der einfachste Weg: Öffnen Sie die App **Microsoft
+Store**, suchen Sie nach **Learn Anywhere** und installieren Sie es. Danach startet es wie
+jede andere App aus dem Startmenü, Windows hält es aktuell, und keine der Warnungen weiter
+unten betrifft Sie. Eine Deinstallation unter **Einstellungen ▸ Apps** entfernt das
+Programm samt seinen Einstellungen; Ihre Lern-Dateien, Masken und Statistiken bleiben, wo
+Sie sie gespeichert haben.
+
+**Windows, als ZIP.** Für einen Computer ohne Store oder um das Programm auf einem
+USB-Stick mitzunehmen, laden Sie die neueste **Desktop**-Version, deren Tag mit
+`desktop-v` beginnt, von der
 [Releases-Seite](https://github.com/PescheHelfer/LearnAnywhere/releases) herunter.
+Entpacken Sie den heruntergeladenen Ordner an einen beliebigen Ort — die Dateien darin
+gehören zusammen — und starten Sie `LearnAnywhere.exe` aus diesem Ordner heraus. Das
+Programm braucht keine Installation und schreibt nichts außerhalb Ihres eigenen
+Benutzerprofils.
 
-**Windows.** Entpacken Sie den heruntergeladenen Ordner an einen beliebigen Ort — die
-Dateien darin gehören zusammen — und starten Sie `LearnAnywhere.exe` aus diesem Ordner
-heraus. Das Programm braucht keine Installation und schreibt nichts außerhalb Ihres
-eigenen Benutzerprofils. Im Ordner liegt auch ein Ordner `Examples` mit einer fertigen
-Englisch-Lern-Datei und ihrer Maske. Kopieren Sie ihn vor dem Üben dorthin, wo Sie Ihre
-eigenen Dateien aufbewahren, denn die Statistik wird neben der Lern-Datei gespeichert.
-
-Learn Anywhere ist kostenlos und nicht mit einem kostenpflichtigen Zertifikat signiert,
-daher kann Windows sich beim ersten Start melden. Das blaue Fenster **Der Computer wurde
-durch Windows geschützt** ist harmlos: Wählen Sie **Weitere Informationen** und dann
+Die ZIP-Version ist nicht mit einem kostenpflichtigen Zertifikat signiert, daher kann
+Windows sich beim ersten Start melden. Das blaue Fenster **Der Computer wurde durch
+Windows geschützt** ist harmlos: Wählen Sie **Weitere Informationen** und dann
 **Trotzdem ausführen**.
 
 **Smart App Control.** Auf manchen Computern mit Windows 11 blockiert eine strengere
-Funktion das Programm ganz und bietet kein **Trotzdem ausführen** an. Smart App Control
-(auch **Intelligente App-Steuerung** genannt) stoppt jedes Programm, das weder signiert
-noch Microsoft schon bekannt ist; die Meldung bedeutet also nicht, dass ein Virus gefunden
-wurde. Ausnahmen für einzelne Programme gibt es nicht: Learn Anywhere läuft nur, wenn Sie
-die Funktion für den ganzen Computer ausschalten, und zwar unter **Windows-Sicherheit ▸
+Funktion die ZIP-Version ganz und bietet kein **Trotzdem ausführen** an. Die Version aus
+dem Microsoft Store ist davon nicht betroffen; sie zu installieren ist also der einfache
+Ausweg. Smart App Control (auch **Intelligente App-Steuerung** genannt) stoppt jedes
+Programm, das weder signiert noch Microsoft schon bekannt ist; die Meldung bedeutet also
+nicht, dass ein Virus gefunden wurde. Ausnahmen für einzelne Programme gibt es nicht: Die
+ZIP-Version läuft nur, wenn Sie die Funktion für den ganzen Computer ausschalten, und zwar unter **Windows-Sicherheit ▸
 App- & Browsersteuerung** in den Einstellungen für Smart App Control. Der Computer bleibt
 geschützt, denn Microsoft Defender und die blaue Warnung arbeiten weiter. Es fällt nur die
 zusätzliche Prüfung weg, die unbekannte Programme vor dem Start stoppt, und zwar für alle
@@ -35,7 +42,7 @@ Programme auf diesem Computer. Gehört er nicht Ihnen, fragen Sie also zuerst di
 der er gehört. Windows warnt vielleicht, dass sich die Funktion nur durch Zurücksetzen
 oder Neuinstallieren von Windows wieder einschalten lässt; dann gilt die Entscheidung auf
 Dauer. Neuere Versionen von Windows 11 haben diese Einschränkung nicht mehr, aber sobald
-die Funktion wieder an ist, blockiert sie Learn Anywhere erneut.
+die Funktion wieder an ist, blockiert sie die ZIP-Version erneut.
 
 **Linux.** Learn Anywhere wird als AppImage ausgeliefert. Machen Sie es ausführbar und
 starten Sie es:

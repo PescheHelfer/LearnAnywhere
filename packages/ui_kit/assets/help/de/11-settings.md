@@ -279,6 +279,13 @@ Keine der beiden Dateien muss von Hand angefasst werden — alles darin ist übe
 diesem Kapitel beschriebenen Menüs erreichbar —, aber beide sind reiner, lesbarer Text,
 falls Sie doch einmal nachsehen möchten.
 
+**Aus dem Microsoft Store installiert.** Windows bewahrt die Einstellungen einer
+Store-App in einem eigenen Ordner dieser App auf statt in `%APPDATA%` und löscht sie bei
+der Deinstallation. Einstellungen, die eine frühere ZIP-Version in `%APPDATA%`
+hinterlassen hat, werden übernommen und dort weitergeführt; beim Wechsel von der ZIP- zur
+Store-Version geht also nichts verloren. Ihre Lern-Dateien, Masken und Statistiken liegen
+in Ordnern Ihrer Wahl und bleiben von einer Deinstallation unberührt.
+
 ## Datenschutz
 
 Learn Anywhere arbeitet vollständig auf Ihrem Computer. Es gibt kein Konto, keine Werbung
