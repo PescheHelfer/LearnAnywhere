@@ -87,13 +87,33 @@ dart pub global run msix:create --store   # unsigned upload package; the Store s
 ```
 
 Both run `flutter build windows --release` first and write
-`build/msix/Learn_Anywhere.msix`.
+`build/msix/Learn_Anywhere.msix`; add `--build-windows false` to package an existing
+release build instead.
 
-- **Local test package.** Signed with the test certificate bundled in `msix`; installing
-  that certificate needs administrator rights (the tool offers to). Then
-  `Add-AppxPackage build\msix\Learn_Anywhere.msix`, or double-click it. It installs
+- **Local test package.** Signed with the test certificate bundled in `msix`. Never let
+  the tool install that certificate (`install_certificate: false` keeps it from
+  asking): it would import it into **LocalMachine\Root**, and its private key is public
+  (password `1234`) with no usage restrictions, so anyone could sign something this
+  machine then trusts for anything. Trust only its public part, in **TrustedPeople**.
+  Export it as the developer account (no admin needed). The pub cache sits in that
+  account's profile, so `$env:LOCALAPPDATA` in a separate admin account misses it.
+  Write the file to a folder both accounts can read:
+
+  ```powershell
+  $pfx = "$env:LOCALAPPDATA\Pub\Cache\hosted\pub.dev\msix-3.18.0\lib\assets\test_certificate.pfx"
+  [IO.File]::WriteAllBytes('C:\Users\Public\msix-test.cer', [Security.Cryptography.X509Certificates.X509Certificate2]::new($pfx, '1234').Export('Cert'))
+  ```
+
+  Then, in an **elevated** PowerShell (any admin account):
+
+  ```powershell
+  Import-Certificate -FilePath C:\Users\Public\msix-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+  ```
+
+  Then `Add-AppxPackage build\msix\Learn_Anywhere.msix`, or double-click it. It installs
   beside the ZIP build without touching it. Remove it with
-  `Get-AppxPackage *LearnAnywhere* | Remove-AppxPackage`.
+  `Get-AppxPackage *LearnAnywhere* | Remove-AppxPackage`, and the certificate with
+  `Get-ChildItem Cert:\LocalMachine\TrustedPeople | ? Subject -match 'Msix Testing' | Remove-Item`.
 - **Store package.** Needs the real `identity_name`, `publisher` (`CN=...`) and
   `publisher_display_name` from **Partner Center ▸ Product identity**; replace the
   placeholders before the first upload and keep them from then on — they are the app's

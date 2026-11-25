@@ -58,6 +58,10 @@ flutter:
 # - No capabilities are listed on purpose: the manifest then declares only
 #   runFullTrust, which every packaged desktop app has. Add none without a
 #   feature that needs it — each one is justified to Store certification.
+# - install_certificate is off: msix would import its bundled test certificate,
+#   whose private key ships publicly (password 1234) and which carries no usage
+#   restrictions, into LocalMachine\Root. Trust only its public part, in
+#   TrustedPeople, as CLAUDE.md describes.
 msix_config:
   display_name: Learn Anywhere
   publisher_display_name: SbitFire Software
@@ -67,3 +71,4 @@ msix_config:
   architecture: x64
   output_path: build/msix
   output_name: Learn_Anywhere
+  install_certificate: false
