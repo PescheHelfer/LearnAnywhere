@@ -19,10 +19,10 @@ you what you should see afterwards, so you always know you're on track.
 
 ### 1. Download the program
 
-Click here: **[Download Learn Anywhere 1.2.0 for Windows](https://github.com/PescheHelfer/LearnAnywhere/releases/download/desktop-v1.2.0/Learn_Anywhere-1.2.0-x86_64.zip)**
+Click here: **[Download Learn Anywhere 1.4.0 for Windows](https://github.com/PescheHelfer/LearnAnywhere/releases/download/desktop-v1.4.0/Learn_Anywhere-1.4.0-x86_64.zip)**
 (a ZIP file, about 13 MB).
 
-*Your browser saves `Learn_Anywhere-1.2.0-x86_64.zip`, usually in your `Downloads`
+*Your browser saves `Learn_Anywhere-1.4.0-x86_64.zip`, usually in your `Downloads`
 folder.*
 
 If the link doesn't work, open the
@@ -77,28 +77,9 @@ choose **Send to ▸ Desktop (create shortcut)**. On Windows 11, **Send to** is 
 under **Show more options**.
 
 *A Learn Anywhere icon appears on your desktop. From now on, start the program from
-there (see step 6).*
+there (see step 5).*
 
-### 5. Copy the example words to your Documents
-
-Keep your learning files in your `Documents` folder, apart from the program. An update
-of the program would replace them if they were inside the program folder.
-
-1. In the `LearnAnywhere` folder, open the `Examples` folder.
-2. Click the `English` folder once and press `Ctrl+C` to copy it.
-3. In the left-hand column of the window, click **Documents**.
-4. Make a new folder (`Ctrl+Shift+N`), name it `LearnAnywhere` and open it.
-5. Press `Ctrl+V` to paste the copied `English` folder.
-
-*You now have the folder `Documents\LearnAnywhere\English` with two files in it:
-`FamilyRelations.vok` and `English.inf`.*
-
-Do you see a small cloud icon next to **Documents**? Then the folder is part of OneDrive,
-and your learning files are backed up automatically.
-
-You can add decks you got from classmates in the same way.
-
-### 6. Start Learn Anywhere
+### 5. Start Learn Anywhere
 
 Double-click the new icon on your desktop.
 
@@ -139,21 +120,32 @@ Control**, and there is no **Run anyway**.
 >   Recent versions of Windows 11 no longer have this limit, but turning the feature back
 >   on blocks Learn Anywhere again.
 
-*The program opens and shows **No file loaded**.*
+*The program opens and shows **Welcome to Learn Anywhere**.*
 
-### 7. Open the example deck
+### 6. Set up your learning folder
 
-Choose **File ▸ Load deck...**, go to `Documents\LearnAnywhere\English` and open
-`FamilyRelations.vok`.
+The welcome window proposes a folder for your learning files: `LearnAnywhere` in your
+`Documents` folder. Your files stay there, apart from the program, so an update of the
+program never touches them.
 
-*The program reports **Deck loaded.***
+Leave **Copy the example deck and open it** ticked and click **OK**.
 
-A file like this is called a **deck**, and each card in it is a **unit**. This deck
-holds 68 English words about family, many with an example sentence.
+*The program reports **Examples copied to …\LearnAnywhere\Examples\English.***
+*The folder holds two files: `FamilyRelations.vok` and `English.inf`.*
 
-[<img src="screenshots/quickstart/06-load-file.png" width="560" alt="Load deck">](screenshots/quickstart/06-load-file.png)
+A file like `FamilyRelations.vok` is called a **deck**, and each card in it is a
+**unit**. This deck holds 68 English words about family, many with an example sentence.
+It is already open.
 
-### 8. Set up the practice session
+Do you see a small cloud icon next to **Documents** in File Explorer? Then the folder is
+part of OneDrive, and your learning files are backed up automatically.
+
+Decks you got from classmates go into `Documents\LearnAnywhere` too.
+
+No welcome window? Then Learn Anywhere was already used on this computer. Choose
+**Help ▸ Copy examples...** and click **Copy** instead.
+
+### 7. Set up the practice session
 
 Choose **Learn ▸ Practice setup**. Under **Mode**, pick **Drill mode** or **Level
 learning**. Leave everything else as it is and press **Start session**.
@@ -170,7 +162,7 @@ starts at the last level.
 
 [<img src="screenshots/quickstart/07-practice-setup.png" width="560" alt="The Practice setup screen">](screenshots/quickstart/07-practice-setup.png)
 
-### 9. Answer your first card
+### 8. Answer your first card
 
 In **Level learning**, the program shows a German word together with its English
 translation.
@@ -204,19 +196,19 @@ and room for notes). Then all you do is type in your words.
 1. Choose **File ▸ Clear units from memory...** and confirm. *Nothing is deleted from
    your disk.*
 2. Choose **Load existing mask...** and open `English.inf` in
-   `Documents\LearnAnywhere\English`.
+   `Documents\LearnAnywhere\Examples\English`.
 3. Choose **Edit ▸ Unit editor** and press **Insert unit**.
 4. Under **Choose category**, pick **1 Zeile**: one German word, one English word.
 5. Type the German word into **DEUTSCH**, press `Tab`, and type the English word into
    **ENGLISCH**. The **Bemerkungen** fields are for notes; you can leave them empty.
 6. Press **Next** (`F3`) for the next word and repeat. When you're finished, press
    **Done**.
-7. Choose **File ▸ Save deck as...**, go to `Documents\LearnAnywhere\English` and save
-   it under a name of your own, for example `MyWords.vok`.
+7. Choose **File ▸ Save deck as...**, go to `Documents\LearnAnywhere\Examples\English`
+   and save it under a name of your own, for example `MyWords.vok`.
 
-Then practise it just like in steps 8 and 9.
+Then practise it just like in steps 7 and 8.
 
-**Another subject?** Make a folder for it next to `English`, for example
+**Another subject?** Make a folder for it next to `Examples`, for example
 `Documents\LearnAnywhere\French`. A new language needs a mask of its own, made in the
 mask editor (see Part 3).
 

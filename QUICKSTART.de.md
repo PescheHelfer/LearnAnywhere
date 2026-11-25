@@ -17,10 +17,10 @@ Schritt steht, was du danach sehen solltest, so weißt du immer, dass du richtig
 
 ### 1. Programm herunterladen
 
-Klick hier: **[Learn Anywhere 1.2.0 für Windows herunterladen](https://github.com/PescheHelfer/LearnAnywhere/releases/download/desktop-v1.2.0/Learn_Anywhere-1.2.0-x86_64.zip)**
+Klick hier: **[Learn Anywhere 1.4.0 für Windows herunterladen](https://github.com/PescheHelfer/LearnAnywhere/releases/download/desktop-v1.4.0/Learn_Anywhere-1.4.0-x86_64.zip)**
 (eine ZIP-Datei, etwa 13 MB).
 
-*Dein Browser speichert `Learn_Anywhere-1.2.0-x86_64.zip`, meist im Ordner
+*Dein Browser speichert `Learn_Anywhere-1.4.0-x86_64.zip`, meist im Ordner
 `Downloads`.*
 
 Falls der Link nicht funktioniert, öffne die [Releases-Seite](https://github.com/PescheHelfer/LearnAnywhere/releases), such die
@@ -77,30 +77,9 @@ erstellen)**. Unter Windows 11 steckt **Senden an** hinter **Weitere Optionen
 anzeigen**.
 
 *Auf deinem Desktop erscheint ein Learn-Anywhere-Symbol. Ab jetzt startest du das
-Programm von dort (siehe Kapitel 6).*
+Programm von dort (siehe Schritt 5).*
 
-### 5. Beispielwörter in deine Dokumente kopieren
-
-Bewahre deine Lern-Dateien im Ordner `Dokumente` auf, getrennt vom Programm. Ein Update des
-Programms würde sie ersetzen, wenn sie im Programmordner lägen.
-
-1. Öffne im Ordner `LearnAnywhere` den Ordner `Examples`.
-2. Klick den Ordner `English` einmal an und drück `Strg+C`, um ihn zu kopieren.
-3. Klick in der linken Spalte des Fensters auf **Dokumente**.
-4. Erstelle einen neuen Ordner (`Strg+Umschalt+N`), nenne ihn `LearnAnywhere` und öffne
-   ihn.
-5. Drück `Strg+V`, um den kopierten English-Ordner einzufügen.
-
-*Du hast jetzt den Ordner `Dokumente\LearnAnywhere\English` mit zwei Dateien darin:
-`FamilyRelations.vok` und `English.inf`.*
-
-Siehst du neben **Dokumente** ein kleines Wolken-Symbol? Dann gehört der Ordner zu
-OneDrive, und deine Lern-Dateien werden automatisch gesichert.
-
-Auf dieselbe Weise kannst du auch Lern-Dateien hinzufügen, die du z.B. von Kolleg*innen
-erhalten hast.
-
-### 6. Learn Anywhere starten
+### 5. Learn Anywhere starten
 
 Doppelklick auf das neue Symbol auf deinem Desktop.
 
@@ -148,26 +127,39 @@ ausführen**.
 >   Einschränkung nicht mehr, aber sobald die Funktion wieder an ist, blockiert sie Learn
 >   Anywhere erneut.
 
-*Das Programm öffnet sich und zeigt **No file loaded**.*
+*Das Programm öffnet sich und zeigt **Welcome to Learn Anywhere**.*
 
-Das Programm startet auf Englisch. Stell es auf Deutsch um: Wähle **Options ▸ Language ▸
-German**. *Jetzt steht dort **Keine Datei geladen**.*
+### 6. Deinen Lernordner einrichten
+
+Das Programm startet auf Englisch, auch das Willkommensfenster. Es schlägt einen Ordner
+für deine Lern-Dateien vor: `LearnAnywhere` in deinem Ordner `Dokumente`. Dort bleiben
+deine Dateien, getrennt vom Programm, und ein Update des Programms rührt sie nie an.
+
+Lass **Copy the example deck and open it** angekreuzt und klick auf **OK**.
+
+*Das Programm meldet **Examples copied to …\LearnAnywhere\Examples\English.***
+*Der Ordner enthält zwei Dateien: `FamilyRelations.vok` und `English.inf`.*
+
+So eine Datei wie `FamilyRelations.vok` heißt **Lern-Datei**, und jede Karte darin ist
+eine **Lerneinheit**. Diese Lern-Datei enthält 68 englische Wörter rund um die Familie,
+viele mit einem Beispielsatz. Sie ist schon geöffnet.
+
+Stell das Programm jetzt auf Deutsch um: Wähle **Options ▸ Language ▸ German**. *Die
+Menüs heißen jetzt **Datei**, **Lern** und so weiter.*
 
 [<img src="screenshots/quickstart/05-change-language.png" width="300" alt="Sprache wählen">](screenshots/quickstart/05-change-language.png)
 
-### 7. Die Beispiel-Lern-Datei öffnen
+Siehst du im Explorer neben **Dokumente** ein kleines Wolken-Symbol? Dann gehört der
+Ordner zu OneDrive, und deine Lern-Dateien werden automatisch gesichert.
 
-Wähle **Datei ▸ Lerneinheiten laden...**, geh zu `Dokumente\LearnAnywhere\English` und
-öffne `FamilyRelations.vok`.
+Lern-Dateien, die du z.B. von Kolleg*innen erhalten hast, gehören ebenfalls in
+`Dokumente\LearnAnywhere`.
 
-*Das Programm meldet **Lern-Datei geladen.***
+Kein Willkommensfenster? Dann wurde Learn Anywhere auf diesem Computer schon einmal
+verwendet. Wähle stattdessen **Hilfe ▸ Beispiele kopieren...** und klick auf
+**Kopieren**.
 
-So eine Datei heißt **Lern-Datei**, und jede Karte darin ist eine **Lerneinheit**. Diese
-Lern-Datei enthält 68 englische Wörter rund um die Familie, viele mit einem Beispielsatz.
-
-[<img src="screenshots/quickstart/06-load-file.png" width="560" alt="Lerneinheiten laden">](screenshots/quickstart/06-load-file.png)
-
-### 8. Die Übung einrichten
+### 7. Die Übung einrichten
 
 Wähle **Lern ▸ Übung einrichten**. Wähle unter **Modus** den Eintrag **Drill-Modus** oder **Stufenlernen**.
 Lass alles andere, wie es ist, und drück **Sitzung starten**.
@@ -181,7 +173,7 @@ In beiden Fällen wird eine Einheit so lange abgefragt, bis sie in mindestens 40
 
 [<img src="screenshots/quickstart/07-practice-setup.png" width="560" alt="Der Bildschirm Übung einrichten">](screenshots/quickstart/07-practice-setup.png)
 
-### 9. Deine erste Karte beantworten
+### 8. Deine erste Karte beantworten
 
 Im **Stufenlernen** zeigt das Programm ein deutsches Wort zusammen mit seiner englischen
 Übersetzung.
@@ -219,7 +211,7 @@ eintippen.
 1. Wähle **Datei ▸ Lerneinheiten im Speicher löschen...** und bestätige. *Auf deiner
    Festplatte wird nichts gelöscht.*
 2. Wähle **Vorhandene Maske laden...** und öffne `English.inf` in
-   `Dokumente\LearnAnywhere\English`.
+   `Dokumente\LearnAnywhere\Examples\English`.
 3. Wähle **Edit ▸ Eingabe-Maske** und drück **Einfügen**.
 4. Wähle unter **Kategorie wählen** den Eintrag **1 Zeile**: ein deutsches Wort, ein
    englisches Wort.
@@ -229,12 +221,12 @@ eintippen.
 6. Drück **Weiter** (`F3`) für das nächste Wort und mach so weiter. Wenn du fertig bist,
    drück **Fertig**.
 7. Wähle **Datei ▸ Lerneinheiten speichern unter...**, geh zu
-   `Dokumente\LearnAnywhere\English` und speichere unter einem eigenen Namen, zum
-   Beispiel `MeineWoerter.vok`.
+   `Dokumente\LearnAnywhere\Examples\English` und speichere unter einem eigenen Namen,
+   zum Beispiel `MeineWoerter.vok`.
 
-Dann übst du sie genau wie in den Schritten 8 und 9.
+Dann übst du sie genau wie in den Schritten 7 und 8.
 
-**Ein anderes Fach?** Erstelle dafür einen Ordner neben `English`, zum Beispiel
+**Ein anderes Fach?** Erstelle dafür einen Ordner neben `Examples`, zum Beispiel
 `Dokumente\LearnAnywhere\Franz`. Eine neue Sprache braucht eine eigene Maske, die du im
 Mask Editor erstellst (siehe Teil 3).
 

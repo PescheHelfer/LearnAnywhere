@@ -585,6 +585,9 @@ enum LearnAnywhereMessage {
   /// About page version history entry for 1.3.0.
   aboutVersion1300,
 
+  /// About page version history entry for 1.4.0.
+  aboutVersion1400,
+
   /// About page bundled-font credit.
   aboutFontCredit,
 
@@ -2087,6 +2090,10 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.aboutVersion1300:
           '1.3.0 – Speech on Linux through Speech Dispatcher, listing every '
           'installed voice.',
+      LearnAnywhereMessage.aboutVersion1400:
+          '1.4.0 – Microsoft Store package; example deck built in: welcome '
+          'dialog on first start and Copy examples... in Help; Start folder '
+          'defaults to LearnAnywhere in Documents.',
       LearnAnywhereMessage.aboutFontCredit:
           'Lab Mono font by Martin Wecke, licensed under OFL-1.1',
       LearnAnywhereMessage.editorEmptyTitle: 'No learning units',
@@ -2989,6 +2996,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.aboutVersion1300:
           '1.3.0 – Sprachausgabe unter Linux über Speech Dispatcher, mit '
           'allen installierten Stimmen.',
+      LearnAnywhereMessage.aboutVersion1400:
+          '1.4.0 – Paket für den Microsoft Store; Beispiel-Lern-Datei '
+          'eingebaut: Willkommensdialog beim ersten Start und Beispiele '
+          'kopieren... unter Hilfe; Startordner standardmäßig LearnAnywhere '
+          'in Dokumente.',
       LearnAnywhereMessage.aboutFontCredit:
           'Schriftart Lab Mono von Martin Wecke, lizenziert unter OFL-1.1',
       LearnAnywhereMessage.editorEmptyTitle: 'Keine Lerneinheiten',
