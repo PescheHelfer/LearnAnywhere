@@ -63,7 +63,8 @@ definition, which is how the AppImage version silently sat a release behind.
 ## Releasing the Windows ZIP
 
 The release ZIP is packed by hand from `build/windows/x64/runner/Release/`, with no
-top-level folder inside it. It carries no `Examples` folder any more: the example deck
+top-level folder inside it. If `msix:create` has run on that build, leave out the
+`resources*.pri` files it leaves behind there: they belong to the MSIX, not the ZIP. It carries no `Examples` folder any more: the example deck
 and mask are app assets (`assets/examples/English/`), copied out by the welcome dialog
 and **Help ▸ Copy examples…**. One step is easy to forget:
 
