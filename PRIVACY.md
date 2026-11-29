@@ -3,7 +3,8 @@
 [Deutsch](PRIVACY.de.md)
 
 Effective 22 November 2026. Applies to Learn Anywhere for Windows and Linux (desktop)
-and to the Learn Anywhere companion for Android, published by SbitFire Software.
+and to the Learn Anywhere companion for Android, published by Pesche Helfer
+(SbitFire Software).
 
 ## In short
 

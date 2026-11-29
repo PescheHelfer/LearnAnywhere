@@ -2,7 +2,7 @@ name: learn_anywhere_desktop
 # Also the package description the Microsoft Store package shows (msix_config).
 description: Learn Anywhere, a vocabulary trainer for Windows and Linux.
 publish_to: 'none'
-version: 1.4.0+1
+version: 1.4.1+1
 
 environment:
   sdk: ^3.12.2
@@ -50,9 +50,11 @@ flutter:
 # msix 2.x the solver falls back to registers a bogus "none" plugin in the
 # Windows runner. Steps: packages/desktop/CLAUDE.md, "Building the Store package".
 #
-# - identity_name (and the publisher it pairs with, left out here so the msix
-#   test certificate supplies one) are PLACEHOLDERS until Partner Center >
-#   Product identity assigns the real values.
+# - identity_name, publisher and publisher_display_name are copied verbatim from
+#   Partner Center > Product identity. Never change identity_name or publisher:
+#   together they ARE the Store app, and other values make a different app. A
+#   local test build (no --store) signs with the msix test certificate, which
+#   replaces publisher with its own subject, so the real value can stay here.
 # - The package version is derived from `version:` above as X.Y.Z.0; the Store
 #   reserves the fourth number and requires it to be 0. Never set msix_version.
 # - No capabilities are listed on purpose: the manifest then declares only
@@ -64,8 +66,9 @@ flutter:
 #   TrustedPeople, as CLAUDE.md describes.
 msix_config:
   display_name: Learn Anywhere
-  publisher_display_name: SbitFire Software
-  identity_name: SbitFireSoftware.LearnAnywhere
+  publisher_display_name: Pesche Helfer
+  identity_name: PescheHelfer.LearnAnywhere
+  publisher: CN=F22143A6-15A3-466F-B321-85818F50E733
   logo_path: ../../design/icons/learn-anywhere-1024.png
   languages: en-us, de-de
   architecture: x64

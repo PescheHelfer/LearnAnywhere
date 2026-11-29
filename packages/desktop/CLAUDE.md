@@ -115,10 +115,15 @@ release build instead.
   beside the ZIP build without touching it. Remove it with
   `Get-AppxPackage *LearnAnywhere* | Remove-AppxPackage`, and the certificate with
   `Get-ChildItem Cert:\LocalMachine\TrustedPeople | ? Subject -match 'Msix Testing' | Remove-Item`.
-- **Store package.** Needs the real `identity_name`, `publisher` (`CN=...`) and
-  `publisher_display_name` from **Partner Center ▸ Product identity**; replace the
-  placeholders before the first upload and keep them from then on — they are the app's
-  identity, and changing them makes a different app.
+- **Store package.** `identity_name`, `publisher` (`CN=...`) and
+  `publisher_display_name` are the real values from **Partner Center ▸ Product
+  identity** (Store ID `9PLJLJZXZHK6`, package family
+  `PescheHelfer.LearnAnywhere_xvhvhe2f1pn0g`). Never change `identity_name` or
+  `publisher`: they are the app's identity, and changing them makes a different app.
+  `publisher_display_name` must match Partner Center character for character; if the
+  display name changes there, change it here. The `--store` flag, not `store: true`
+  in the config, makes the upload package, so a plain `msix:create` still builds the
+  test-signed local package.
 - **Version.** Taken from `version:` as `X.Y.Z.0`. Every Store upload needs a higher
   version than the last, so a resubmission of the same code still bumps the patch number
   (and the About history, per the bump rule above).

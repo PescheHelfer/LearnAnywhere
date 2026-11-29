@@ -284,7 +284,7 @@ One pub workspace, four packages:
 ## Status
 
 The two applications ship separately, on independent version tracks and with different
-feature sets. The desktop application is at 1.4.0; the Android companion is at 0.9.0 and
+feature sets. The desktop application is at 1.4.1; the Android companion is at 0.9.0 and
 is distributed as a sideloaded APK.
 
 ## AI-Assisted Development
@@ -316,7 +316,7 @@ which wrote the code.
 
 - *Lern PC plus — Universal-Lernprogramm*, © 1990/92 by Ulrich Veigel Softwareservice
   (UVS) — the original program this one rebuilds.
-- Modern conversion: SbitFire Software.
+- Modern conversion: SbitFire Software (Pesche Helfer).
 - Bundled [Lab Mono](THIRD_PARTY_LICENSES.md) typeface by Martin Wecke, under OFL-1.1.
 
 Learn Anywhere is an independent, unofficial project and is not affiliated with or

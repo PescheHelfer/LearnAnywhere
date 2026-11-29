@@ -89,16 +89,17 @@ final class AboutPage extends StatelessWidget {
                         LearnAnywhereMessage.aboutOriginalCredit,
                       ),
                     ),
-                    const SizedBox(height: LearnAnywhereTokens.gapSmall),
+                    const SizedBox(height: LearnAnywhereTokens.gapMedium),
+                    // Same weight as the intro, not a muted footnote: this
+                    // line names who made Learn Anywhere, the counterpart of
+                    // the original program's panel above.
                     Text(
                       messages.message(
                         LearnAnywhereMessage.aboutConversionCredit,
                       ),
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: textTheme.bodyLarge,
                     ),
-                    const SizedBox(height: LearnAnywhereTokens.gapSmall),
+                    const SizedBox(height: LearnAnywhereTokens.gapMedium),
                     Text(
                       messages.message(LearnAnywhereMessage.aboutFontCredit),
                       style: textTheme.bodyMedium?.copyWith(
@@ -117,6 +118,7 @@ final class AboutPage extends StatelessWidget {
                     const SizedBox(height: LearnAnywhereTokens.gapSmall),
                     _VersionHistoryList(
                       labels: <String>[
+                        messages.message(LearnAnywhereMessage.aboutVersion1410),
                         messages.message(LearnAnywhereMessage.aboutVersion1400),
                         messages.message(LearnAnywhereMessage.aboutVersion1300),
                         messages.message(LearnAnywhereMessage.aboutVersion1200),

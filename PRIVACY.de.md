@@ -3,7 +3,8 @@
 [English](PRIVACY.md)
 
 Gültig ab 22. November 2026. Gilt für Learn Anywhere für Windows und Linux (Desktop)
-und für die Begleit-App Learn Anywhere für Android, herausgegeben von SbitFire Software.
+und für die Begleit-App Learn Anywhere für Android, herausgegeben von Pesche
+Helfer (SbitFire Software).
 
 ## Kurz gesagt
 
