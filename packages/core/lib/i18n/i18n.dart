@@ -588,9 +588,6 @@ enum LearnAnywhereMessage {
   /// About page version history entry for 1.4.0.
   aboutVersion1400,
 
-  /// About page version history entry for 1.4.1.
-  aboutVersion1410,
-
   /// About page bundled-font credit.
   aboutFontCredit,
 
@@ -2097,9 +2094,6 @@ final class LearnAnywhereCatalog {
           '1.4.0 – Microsoft Store package; example deck built in: welcome '
           'dialog on first start and Copy examples... in Help; Start folder '
           'defaults to LearnAnywhere in Documents.',
-      LearnAnywhereMessage.aboutVersion1410:
-          '1.4.1 – Credits and copyright name Pesche Helfer, the Microsoft '
-          'Store publisher.',
       LearnAnywhereMessage.aboutFontCredit:
           'Lab Mono font by Martin Wecke, licensed under OFL-1.1',
       LearnAnywhereMessage.editorEmptyTitle: 'No learning units',
@@ -3007,9 +3001,6 @@ final class LearnAnywhereCatalog {
           'eingebaut: Willkommensdialog beim ersten Start und Beispiele '
           'kopieren... unter Hilfe; Startordner standardmäßig LearnAnywhere '
           'in Dokumente.',
-      LearnAnywhereMessage.aboutVersion1410:
-          '1.4.1 – Mitwirkende und Copyright nennen Pesche Helfer, den '
-          'Herausgeber im Microsoft Store.',
       LearnAnywhereMessage.aboutFontCredit:
           'Schriftart Lab Mono von Martin Wecke, lizenziert unter OFL-1.1',
       LearnAnywhereMessage.editorEmptyTitle: 'Keine Lerneinheiten',
