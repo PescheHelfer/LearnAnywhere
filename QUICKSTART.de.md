@@ -137,6 +137,8 @@ deine Dateien, getrennt vom Programm, und ein Update des Programms rührt sie ni
 
 Lass **Copy the example deck and open it** angekreuzt und klick auf **OK**.
 
+[<img src="screenshots/quickstart/06-welcome.png" width="560" alt="Das Willkommensfenster">](screenshots/quickstart/06-welcome.png)
+
 *Das Programm meldet **Examples copied to …\LearnAnywhere\Examples\English.***
 *Der Ordner enthält zwei Dateien: `FamilyRelations.vok` und `English.inf`.*
 

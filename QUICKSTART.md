@@ -13,7 +13,7 @@ Here is what you are going to do:
 Follow the steps in order. You don't need to understand everything yet. Each step tells
 you what you should see afterwards, so you always know you're on track.
 
-*The screenshots were taken on a German Windows, so their labels are in German.*
+*Most screenshots were taken on a German Windows, so their labels are in German.*
 
 ## Part 1: Your first practice session
 
@@ -129,6 +129,8 @@ The welcome window proposes a folder for your learning files: `LearnAnywhere` in
 program never touches them.
 
 Leave **Copy the example deck and open it** ticked and click **OK**.
+
+[<img src="screenshots/quickstart/06-welcome.png" width="560" alt="The welcome window">](screenshots/quickstart/06-welcome.png)
 
 *The program reports **Examples copied to …\LearnAnywhere\Examples\English.***
 *The folder holds two files: `FamilyRelations.vok` and `English.inf`.*
