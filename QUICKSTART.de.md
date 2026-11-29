@@ -10,6 +10,13 @@ Das wirst du tun:
 2. Eine fertige Liste mit englischen Wörtern einrichten.
 3. Deine ersten Wörter üben.
 
+> [!TIP]
+> Sobald Learn Anywhere im Microsoft Store veröffentlicht ist, geht die Installation von
+> dort einfacher: Microsoft signiert die Store-Version, deshalb startet sie ohne die
+> Sicherheitswarnungen aus Schritt 5, und du musst Smart App Control nie ausschalten.
+> Installiere sie über die App **Microsoft Store** und mach dann bei Schritt 6 weiter.
+> Die Schritte 1 bis 5 gelten für die ZIP-Version.
+
 Geh die Schritte der Reihe nach durch. Du musst noch nicht alles verstehen. Bei jedem
 Schritt steht, was du danach sehen solltest, so weißt du immer, dass du richtig bist.
 
@@ -89,8 +96,9 @@ Windows geschützt**.
 > [!IMPORTANT]
 > Klick auf **Weitere Informationen** und dann auf **Trotzdem ausführen**. Windows zeigt
 > diese Warnung bei jedem Programm, das nicht mit einem kostenpflichtigen Zertifikat
-> signiert ist und aus dem Internet heruntergeladen worden ist. Learn Anywhere ist 
-> kostenlos und hat kein Zertifikat. Du siehst die Warnung nur einmal.
+> signiert ist und aus dem Internet heruntergeladen worden ist. Die ZIP-Version von
+> Learn Anywhere hat kein Zertifikat. Du siehst die Warnung nur einmal. Die Version aus
+> dem Microsoft Store ist von Microsoft signiert und zeigt sie nie.
 
 [<img src="screenshots/quickstart/03-windowsdefender.png" width="500" alt="Der Computer wird durch Windows geschützt">](screenshots/quickstart/03-windowsdefender.png)
 
@@ -103,9 +111,11 @@ ausführen**.
 > [!IMPORTANT]
 > Smart App Control ist eine Funktion von Windows 11. Sie stoppt jedes Programm, das weder
 > mit einem kostenpflichtigen Zertifikat signiert ist noch Microsoft schon bekannt ist. Die
-> Meldung bedeutet nicht, dass ein Virus gefunden wurde. Ausnahmen gibt es nicht, du kannst
-> also nicht nur Learn Anywhere erlauben. Das Programm läuft nur, wenn du die Funktion für
-> den ganzen Computer ausschaltest:
+> Meldung bedeutet nicht, dass ein Virus gefunden wurde. Die Version aus dem Microsoft
+> Store blockiert Smart App Control nicht. Sobald sie veröffentlicht ist, ist sie deshalb
+> der bessere Ausweg. Für die ZIP-Version gibt es keine Ausnahmen, du kannst also nicht
+> nur Learn Anywhere erlauben. Die ZIP-Version läuft nur, wenn du die Funktion für den
+> ganzen Computer ausschaltest:
 >
 > 1. Öffne **Windows-Sicherheit** über das Startmenü.
 > 2. Klick auf **App- & Browsersteuerung** und dann auf die Einstellungen für Smart App
@@ -124,8 +134,8 @@ ausführen**.
 > - Windows warnt vielleicht, dass sich die Funktion nur durch Zurücksetzen oder
 >   Neuinstallieren von Windows wieder einschalten lässt. Siehst du diese Warnung, gilt
 >   deine Entscheidung also auf Dauer. Neuere Versionen von Windows 11 haben diese
->   Einschränkung nicht mehr, aber sobald die Funktion wieder an ist, blockiert sie Learn
->   Anywhere erneut.
+>   Einschränkung nicht mehr, aber sobald die Funktion wieder an ist, blockiert sie die
+>   ZIP-Version erneut.
 
 *Das Programm öffnet sich und zeigt **Welcome to Learn Anywhere**.*
 

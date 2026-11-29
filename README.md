@@ -175,10 +175,14 @@ on-disk contract is documented in [`docs/file-formats.md`](docs/file-formats.md)
 
 ## Install
 
-Download the newest **desktop** release — its tag is named `desktop-v*` — from the
-[Releases page](https://github.com/PescheHelfer/LearnAnywhere/releases).
+**Windows, from the Microsoft Store.** Once published there, install Learn Anywhere
+from the **Microsoft Store** app. Microsoft signs the Store version, so it starts
+without SmartScreen or Smart App Control warnings and updates itself.
 
-**Windows.** Unzip the downloaded folder anywhere you like, keeping its files
+Everywhere else, download the newest **desktop** release — its tag is named
+`desktop-v*` — from the [Releases page](https://github.com/PescheHelfer/LearnAnywhere/releases).
+
+**Windows, as a ZIP.** Unzip the downloaded folder anywhere you like, keeping its files
 together, and run `LearnAnywhere.exe` from inside it. No installer; the program
 writes only inside your own user profile. On its first start it offers to set up a
 `LearnAnywhere` folder in Documents and copy a ready-made English deck and its mask
@@ -186,12 +190,13 @@ into it; **Help ▸ Copy examples...** does the same at any time. The
 [quick start](QUICKSTART.md) ([Deutsch](QUICKSTART.de.md)) walks a first-time user
 through every step.
 
-**Windows 11 Smart App Control.** The program is not code-signed. Where Smart App Control
-is active, Windows blocks it with no **Run anyway** and no per-app exception, so the only
-way to run it is to turn the feature off for the whole computer. Microsoft Defender keeps
-working, but Windows may warn that turning the feature back on needs a reset or reinstall.
-[Step 6 of the quick start](QUICKSTART.md#6-start-learn-anywhere)
-([Deutsch](QUICKSTART.de.md#6-learn-anywhere-starten)) has the steps and the consequences.
+**Windows 11 Smart App Control.** This concerns only the ZIP version, which is not
+code-signed; the Store version is not affected. Where Smart App Control is active,
+Windows blocks the ZIP version with no **Run anyway** and no per-app exception, so the
+only way to run it is to turn the feature off for the whole computer. Microsoft Defender
+keeps working, but Windows may warn that turning the feature back on needs a reset or
+reinstall. [Step 5 of the quick start](QUICKSTART.md#5-start-learn-anywhere)
+([Deutsch](QUICKSTART.de.md#5-learn-anywhere-starten)) has the steps and the consequences.
 
 **Linux.** Download the `.AppImage`, then:
 

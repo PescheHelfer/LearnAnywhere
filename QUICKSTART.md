@@ -10,6 +10,13 @@ Here is what you are going to do:
 2. Set up a ready-made list of English words.
 3. Practise your first words.
 
+> [!TIP]
+> Once Learn Anywhere is published in the Microsoft Store, installing it from there is
+> simpler: Microsoft signs the Store version, so it starts without the security warnings
+> in step 5, and you never have to turn off Smart App Control. Install it from the
+> **Microsoft Store** app, then continue with step 6. Steps 1 to 5 are for the ZIP
+> version.
+
 Follow the steps in order. You don't need to understand everything yet. Each step tells
 you what you should see afterwards, so you always know you're on track.
 
@@ -88,7 +95,8 @@ The first time, Windows may show a blue window: **Windows protected your PC**.
 > [!IMPORTANT]
 > Click **More info**, then **Run anyway**. Windows shows this warning for every program
 > that was downloaded from the internet and isn't signed with a paid certificate.
-> Learn Anywhere is free and has no certificate. You only see the warning once.
+> The ZIP version of Learn Anywhere has no certificate. You only see the warning once.
+> The version from the Microsoft Store is signed by Microsoft and never shows it.
 
 [<img src="screenshots/quickstart/03-windowsdefender.png" width="500" alt="Windows protected your PC">](screenshots/quickstart/03-windowsdefender.png)
 
@@ -100,8 +108,10 @@ Control**, and there is no **Run anyway**.
 > [!IMPORTANT]
 > Smart App Control is a Windows 11 feature that stops every program unless it is signed
 > with a paid certificate or Microsoft already knows it. The message doesn't mean a virus
-> was found. There are no exceptions, so you can't allow just Learn Anywhere. The only way
-> to run the program is to turn the feature off for the whole computer:
+> was found. Smart App Control does not block the Microsoft Store version, so once that is
+> published, installing it is the better way out. For the ZIP version there are no
+> exceptions, so you can't allow just Learn Anywhere. The only way to run the ZIP version
+> is to turn the feature off for the whole computer:
 >
 > 1. Open **Windows Security** from the Start menu.
 > 2. Click **App & browser control**, then **Smart App Control settings**.
@@ -118,7 +128,7 @@ Control**, and there is no **Run anyway**.
 > - Windows may warn that the feature can only be turned on again by resetting or
 >   reinstalling Windows. If you see that warning, treat this as a decision for good.
 >   Recent versions of Windows 11 no longer have this limit, but turning the feature back
->   on blocks Learn Anywhere again.
+>   on blocks the ZIP version again.
 
 *The program opens and shows **Welcome to Learn Anywhere**.*
 
