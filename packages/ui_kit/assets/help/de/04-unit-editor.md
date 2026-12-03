@@ -33,7 +33,9 @@ passende Einheit als Liste an, aus der direkt ausgewählt werden kann, oder meld
 ## Einheiten hinzufügen und entfernen
 
 - `F8` — **Einfügen** vor der aktuellen Einheit. Hat die Maske mehr als eine Kategorie,
-  werden Sie zuerst gebeten, eine **Kategorie zu wählen**.
+  fragt zuerst der Dialog **Kategorie wählen** nach der Kategorie der neuen Einheit;
+  vorgewählt ist die zuletzt benutzte. Hat sie nur eine, bekommt die neue Einheit diese
+  sofort, ohne Dialog.
 - `F3` — **Weiter** auf der letzten Einheit hängt eine neue Einheit dahinter an; so tippen
   Sie am schnellsten eine Einheit nach der anderen ein. Nach der Kategorie wird genauso
   gefragt wie bei `F8`.

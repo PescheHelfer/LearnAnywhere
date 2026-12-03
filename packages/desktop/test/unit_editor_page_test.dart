@@ -217,7 +217,7 @@ void main() {
 
   testWidgets(
     'deleting the last unit leaves the empty editor focusable '
-    '(Enter still opens the category chooser)',
+    '(Enter still inserts a unit)',
     (WidgetTester tester) async {
       LearningDeck deck = const LearningDeck(
         mask: mask,
@@ -265,13 +265,224 @@ void main() {
       expect(find.text('No learning units'), findsOneWidget);
 
       // The empty state has no focusable widget of its own; Enter must
-      // still reach the page's root Shortcuts and open the category
-      // chooser (the _EnterIntent -> _appendUnit() flow).
+      // still reach the page's root Shortcuts and insert a unit (the
+      // _EnterIntent -> _appendUnit() flow; one category, so no dialog).
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(find.text('Choose category'), findsOneWidget);
+      expect(deck.units, hasLength(1));
+      expect(find.text('Unit 1 of 1 - Cat'), findsOneWidget);
     },
   );
+
+  group('inserting a unit', () {
+    const LearningMask twoCategoryMask = LearningMask(
+      maskId: 'm_new_unit-editor-two-categories',
+      name: 'Fixture',
+      direction1Label: 'A',
+      direction2Label: 'B',
+      categories: <CategoryDefinition>[
+        CategoryDefinition(
+          id: 0,
+          name: 'Nouns',
+          fields: <FieldDefinition>[
+            FieldDefinition(
+              id: 0,
+              name: 'Question',
+              length: 40,
+              equalGroup: 0,
+              role1: FieldRole.question,
+              role2: FieldRole.answer,
+            ),
+          ],
+        ),
+        CategoryDefinition(
+          id: 1,
+          name: 'Verbs',
+          fields: <FieldDefinition>[
+            FieldDefinition(
+              id: 0,
+              name: 'Question',
+              length: 40,
+              equalGroup: 0,
+              role1: FieldRole.question,
+              role2: FieldRole.answer,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    Future<LearningDeck Function()> pumpEditor(
+      WidgetTester tester,
+      LearningDeck initial,
+    ) async {
+      LearningDeck deck = initial;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates:
+              LearnAnywhereLocalizations.localizationsDelegates,
+          supportedLocales: LearnAnywhereLocalizations.supportedLocales,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                return UnitEditorPage(
+                  deck: deck,
+                  onChanged:
+                      (LearningDeck value, {int? insertedAt, int? deletedAt}) {
+                        setState(() => deck = value);
+                      },
+                  onDone: () {},
+                  onCancel: () {},
+                  onToggleDifficult: (int _, QueryDirection _) {},
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return () => deck;
+    }
+
+    List<String> firstFields(LearningDeck deck) => <String>[
+      for (final LearningUnit unit in deck.units)
+        unit.valueForFieldId(0).plainText,
+    ];
+
+    testWidgets(
+      'on a one-category mask, F8 inserts before the current unit and F3 on '
+      'the last unit appends, without the Choose category dialog',
+      (WidgetTester tester) async {
+        final LearningDeck Function() deck = await pumpEditor(
+          tester,
+          const LearningDeck(
+            mask: mask,
+            units: <LearningUnit>[
+              LearningUnit(
+                categoryId: 0,
+                fields: <int, FieldValue>{0: FieldValue.plain('only')},
+              ),
+            ],
+          ),
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+        await tester.pumpAndSettle();
+        expect(find.text('Choose category'), findsNothing);
+        expect(firstFields(deck()), <String>['', 'only']);
+        expect(find.text('Unit 1 of 2 - Cat'), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+        await tester.pumpAndSettle();
+        expect(find.text('Choose category'), findsNothing);
+        expect(firstFields(deck()), <String>['', 'only', '']);
+        expect(find.text('Unit 3 of 3 - Cat'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the formatting toolbar stays usable after F8 inserts without a dialog',
+      (WidgetTester tester) async {
+        await pumpEditor(
+          tester,
+          const LearningDeck(
+            mask: mask,
+            units: <LearningUnit>[
+              LearningUnit(
+                categoryId: 0,
+                fields: <int, FieldValue>{0: FieldValue.plain('only')},
+              ),
+            ],
+          ),
+        );
+        bool boldEnabled() =>
+            tester
+                .widget<IconButton>(
+                  find.ancestor(
+                    of: find.byIcon(Icons.format_bold),
+                    matching: find.byType(IconButton),
+                  ),
+                )
+                .onPressed !=
+            null;
+
+        expect(boldEnabled(), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+        await tester.pumpAndSettle();
+        expect(find.text('Unit 1 of 2 - Cat'), findsOneWidget);
+        expect(boldEnabled(), isTrue);
+      },
+    );
+
+    testWidgets(
+      'on a two-category mask, F8 and F3 on the last unit still ask, '
+      'preselecting the category used last',
+      (WidgetTester tester) async {
+        final LearningDeck Function() deck = await pumpEditor(
+          tester,
+          const LearningDeck(
+            mask: twoCategoryMask,
+            units: <LearningUnit>[
+              LearningUnit(
+                categoryId: 0,
+                fields: <int, FieldValue>{0: FieldValue.plain('only')},
+              ),
+            ],
+          ),
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+        await tester.pumpAndSettle();
+        expect(find.text('Choose category'), findsOneWidget);
+        await tester.tap(find.text('Verbs'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+        expect(deck().units.map((LearningUnit u) => u.categoryId), <int>[1, 0]);
+
+        // Move to the last unit, then F3 appends: the dialog asks again and
+        // Continue alone takes the preselected (last used) category.
+        await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+        await tester.pumpAndSettle();
+        expect(find.text('Choose category'), findsOneWidget);
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+        expect(
+          deck().units.map((LearningUnit u) => u.categoryId),
+          <int>[1, 0, 1],
+        );
+      },
+    );
+
+    testWidgets(
+      'on a mask with no categories, F8 refuses and inserts nothing',
+      (WidgetTester tester) async {
+        final LearningDeck Function() deck = await pumpEditor(
+          tester,
+          const LearningDeck(
+            mask: LearningMask(
+              maskId: 'm_new_unit-editor-no-categories',
+              name: 'Fixture',
+              direction1Label: 'A',
+              direction2Label: 'B',
+              categories: <CategoryDefinition>[],
+            ),
+            units: <LearningUnit>[],
+          ),
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+        await tester.pumpAndSettle();
+        expect(find.text('Choose category'), findsNothing);
+        expect(find.text('The current mask has no categories.'), findsOneWidget);
+        expect(deck().units, isEmpty);
+      },
+    );
+  });
 
   testWidgets(
     'Text color stores text1 on the selection and removes it when pressed '

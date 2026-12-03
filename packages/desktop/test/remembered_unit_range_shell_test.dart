@@ -405,13 +405,10 @@ void main() {
 
       // Two units for the new deck, through the unit editor.
       await pickMenuItem(tester, 'Edit', 'Unit editor');
+      // One category: inserting asks nothing.
       await tester.tap(find.text('Insert unit'));
       await settle(tester);
-      await tester.tap(find.text('Continue'));
-      await settle(tester);
       await tester.tap(find.text('Insert before'));
-      await settle(tester);
-      await tester.tap(find.text('Continue'));
       await settle(tester);
       await tester.tap(find.text('Done'));
       await settle(tester);

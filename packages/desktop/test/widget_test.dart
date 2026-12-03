@@ -201,10 +201,6 @@ void main() {
     expect(find.text('No learning units'), findsOneWidget);
     await tester.tap(find.text('Insert unit'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Category 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
 
     expect(find.text('Unit 1 of 1 - Category 1'), findsOneWidget);
     expect(find.text('Question'), findsOneWidget);
@@ -240,10 +236,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Insert unit'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Category 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
     await tester.enterText(
       editorInput('Question'),
       'rabbit',
@@ -251,10 +243,6 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Category 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.enterText(
       editorInput('Question'),
@@ -295,16 +283,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Insert unit'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Category 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Category 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
     expect(find.text('Unit 2 of 2 - Category 1'), findsOneWidget);
@@ -1451,10 +1431,6 @@ Future<void> startOneQuestionSession(
   await tester.pumpAndSettle();
   await tester.tap(find.text('Insert unit'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Category 1'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Continue'));
-  await tester.pumpAndSettle();
   await tester.enterText(editorInput('Question'), 'hello');
   await tester.enterText(editorInput('Answer'), 'bonjour');
   await tester.pumpAndSettle();
@@ -1550,10 +1526,6 @@ Future<void> openEditorWithOneUnit(WidgetTester tester) async {
   await tester.pumpAndSettle();
   if (tester.any(find.text('No learning units'))) {
     await tester.tap(find.text('Insert unit'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Category 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
   }
   expect(find.byType(FieldRow), findsWidgets);

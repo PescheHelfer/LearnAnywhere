@@ -31,7 +31,9 @@ matches.
 ## Adding and removing units
 
 - `F8` — **Insert before** the current unit. If the mask has more than one category,
-  you are asked to **choose a category** for the new unit first.
+  the **Choose category** dialog asks for the new unit's category first, with the one
+  used last preselected. If it has only one, the new unit gets that category straight
+  away, with no dialog.
 - `F3` — **Next** on the last unit adds a new unit after it, the quickest way to type in
   one unit after another. The category is asked for the same way as with `F8`.
 - `F7` — **Delete** the current unit, after confirming — this cannot be undone.

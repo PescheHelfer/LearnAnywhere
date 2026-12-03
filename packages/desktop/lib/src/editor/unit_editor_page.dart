@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:learn_anywhere_core/core.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
@@ -521,6 +522,10 @@ final class _UnitEditorPageState extends State<UnitEditorPage> {
       );
       return null;
     }
+    // One category: nothing to choose, so take it without asking.
+    if (categories.length == 1) {
+      return categories.single;
+    }
     // Pre-select the last-used category if still present, otherwise the first.
     CategoryDefinition selected = categories.firstWhere(
       (CategoryDefinition c) => c.id == (_lastUsedCategory?.id ?? -1),
@@ -761,7 +766,19 @@ final class _EditorBodyState extends State<_EditorBody> {
   }
 
   void _onActiveControllerChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // Insert before and delete keep the index but swap the unit under it, so
+    // the focused row reloads its controller while the tree is building.
+    // Rebuild after that frame then; the controller stays registered, so the
+    // toolbar keeps working without a focus change.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+      return;
+    }
+    setState(() {});
   }
 
   // ── Toolbar formatting helpers ───────────────────────────────────────────
