@@ -99,8 +99,10 @@ void main() {
     expect(folders.readFolders, isEmpty);
   });
 
-  testWidgets('a missing search folder says so, asks again, and searches '
-      'the folder picked instead', (WidgetTester tester) async {
+  testWidgets('a missing search folder says so and asks again; the folder '
+      'picked becomes the search folder without being searched', (
+    WidgetTester tester,
+  ) async {
     final List<String> savedFolders = <String>[];
     final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/new'])
       ..decks['/new'] = <String, LearningDeck>{'n.vok': sampleDeck()};
@@ -126,8 +128,15 @@ void main() {
     expect(folders.pickCount, 1);
     expect(savedFolders, <String>['/new']);
     expect(find.textContaining('/new'), findsWidgets);
+    expect(folders.readFolders, <String>['/gone']);
+    expect(find.text('Results: 0'), findsOneWidget);
+
+    // The next search reads the new folder.
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
     expect(folders.readFolders, <String>['/gone', '/new']);
     expect(find.text('Results: 2'), findsOneWidget);
+    expect(folders.pickCount, 1);
   });
 
   testWidgets('a cancelled re-pick keeps the old search folder and searches '

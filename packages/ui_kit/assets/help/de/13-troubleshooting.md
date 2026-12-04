@@ -84,8 +84,9 @@ die Änderung endgültig; es gibt kein weiteres Rückgängigmachen.
 
 Wird vom Lexikon angezeigt, wenn sein [Suchordner](10-lexicon.md#der-suchordner)
 inzwischen verschoben, umbenannt oder gelöscht wurde oder auf einem nicht verbundenen
-Laufwerk liegt. Danach öffnet sich die Ordnerauswahl: Wählen Sie den Ordner erneut, oder
-brechen Sie ab, um den alten zu behalten, bis das Laufwerk wieder da ist.
+Laufwerk liegt. Danach öffnet sich die Ordnerauswahl: Wählen Sie den Ordner erneut und
+drücken Sie **Suchen**, oder brechen Sie ab, um den alten zu behalten, bis das Laufwerk
+wieder da ist.
 
 ## Nichts hiervon passt zu dem, was ich sehe
 

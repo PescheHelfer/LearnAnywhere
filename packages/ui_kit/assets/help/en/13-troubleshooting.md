@@ -72,8 +72,8 @@ pressed **Done** or saved, the change is final; there is no further undo.
 
 Shown by the Lexicon when its [search folder](10-lexicon.md#the-search-folder) has
 since been moved, renamed, or deleted, or sits on a drive that is not connected. The
-folder picker opens right after: pick the folder again, or cancel to keep the old one
-until the drive is back.
+folder picker opens right after: pick the folder again and press **Search**, or cancel
+to keep the old one until the drive is back.
 
 ## Nothing here matches what I am seeing
 

@@ -29,13 +29,11 @@ govern how a typed answer is judged during a session.
 ## The search folder
 
 When you switch to **Folder** and no **search folder** is set yet, a folder picker asks
-for one.
-Cancel it and the toggle stays on **Current deck**. Once chosen, the page shows
+for one. Cancel it and the toggle stays on **Current deck**. Once chosen, the page shows
 **Search folder** with its path, and you can search as many times as you like without
 being asked again. **Change folder...** picks another one.
 
-Choosing a folder this way, or with **Change folder...**, only sets it; it does not
-search. Type your search text
+Choosing or changing the folder only sets it; it never searches. Type your search text
 first, then press **Search**.
 
 Every search reads the folder afresh, so it finds the decks as they are on disk at that
@@ -47,9 +45,9 @@ same folder.
 
 If the search folder has gone — deleted, renamed, or on a drive that is not connected —
 pressing **Search** shows **Search directory does not exist** with the folder's path and
-then opens the folder picker. Pick a folder and it becomes the new search folder and is
-searched. Cancel and the old search folder is kept and nothing is searched, so plugging
-the drive back in is enough to carry on.
+then opens the folder picker. Pick a folder and it becomes the new search folder; press
+**Search** again to search it. Cancel and the old search folder is kept and nothing is
+searched, so plugging the drive back in is enough to carry on.
 
 The folder picker opens at your [start folder](11-settings.md#start-folder) when one is
 set, like every other file dialog; otherwise it opens at the search folder.

@@ -4,11 +4,11 @@ Das **Lexikon** (**Lexikon**, `Alt+X` — eine direkte Aktion, kein Untermenü) 
 über Lerneinheiten hinweg: in der geöffneten Lern-Datei oder in jeder Lern-Datei
 unterhalb eines Ordners.
 
-## Aktuelles Deck oder Ordner durchsuchen
+## Aktuelle Lern-Datei oder Ordner durchsuchen
 
-Der Umschalter **Aktuelles Deck | Ordner** oben bestimmt, was durchsucht wird:
+Der Umschalter **Aktuelle Lern-Datei | Ordner** oben bestimmt, was durchsucht wird:
 
-- **Aktuelles Deck** durchsucht die aktuell geladenen Lerneinheiten.
+- **Aktuelle Lern-Datei** durchsucht die aktuell geladenen Lerneinheiten.
 - **Ordner** durchsucht jede `.vok`-Datei unterhalb des
   [Suchordners](#der-suchordner), Unterordner eingeschlossen — nicht nur die gerade
   geöffnete Lern-Datei. Das ist gedacht für den Fall, dass Sie wissen, dass Sie eine
@@ -33,13 +33,13 @@ auch bestimmen, wie eine getippte Antwort während einer Sitzung bewertet wird.
 ## Der Suchordner
 
 Schalten Sie auf **Ordner** um und ist noch kein **Suchordner** gesetzt, fragt eine
-Ordnerauswahl nach einem. Brechen Sie sie ab, bleibt der Umschalter auf **Aktuelles Deck**. Ist er
-einmal gewählt, zeigt die Seite **Suchordner** mit seinem Pfad, und Sie können beliebig
-oft suchen, ohne erneut gefragt zu werden. **Ordner ändern...** wählt einen anderen.
+Ordnerauswahl nach einem. Brechen Sie sie ab, bleibt der Umschalter auf
+**Aktuelle Lern-Datei**. Ist er einmal gewählt, zeigt die Seite **Suchordner** mit
+seinem Pfad, und Sie können beliebig oft suchen, ohne erneut gefragt zu werden.
+**Ordner ändern...** wählt einen anderen.
 
-Ein so gewählter Ordner, ebenso einer über **Ordner ändern...**, wird nur festgelegt;
-es wird nicht gesucht. Geben Sie zuerst
-den Suchtext ein und drücken Sie dann **Suchen**.
+Das Wählen oder Ändern des Ordners legt ihn nur fest; es wird nie gesucht. Geben Sie
+zuerst den Suchtext ein und drücken Sie dann **Suchen**.
 
 Jede Suche liest den Ordner neu ein und findet die Lern-Dateien also so, wie sie in
 diesem Moment auf der Festplatte liegen — auch eine, die Sie vor einer Minute
@@ -52,7 +52,7 @@ neu, durchsucht es weiterhin denselben Ordner.
 Ist der Suchordner verschwunden — gelöscht, umbenannt oder auf einem nicht verbundenen
 Laufwerk —, zeigt **Suchen** die Meldung **Suchordner existiert nicht** mit dem Pfad des
 Ordners und öffnet danach die Ordnerauswahl. Wählen Sie einen Ordner, wird er zum neuen
-Suchordner und durchsucht. Brechen Sie ab, bleibt der alte Suchordner erhalten und es
+Suchordner; drücken Sie erneut **Suchen**, um ihn zu durchsuchen. Brechen Sie ab, bleibt der alte Suchordner erhalten und es
 wird nichts durchsucht; ein wieder verbundenes Laufwerk genügt also, um weiterzumachen.
 
 Die Ordnerauswahl öffnet sich in Ihrem [Startordner](11-settings.md#startordner), wenn

@@ -3389,7 +3389,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.lexiconSearchText: 'Suchtext',
       LearnAnywhereMessage.lexiconCategoryScope: 'Kategorie',
       LearnAnywhereMessage.lexiconAnyCategory: 'Alle Kategorien',
-      LearnAnywhereMessage.lexiconSourceCurrentDeck: 'Aktuelles Deck',
+      LearnAnywhereMessage.lexiconSourceCurrentDeck: 'Aktuelle Lern-Datei',
       LearnAnywhereMessage.lexiconSourceFolder: 'Ordner',
       LearnAnywhereMessage.lexiconSearch: 'Suchen',
       LearnAnywhereMessage.lexiconChangeFolder: 'Ordner ändern...',

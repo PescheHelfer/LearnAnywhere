@@ -381,7 +381,7 @@ final class _LexiconPageState extends State<LexiconPage> {
   Future<void> _search() async {
     final String? folder = _searchFolder;
     if (_source == LexiconSource.folder && folder != null) {
-      await _searchFolderDecks(folder, askAgainIfMissing: true);
+      await _searchFolderDecks(folder);
     } else {
       _searchCurrentDeck();
     }
@@ -406,13 +406,10 @@ final class _LexiconPageState extends State<LexiconPage> {
   /// Reads [folder] afresh and searches its decks.
   ///
   /// When [folder] no longer exists the learner is told so and asked for
-  /// another (once, when [askAgainIfMissing]): a folder picked then becomes
-  /// the search folder and is searched, since the learner asked for a search;
-  /// cancelling keeps the old search folder and searches nothing.
-  Future<void> _searchFolderDecks(
-    String folder, {
-    required bool askAgainIfMissing,
-  }) async {
+  /// another. A folder picked then becomes the search folder but, like any
+  /// choice of folder, is not searched; cancelling keeps the old search folder.
+  /// Either way nothing is searched until the learner searches again.
+  Future<void> _searchFolderDecks(String folder) async {
     final Map<String, LearningDeck> decks;
     try {
       decks = await widget.onReadSearchFolder(folder);
@@ -421,14 +418,8 @@ final class _LexiconPageState extends State<LexiconPage> {
         return;
       }
       _showError(error);
-      if (askAgainIfMissing &&
-          error.messageId == LearnAnywhereMessage.errorSearchDirectoryMissing) {
-        final String? replacement = await widget.onPickSearchFolder();
-        if (replacement == null || !mounted) {
-          return;
-        }
-        _setSearchFolder(replacement);
-        await _searchFolderDecks(replacement, askAgainIfMissing: false);
+      if (error.messageId == LearnAnywhereMessage.errorSearchDirectoryMissing) {
+        await _changeSearchFolder();
       }
       return;
     } on Object catch (error) {
