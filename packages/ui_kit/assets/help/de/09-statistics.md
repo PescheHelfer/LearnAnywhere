@@ -180,7 +180,8 @@ Eine sortierbare Tabelle jeder Einheit: **Einheit**, **Schwierig**, **Frage**,
 neue Lern-Datei genau aus den Einheiten, die Ihnen Schwierigkeiten bereiten:
 
 1. Liste eingrenzen — auf einen Bereichs-Chip klicken, um ihn ein-/auszuschalten,
-   `Strg`+Klick auf einen, um nur diesen anzuzeigen, oder feste Grenzen bei
+   `Strg`+Klick auf einen, um nur diesen anzuzeigen (erneuter `Strg`+Klick zeigt
+   wieder alle Bereiche), oder feste Grenzen bei
    **Min %** / **Max %** setzen. **Nur schwierige** einschalten zeigt nur die in der
    gezeigten Richtung schwierigen Einheiten (siehe unten); es wirkt zusammen mit den
    Bereichs-Chips und den Grenzen und ist ein schlichter Ein/Aus-Schalter —

@@ -161,10 +161,11 @@ A sortable table of every unit: **Unit**, **Difficult**, **Question**, **Answer*
 **Attempts**, **Accuracy**. This is the screen to build a fresh deck out of exactly the
 units giving you trouble:
 
-1. Narrow the list — click a bucket chip to toggle it, `Ctrl`+click one to isolate it,
-   or set explicit **Min %** / **Max %** bounds. Switch on **Difficult only** to show
-   just the units difficult in the direction shown (see below); it combines with the
-   bucket chips and the bounds, and is a plain on/off switch — `Ctrl`+click does
+1. Narrow the list — click a bucket chip to toggle it, `Ctrl`+click one to isolate it
+   (`Ctrl`+click it again to show all buckets), or set explicit **Min %** / **Max %**
+   bounds. Switch on **Difficult only** to show just the units difficult in the
+   direction shown (see below); it combines with the bucket chips and the bounds, and
+   is a plain on/off switch — `Ctrl`+click does
    nothing special to it.
 2. **Select visible** to select everything currently shown, or click individual rows.
    **Clear selection** starts over. The buttons act only on selected units the list

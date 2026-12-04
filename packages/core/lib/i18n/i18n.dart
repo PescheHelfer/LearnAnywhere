@@ -2385,7 +2385,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.statisticsAnswer: 'Answer',
       LearnAnywhereMessage.statisticsFilterBuckets: 'Show buckets',
       LearnAnywhereMessage.statisticsFilterIsolateHint:
-          'Ctrl+click a bucket to show only that one.',
+          'Ctrl+click a bucket to show only that one; Ctrl+click it again to show all.',
       LearnAnywhereMessage.statisticsIncludesLevelZero:
           'Including the last level from Level learning',
       LearnAnywhereMessage.statisticsFilterMin: 'Min %',
@@ -3312,7 +3312,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.statisticsAnswer: 'Antwort',
       LearnAnywhereMessage.statisticsFilterBuckets: 'Kategorien anzeigen',
       LearnAnywhereMessage.statisticsFilterIsolateHint:
-          'Strg+Klick auf einen Bereich zeigt nur diesen an.',
+          'Strg+Klick auf einen Bereich zeigt nur diesen an; erneuter Strg+Klick zeigt wieder alle.',
       LearnAnywhereMessage.statisticsIncludesLevelZero:
           'Einschließlich der letzten Stufe aus dem Stufenlernen',
       LearnAnywhereMessage.statisticsFilterMin: 'Min %',

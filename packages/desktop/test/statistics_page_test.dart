@@ -501,6 +501,63 @@ void main() {
     expect(unmarked, <int>[2, 3, 4]);
   });
 
+  testWidgets('Ctrl+click isolates a bucket, Ctrl+click on the isolated one '
+      'shows all again, and the other filters stay', (
+    WidgetTester tester,
+  ) async {
+    widenSurface(tester);
+    await tester.pumpWidget(
+      buildPage(deck: flaggedDeck(), statistics: flaggedStatistics),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unit list'));
+    await tester.pumpAndSettle();
+
+    final Finder difficultOnly = find.widgetWithText(
+      FilterChip,
+      'Difficult only',
+    );
+    List<bool> bucketsSelected() => tester
+        .widgetList<FilterChip>(find.byType(FilterChip))
+        .where((FilterChip chip) => chip.avatar == null)
+        .map((FilterChip chip) => chip.selected)
+        .toList();
+    String boundText(String label) => tester
+        .widget<TextField>(find.widgetWithText(TextField, label))
+        .controller!
+        .text;
+    Future<void> ctrlClick(String label) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.tap(find.widgetWithText(FilterChip, label));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(difficultOnly);
+    await tester.enterText(find.widgetWithText(TextField, 'Min %'), '10');
+    await tester.enterText(find.widgetWithText(TextField, 'Max %'), '90');
+    await tester.pumpAndSettle();
+    final int bucketCount = HitRateBucket.values.length;
+    expect(bucketsSelected(), List<bool>.filled(bucketCount, true));
+
+    List<bool> only(HitRateBucket bucket) => <bool>[
+      for (final HitRateBucket value in HitRateBucket.values) value == bucket,
+    ];
+
+    await ctrlClick('Perfect');
+    expect(bucketsSelected(), only(HitRateBucket.perfect));
+
+    // A different bucket while one is isolated: isolate that one instead.
+    await ctrlClick('Not yet practiced');
+    expect(bucketsSelected(), only(HitRateBucket.notYetQueried));
+
+    await ctrlClick('Not yet practiced');
+    expect(bucketsSelected(), List<bool>.filled(bucketCount, true));
+    expect(tester.widget<FilterChip>(difficultOnly).selected, isTrue);
+    expect(boundText('Min %'), '10');
+    expect(boundText('Max %'), '90');
+  });
+
   testWidgets('the selection actions leave out selected units a filter hides',
       (WidgetTester tester) async {
     widenSurface(tester);

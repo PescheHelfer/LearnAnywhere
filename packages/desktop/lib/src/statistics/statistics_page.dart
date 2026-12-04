@@ -790,9 +790,18 @@ final class _PracticeListState extends State<_PracticeList> {
                   onSelected: (bool selected) {
                     setState(() {
                       if (HardwareKeyboard.instance.isControlPressed) {
+                        // Ctrl+click on the one bucket shown brings all back;
+                        // on any other it shows only that one.
+                        final bool isolated =
+                            _visibleBuckets.length == 1 &&
+                            _visibleBuckets.contains(bucket);
                         _visibleBuckets
                           ..clear()
-                          ..add(bucket);
+                          ..addAll(
+                            isolated
+                                ? HitRateBucket.values
+                                : <HitRateBucket>[bucket],
+                          );
                       } else if (selected) {
                         _visibleBuckets.add(bucket);
                       } else {
