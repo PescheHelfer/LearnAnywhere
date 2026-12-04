@@ -1,51 +1,207 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_anywhere_core/core.dart';
+import 'package:learn_anywhere_desktop/src/file_operations/desktop_file_service.dart';
 import 'package:learn_anywhere_desktop/src/lexicon/lexicon_page.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 
 void main() {
-  testWidgets('lexicon searches memory and loads file search results', (
+  testWidgets('switching to Folder asks for the search folder once, and '
+      'every search reads it afresh without asking again', (
     WidgetTester tester,
   ) async {
-    LearningDeck? loadedDeck;
-    final LearningDeck deck = sampleDeck();
+    final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/decks'])
+      ..decks['/decks'] = <String, LearningDeck>{'a.vok': sampleDeck()};
+    await tester.pumpWidget(lexiconApp(deck: sampleDeck(), folders: folders));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Folder'));
+    await tester.pumpAndSettle();
+    expect(folders.pickCount, 1);
+    expect(find.textContaining('/decks'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'bonjour');
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results: 1'), findsOneWidget);
+    // Folder hits name the deck they came from.
+    expect(find.text('a.vok'), findsOneWidget);
+
+    // A deck saved since the last search is found: the folder is read again.
+    folders.decks['/decks'] = <String, LearningDeck>{
+      'a.vok': sampleDeck(),
+      'b.vok': sampleDeck(),
+    };
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results: 2'), findsOneWidget);
+    expect(find.text('b.vok'), findsOneWidget);
+
+    expect(folders.readFolders, <String>['/decks', '/decks']);
+    expect(folders.pickCount, 1);
+  });
+
+  testWidgets('choosing or changing the search folder runs no search', (
+    WidgetTester tester,
+  ) async {
+    final List<LexiconSource> sources = <LexiconSource>[];
+    final List<String> savedFolders = <String>[];
+    final _FakeFolders folders = _FakeFolders(
+      pickAnswers: <String?>['/one', '/two'],
+    );
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates:
-            LearnAnywhereLocalizations.localizationsDelegates,
-        supportedLocales: LearnAnywhereLocalizations.supportedLocales,
-        home: Scaffold(
-          body: LexiconPage(
-            deck: deck,
-            textOptions: const TextMatchOptions(),
-            onPickFolderDecks: () async {
-              return <String, LearningDeck>{'sample.vok': deck};
-            },
-            onLoadFoundDeck: (LearningDeck deck) {
-              loadedDeck = deck;
-            },
-            onClose: () {},
-          ),
-        ),
+      lexiconApp(
+        deck: sampleDeck(),
+        folders: folders,
+        onSourceChanged: sources.add,
+        onSearchFolderChanged: savedFolders.add,
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'bonjour');
-    await tester.tap(find.text('Search memory'));
+    await tester.tap(find.text('Folder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change folder...'));
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('/two'), findsOneWidget);
+    expect(find.textContaining('/one'), findsNothing);
+    expect(folders.readFolders, isEmpty);
+    expect(find.text('Results: 0'), findsOneWidget);
+    expect(sources, <LexiconSource>[LexiconSource.folder]);
+    expect(savedFolders, <String>['/one', '/two']);
+  });
+
+  testWidgets('cancelling the first pick leaves Current deck selected', (
+    WidgetTester tester,
+  ) async {
+    final List<LexiconSource> sources = <LexiconSource>[];
+    final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>[null]);
+    await tester.pumpWidget(
+      lexiconApp(
+        deck: sampleDeck(),
+        folders: folders,
+        onSourceChanged: sources.add,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Folder'));
+    await tester.pumpAndSettle();
+
+    expect(folders.pickCount, 1);
+    expect(sources, isEmpty);
+    expect(find.text('Change folder...'), findsNothing);
+    // Searching still searches the current deck.
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results: 2'), findsOneWidget);
+    expect(folders.readFolders, isEmpty);
+  });
+
+  testWidgets('a missing search folder says so, asks again, and searches '
+      'the folder picked instead', (WidgetTester tester) async {
+    final List<String> savedFolders = <String>[];
+    final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/new'])
+      ..decks['/new'] = <String, LearningDeck>{'n.vok': sampleDeck()};
+    await tester.pumpWidget(
+      lexiconApp(
+        deck: sampleDeck(),
+        folders: folders,
+        initialSource: LexiconSource.folder,
+        initialSearchFolder: '/gone',
+        onSearchFolderChanged: savedFolders.add,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('/gone'), findsOneWidget);
+
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Search directory does not exist: /gone'),
+      findsOneWidget,
+    );
+    expect(folders.pickCount, 1);
+    expect(savedFolders, <String>['/new']);
+    expect(find.textContaining('/new'), findsWidgets);
+    expect(folders.readFolders, <String>['/gone', '/new']);
+    expect(find.text('Results: 2'), findsOneWidget);
+  });
+
+  testWidgets('a cancelled re-pick keeps the old search folder and searches '
+      'nothing', (WidgetTester tester) async {
+    final List<String> savedFolders = <String>[];
+    final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>[null]);
+    await tester.pumpWidget(
+      lexiconApp(
+        deck: sampleDeck(),
+        folders: folders,
+        initialSource: LexiconSource.folder,
+        initialSearchFolder: '/gone',
+        onSearchFolderChanged: savedFolders.add,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(folders.pickCount, 1);
+    expect(savedFolders, isEmpty);
+    expect(find.textContaining('/gone'), findsWidgets);
+    expect(folders.readFolders, <String>['/gone']);
+    expect(find.text('Results: 0'), findsOneWidget);
+  });
+
+  testWidgets('Enter searches whichever source is selected', (
+    WidgetTester tester,
+  ) async {
+    final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/decks'])
+      ..decks['/decks'] = <String, LearningDeck>{'a.vok': sampleDeck()};
+    await tester.pumpWidget(lexiconApp(deck: sampleDeck(), folders: folders));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'bonjour');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
     expect(find.text('Results: 1'), findsOneWidget);
-    // The result table shows the matched unit's Question/Answer previews; the
-    // Question preview ('hello') is unique (the query field holds 'bonjour').
-    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('a.vok'), findsNothing);
+    expect(folders.readFolders, isEmpty);
+
+    await tester.tap(find.text('Folder'));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(folders.readFolders, <String>['/decks']);
+    expect(find.text('a.vok'), findsOneWidget);
+  });
+
+  testWidgets('Load results loads folder results', (
+    WidgetTester tester,
+  ) async {
+    LearningDeck? loadedDeck;
+    final LearningDeck deck = sampleDeck();
+    final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/decks'])
+      ..decks['/decks'] = <String, LearningDeck>{'sample.vok': deck};
+    await tester.pumpWidget(
+      lexiconApp(
+        deck: deck,
+        folders: folders,
+        onLoadFoundDeck: (LearningDeck deck) => loadedDeck = deck,
+      ),
+    );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Load found units'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Search files'));
+    await tester.tap(find.text('Folder'));
     await tester.pumpAndSettle();
-    // A file search adds a Source file column carrying each hit's path.
+    await tester.enterText(find.byType(TextField).first, 'bonjour');
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
     expect(find.text('sample.vok'), findsOneWidget);
 
     await tester.tap(find.text('Load results'));
@@ -68,7 +224,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // No text entered at all: the whole deck, not the no-matches message.
-    await tester.tap(find.text('Search memory'));
+    await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
 
     expect(find.text('Results: 2'), findsOneWidget);
@@ -78,7 +234,7 @@ void main() {
 
     // Whitespace is not a search either.
     await tester.enterText(find.byType(TextField).first, '   ');
-    await tester.tap(find.text('Search memory'));
+    await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
 
     expect(find.text('Results: 2'), findsOneWidget);
@@ -90,7 +246,7 @@ void main() {
     await tester.pumpWidget(lexiconApp(deck: sampleDeck(), maxResults: 1));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Search memory'));
+    await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
 
     expect(
@@ -116,14 +272,14 @@ void main() {
     await tester.pumpWidget(lexiconApp(deck: deck));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Search memory'));
+    await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
     expect(find.text('Results: 2'), findsOneWidget);
     expect(find.byTooltip('Manual flag: Direction 2'), findsOneWidget);
 
     await tester.tap(find.text('Difficult only'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Search memory'));
+    await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
     expect(find.text('Results: 1'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
@@ -132,7 +288,7 @@ void main() {
 
     // ANDed with the search text: the flagged unit does not match "bye".
     await tester.enterText(find.byType(TextField).first, 'bye');
-    await tester.tap(find.text('Search memory'));
+    await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
     expect(find.text('No matches found.'), findsOneWidget);
   });
@@ -179,33 +335,31 @@ void main() {
       ],
     );
     LearningDeck? loadedDeck;
+    // The older deck is walked first, so its hits come first.
+    final _FakeFolders folders = _FakeFolders()
+      ..decks['/decks'] = <String, LearningDeck>{
+        'older.vok': older,
+        'newer.vok': newer,
+      };
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates:
-            LearnAnywhereLocalizations.localizationsDelegates,
-        supportedLocales: LearnAnywhereLocalizations.supportedLocales,
-        home: Scaffold(
-          body: LexiconPage(
-            deck: older,
-            textOptions: const TextMatchOptions(),
-            // The older deck is walked first, so its hits come first.
-            onPickFolderDecks: () async => <String, LearningDeck>{
-              'older.vok': older,
-              'newer.vok': newer,
-            },
-            onLoadFoundDeck: (LearningDeck deck) => loadedDeck = deck,
-            onClose: () {},
-          ),
-        ),
+      lexiconApp(
+        deck: older,
+        folders: folders,
+        initialSource: LexiconSource.folder,
+        initialSearchFolder: '/decks',
+        onLoadFoundDeck: (LearningDeck deck) => loadedDeck = deck,
       ),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Load found units'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Search files'));
+    await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
     expect(find.text('Results: 3'), findsOneWidget);
+    // Three rows push the buttons below this surface until they are pinned.
+    await tester.ensureVisible(find.text('Load results'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Load results'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
@@ -218,7 +372,48 @@ void main() {
   });
 }
 
-Widget lexiconApp({required LearningDeck deck, int? maxResults}) {
+/// Fake search folder callbacks: answers the picker from the given answers in
+/// order, and serves [decks] by folder, a folder it does not hold being one
+/// that no longer exists.
+final class _FakeFolders {
+  _FakeFolders({List<String?> pickAnswers = const <String?>[]})
+    : _pickAnswers = List<String?>.of(pickAnswers);
+
+  final List<String?> _pickAnswers;
+  final Map<String, Map<String, LearningDeck>> decks =
+      <String, Map<String, LearningDeck>>{};
+  final List<String> readFolders = <String>[];
+  int pickCount = 0;
+
+  Future<String?> pick() async {
+    pickCount += 1;
+    return _pickAnswers.isEmpty ? null : _pickAnswers.removeAt(0);
+  }
+
+  Future<Map<String, LearningDeck>> read(String folder) async {
+    readFolders.add(folder);
+    final Map<String, LearningDeck>? found = decks[folder];
+    if (found == null) {
+      throw FileOperationException(
+        LearnAnywhereMessage.errorSearchDirectoryMissing,
+        detail: folder,
+      );
+    }
+    return found;
+  }
+}
+
+Widget lexiconApp({
+  required LearningDeck deck,
+  int? maxResults,
+  _FakeFolders? folders,
+  LexiconSource initialSource = LexiconSource.currentDeck,
+  String? initialSearchFolder,
+  ValueChanged<LexiconSource>? onSourceChanged,
+  ValueChanged<String>? onSearchFolderChanged,
+  ValueChanged<LearningDeck>? onLoadFoundDeck,
+}) {
+  final _FakeFolders fake = folders ?? _FakeFolders();
   return MaterialApp(
     localizationsDelegates: LearnAnywhereLocalizations.localizationsDelegates,
     supportedLocales: LearnAnywhereLocalizations.supportedLocales,
@@ -226,8 +421,13 @@ Widget lexiconApp({required LearningDeck deck, int? maxResults}) {
       body: LexiconPage(
         deck: deck,
         textOptions: const TextMatchOptions(),
-        onPickFolderDecks: () async => <String, LearningDeck>{'a.vok': deck},
-        onLoadFoundDeck: (LearningDeck deck) {},
+        onPickSearchFolder: fake.pick,
+        onReadSearchFolder: fake.read,
+        initialSource: initialSource,
+        initialSearchFolder: initialSearchFolder,
+        onSourceChanged: onSourceChanged ?? (_) {},
+        onSearchFolderChanged: onSearchFolderChanged ?? (_) {},
+        onLoadFoundDeck: onLoadFoundDeck ?? (_) {},
         onClose: () {},
         maxResults: maxResults ?? maxSearchResults,
       ),

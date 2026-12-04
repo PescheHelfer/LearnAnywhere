@@ -1346,11 +1346,20 @@ enum LearnAnywhereMessage {
   /// Any category option.
   lexiconAnyCategory,
 
-  /// Memory search action.
-  lexiconMemorySearch,
+  /// Lexicon source toggle: search the deck that is open.
+  lexiconSourceCurrentDeck,
 
-  /// File search action.
-  lexiconFileSearch,
+  /// Lexicon source toggle: search every deck under the search folder.
+  lexiconSourceFolder,
+
+  /// Lexicon search action, for whichever source is selected.
+  lexiconSearch,
+
+  /// Lexicon action choosing another search folder.
+  lexiconChangeFolder,
+
+  /// Lexicon label in front of the search folder's path.
+  lexiconSearchFolder,
 
   /// Display only file search mode.
   lexiconDisplayOnly,
@@ -2443,8 +2452,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.lexiconSearchText: 'Search text',
       LearnAnywhereMessage.lexiconCategoryScope: 'Category',
       LearnAnywhereMessage.lexiconAnyCategory: 'Any category',
-      LearnAnywhereMessage.lexiconMemorySearch: 'Search memory',
-      LearnAnywhereMessage.lexiconFileSearch: 'Search files',
+      LearnAnywhereMessage.lexiconSourceCurrentDeck: 'Current deck',
+      LearnAnywhereMessage.lexiconSourceFolder: 'Folder',
+      LearnAnywhereMessage.lexiconSearch: 'Search',
+      LearnAnywhereMessage.lexiconChangeFolder: 'Change folder...',
+      LearnAnywhereMessage.lexiconSearchFolder: 'Search folder',
       LearnAnywhereMessage.lexiconDisplayOnly: 'Display only',
       LearnAnywhereMessage.lexiconLoadFoundUnits: 'Load found units',
       LearnAnywhereMessage.lexiconLoadWarning:
@@ -3377,8 +3389,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.lexiconSearchText: 'Suchtext',
       LearnAnywhereMessage.lexiconCategoryScope: 'Kategorie',
       LearnAnywhereMessage.lexiconAnyCategory: 'Alle Kategorien',
-      LearnAnywhereMessage.lexiconMemorySearch: 'Speicher durchsuchen',
-      LearnAnywhereMessage.lexiconFileSearch: 'Dateien durchsuchen',
+      LearnAnywhereMessage.lexiconSourceCurrentDeck: 'Aktuelles Deck',
+      LearnAnywhereMessage.lexiconSourceFolder: 'Ordner',
+      LearnAnywhereMessage.lexiconSearch: 'Suchen',
+      LearnAnywhereMessage.lexiconChangeFolder: 'Ordner ändern...',
+      LearnAnywhereMessage.lexiconSearchFolder: 'Suchordner',
       LearnAnywhereMessage.lexiconDisplayOnly: 'Nur anzeigen',
       LearnAnywhereMessage.lexiconLoadFoundUnits: 'Gefundene Einheiten laden',
       LearnAnywhereMessage.lexiconLoadWarning:

@@ -24,7 +24,7 @@ dann laden Sie hinzu.
 ## „Die gefundenen Einheiten gehören zu unterschiedlichen Masken...“ / „Das Laden der gefundenen Einheiten würde Daten verlieren...“
 
 Dieselben zwei Situationen, hier beim
-[Laden von Lexikon-Dateisuchergebnissen](10-lexicon.md#dateien-durchsuchen) statt beim
+[Laden von Lexikon-Treffern aus einem Ordner](10-lexicon.md#suchergebnisse) statt beim
 Hinzuladen. Die Lösung ist dieselbe: die Quelldateien zuerst auf eine gemeinsame,
 aktuelle Maske bringen.
 
@@ -80,11 +80,12 @@ her, wie es im Moment des Öffnens war — nicht auf die zuletzt gespeicherte Da
 auf diesen Zwischenstand. Haben Sie bereits **Fertig** gedrückt oder gespeichert, ist
 die Änderung endgültig; es gibt kein weiteres Rückgängigmachen.
 
-## Suchverzeichnis existiert nicht
+## Suchordner existiert nicht
 
-Wird von der [Dateisuche](10-lexicon.md#dateien-durchsuchen) des Lexikons angezeigt,
-wenn der gewählte Ordner inzwischen verschoben, umbenannt oder gelöscht wurde. Wählen
-Sie den Ordner erneut.
+Wird vom Lexikon angezeigt, wenn sein [Suchordner](10-lexicon.md#der-suchordner)
+inzwischen verschoben, umbenannt oder gelöscht wurde oder auf einem nicht verbundenen
+Laufwerk liegt. Danach öffnet sich die Ordnerauswahl: Wählen Sie den Ordner erneut, oder
+brechen Sie ab, um den alten zu behalten, bis das Laufwerk wieder da ist.
 
 ## Nichts hiervon passt zu dem, was ich sehe
 

@@ -242,7 +242,8 @@ Two separate stores, both entirely local — nothing here is ever sent anywhere:
   system's standard per-user configuration location (`%APPDATA%` on Windows;
   `$XDG_CONFIG_HOME` or `~/.config` on Linux).
 - **Theme, language, the zoom level, the content frame, the start folder, recent-folder
-  memory, auto-load/auto-save toggles, and the window's size and position** are kept in the
+  memory, the lexicon's source and search folder, auto-load/auto-save toggles, and the
+  window's size and position** are kept in the
   operating system's own application preferences store, separately from the file above.
 
 Neither file needs to be touched by hand — everything in it is reachable from the menus

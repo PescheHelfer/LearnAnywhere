@@ -1320,6 +1320,11 @@ final class FileOperationException implements Exception {
   /// Optional value substituted into the message's `{detail}` placeholder.
   final String? detail;
 
+  /// The user-facing message, looked up through [message] (the active
+  /// catalogue's lookup) with [detail] filled in.
+  String localized(String Function(LearnAnywhereMessage) message) =>
+      message(messageId).replaceAll('{detail}', detail ?? '');
+
   @override
   String toString() => detail == null ? messageId.name : '${messageId.name}: $detail';
 }

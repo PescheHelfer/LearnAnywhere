@@ -6,8 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Typed wrapper around [SharedPreferences] for desktop-specific settings.
 ///
 /// Covers UI theme, UI language, the zoom level, the content frame, the start
-/// folder, whether the welcome dialog is still due, and last-used file-dialog
-/// directories.
+/// folder, whether the welcome dialog is still due, last-used file-dialog
+/// directories, and the lexicon's source and search folder.
 /// Window geometry is handled separately by `WindowGeometryService`.
 /// Pure learning-engine settings are stored in the JSON settings file
 /// managed by the core package.
@@ -22,7 +22,10 @@ final class DesktopPrefs {
   static const String _keyLastDirVok = 'last_dir_vok';
   static const String _keyLastDirSta = 'last_dir_sta';
   static const String _keyLastDirInf = 'last_dir_inf';
-  static const String _keyLastDirFileSearch = 'last_dir_file_search';
+  // The key predates the search folder: it held the folder the lexicon's file
+  // search last picked, and is kept so that folder becomes the search folder.
+  static const String _keyLexiconSearchFolder = 'last_dir_file_search';
+  static const String _keyLexiconSearchesFolder = 'lexicon_searches_folder';
   static const String _keyStartFolder = 'start_folder';
   static const String _keyZoomPercent = 'zoom_percent';
   static const String _keyContentFrame = 'content_frame';
@@ -161,12 +164,23 @@ final class DesktopPrefs {
   void setLastDirInf(String value) =>
       unawaited(_prefs.setString(_keyLastDirInf, value));
 
-  /// Folder last chosen for a Lexicon file search, or null on first run.
-  String? get lastDirFileSearch => _prefs.getString(_keyLastDirFileSearch);
+  // --- Lexicon ----------------------------------------------------------------
 
-  /// Persists [value] as the last-used Lexicon file-search folder.
-  void setLastDirFileSearch(String value) =>
-      unawaited(_prefs.setString(_keyLastDirFileSearch, value));
+  /// The lexicon's search folder, or null when none was ever chosen.
+  String? get lexiconSearchFolder => _prefs.getString(_keyLexiconSearchFolder);
+
+  /// Persists [value] as the lexicon's search folder.
+  void setLexiconSearchFolder(String value) =>
+      unawaited(_prefs.setString(_keyLexiconSearchFolder, value));
+
+  /// Whether the lexicon searches its search folder rather than the current
+  /// deck. Defaults to the current deck.
+  bool get lexiconSearchesFolder =>
+      _prefs.getBool(_keyLexiconSearchesFolder) ?? false;
+
+  /// Persists which source the lexicon searches.
+  void setLexiconSearchesFolder(bool value) =>
+      unawaited(_prefs.setBool(_keyLexiconSearchesFolder, value));
 
   // --- Auto-load / auto-save statistics toggles (C11) ------------------------
 

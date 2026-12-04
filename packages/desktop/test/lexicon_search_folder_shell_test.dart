@@ -1,0 +1,181 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:learn_anywhere_core/core.dart';
+import 'package:learn_anywhere_desktop/main.dart';
+import 'package:learn_anywhere_desktop/src/file_operations/desktop_file_picker.dart';
+import 'package:learn_anywhere_desktop/src/lexicon/lexicon_page.dart';
+import 'package:learn_anywhere_desktop/src/preferences/desktop_prefs.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A [DesktopFilePicker] whose folder dialog answers with [folder] and counts
+/// how often it was opened.
+final class _FolderPicker extends DesktopFilePicker {
+  _FolderPicker(this.folder);
+
+  final String folder;
+  int folderDialogs = 0;
+
+  @override
+  Future<String?> openPath({
+    required String extension,
+    required String typeLabel,
+    String? initialDirectory,
+  }) async => null;
+
+  @override
+  Future<String?> pickDirectory({String? initialDirectory}) async {
+    folderDialogs += 1;
+    return folder;
+  }
+}
+
+void main() {
+  late DesktopPrefs prefs;
+  late Directory temp;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    prefs = DesktopPrefs(await SharedPreferences.getInstance());
+    temp = Directory.systemTemp.createTempSync('la_lexicon_folder_');
+    addTearDown(() {
+      if (temp.existsSync()) temp.deleteSync(recursive: true);
+    });
+  });
+
+  // The bounded settle the other shell tests use: the body runs inside one
+  // `tester.runAsync`, so real dart:io completes, and `pumpAndSettle` must not
+  // be nested in it.
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 250));
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await tester.pump();
+  }
+
+  Future<void> settleAfterIo(WidgetTester tester) async {
+    await settle(tester);
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await settle(tester);
+  }
+
+  Future<void> startApp(WidgetTester tester, DesktopFilePicker picker) async {
+    await tester.pumpWidget(
+      LearnAnywhereDesktopApp(
+        prefs: prefs,
+        filePicker: picker,
+        settingsPath: p.join(temp.path, 'settings.json'),
+        speechEngine: const UnavailableTtsEngine(),
+      ),
+    );
+    await settleAfterIo(tester);
+  }
+
+  LexiconSource selectedSource(WidgetTester tester) {
+    return tester
+        .widget<SegmentedButton<LexiconSource>>(
+          find.byType(SegmentedButton<LexiconSource>),
+        )
+        .selected
+        .single;
+  }
+
+  testWidgets('the source and the search folder survive a restart, and the '
+      'restarted lexicon searches the folder without asking', (
+    WidgetTester tester,
+  ) async {
+    final Directory folder = Directory(p.join(temp.path, 'decks'))
+      ..createSync();
+    File(p.join(folder.path, 'words.vok')).writeAsStringSync(
+      encodeDeckJson(
+        LearningDeck(
+          mask: _mask,
+          units: <LearningUnit>[_unit('house', 'Haus'), _unit('cat', 'Katze')],
+        ),
+      ),
+    );
+    final String searchFolderLine = 'Search folder: ${folder.path}';
+
+    await tester.runAsync(() async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final _FolderPicker firstPicker = _FolderPicker(folder.path);
+      await startApp(tester, firstPicker);
+      await tester.tap(find.text('Lexicon'));
+      await settle(tester);
+      expect(selectedSource(tester), LexiconSource.currentDeck);
+
+      await tester.tap(find.text('Folder'));
+      await settle(tester);
+      expect(firstPicker.folderDialogs, 1);
+      expect(find.text(searchFolderLine), findsOneWidget);
+      // Choosing the folder searched nothing.
+      expect(find.text('Results: 0'), findsOneWidget);
+
+      // The restart: the old instance goes, and a new one reads the same
+      // preferences.
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester);
+      final _FolderPicker secondPicker = _FolderPicker(folder.path);
+      await startApp(tester, secondPicker);
+      await tester.tap(find.text('Lexicon'));
+      await settle(tester);
+
+      expect(selectedSource(tester), LexiconSource.folder);
+      expect(find.text(searchFolderLine), findsOneWidget);
+
+      await tester.tap(find.text('Search'));
+      await settleAfterIo(tester);
+      expect(find.text('Results: 2'), findsOneWidget);
+      expect(find.text('house'), findsOneWidget);
+      expect(secondPicker.folderDialogs, 0);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+const LearningMask _mask = LearningMask(
+  maskId: 'm_new_lexicon-search-folder-shell',
+  name: 'Sample',
+  direction1Label: 'Direction 1',
+  direction2Label: 'Direction 2',
+  categories: <CategoryDefinition>[
+    CategoryDefinition(
+      id: 1,
+      name: 'Default',
+      fields: <FieldDefinition>[
+        FieldDefinition(
+          id: 0,
+          name: 'Question',
+          length: 40,
+          equalGroup: 0,
+          role1: FieldRole.question,
+          role2: FieldRole.answer,
+        ),
+        FieldDefinition(
+          id: 1,
+          name: 'Answer',
+          length: 40,
+          equalGroup: 0,
+          role1: FieldRole.answer,
+          role2: FieldRole.question,
+        ),
+      ],
+    ),
+  ],
+);
+
+LearningUnit _unit(String question, String answer) {
+  return LearningUnit(
+    categoryId: 1,
+    fields: <int, FieldValue>{
+      0: FieldValue.plain(question),
+      1: FieldValue.plain(answer),
+    },
+  );
+}

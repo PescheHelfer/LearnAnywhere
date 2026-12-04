@@ -2,12 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:learn_anywhere_core/core.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 
+import '../file_operations/desktop_file_service.dart';
 import '../widgets/difficult_pill_and_indicator.dart';
 
-/// Opens a folder picker and loads every `.vok` deck beneath the chosen folder
-/// (recursively), keyed by source path. Returns null when the user cancels.
-typedef PickFolderDecks =
-    Future<Map<String, LearningDeck>?> Function();
+/// Asks the learner for a folder and returns its path, or null on cancel.
+typedef PickSearchFolder = Future<String?> Function();
+
+/// Reads every `.vok` deck beneath [folder] (recursively), keyed by source
+/// path.
+///
+/// Throws a [FileOperationException] carrying
+/// [LearnAnywhereMessage.errorSearchDirectoryMissing] when [folder] no longer
+/// exists; the page answers that by asking for another folder.
+typedef ReadSearchFolder =
+    Future<Map<String, LearningDeck>> Function(String folder);
+
+/// What the lexicon searches.
+enum LexiconSource {
+  /// The deck that is open.
+  currentDeck,
+
+  /// Every deck beneath the search folder.
+  folder,
+}
 
 /// Desktop Lexicon search page.
 final class LexiconPage extends StatefulWidget {
@@ -15,7 +32,12 @@ final class LexiconPage extends StatefulWidget {
   const LexiconPage({
     required this.deck,
     required this.textOptions,
-    required this.onPickFolderDecks,
+    required this.onPickSearchFolder,
+    required this.onReadSearchFolder,
+    required this.initialSource,
+    required this.initialSearchFolder,
+    required this.onSourceChanged,
+    required this.onSearchFolderChanged,
     required this.onLoadFoundDeck,
     required this.onClose,
     this.maxResults = maxSearchResults,
@@ -28,8 +50,25 @@ final class LexiconPage extends StatefulWidget {
   /// Search normalization options.
   final TextMatchOptions textOptions;
 
-  /// Prompts for a folder and loads its `.vok` decks for a file search.
-  final PickFolderDecks onPickFolderDecks;
+  /// Asks for a search folder: on the first switch to [LexiconSource.folder],
+  /// on *Change folder...*, and when the search folder has gone missing.
+  final PickSearchFolder onPickSearchFolder;
+
+  /// Reads the search folder's decks, afresh for every folder search.
+  final ReadSearchFolder onReadSearchFolder;
+
+  /// The source selected when the page opens. [LexiconSource.folder] without
+  /// an [initialSearchFolder] opens on [LexiconSource.currentDeck].
+  final LexiconSource initialSource;
+
+  /// The search folder when the page opens, or null when none was chosen.
+  final String? initialSearchFolder;
+
+  /// Told whenever the learner selects another source, so it can be kept.
+  final ValueChanged<LexiconSource> onSourceChanged;
+
+  /// Told whenever the search folder changes, so it can be kept.
+  final ValueChanged<String> onSearchFolderChanged;
 
   /// Replaces the in-memory deck with found units.
   final ValueChanged<LearningDeck> onLoadFoundDeck;
@@ -52,6 +91,9 @@ final class _LexiconPageState extends State<LexiconPage> {
   final TextEditingController _queryController = TextEditingController();
   int? _categoryId;
 
+  late LexiconSource _source;
+  late String? _searchFolder;
+
   /// Whether the next search keeps only units carrying a difficulty flag.
   bool _difficultOnly = false;
   bool _loadFoundUnits = false;
@@ -60,9 +102,18 @@ final class _LexiconPageState extends State<LexiconPage> {
   /// Whether the last search had more hits than [LexiconPage.maxResults].
   bool _isTruncated = false;
 
-  /// Decks loaded during the last file search, keyed by source path. Empty for
-  /// a memory search (results then resolve against the in-memory deck).
+  /// Decks read during the last folder search, keyed by source path. Empty
+  /// for a current-deck search (results then resolve against the open deck).
   Map<String, LearningDeck> _fileDecks = const <String, LearningDeck>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFolder = widget.initialSearchFolder;
+    _source = _searchFolder == null
+        ? LexiconSource.currentDeck
+        : widget.initialSource;
+  }
 
   @override
   void dispose() {
@@ -89,6 +140,53 @@ final class _LexiconPageState extends State<LexiconPage> {
             const SizedBox(height: LearnAnywhereTokens.gapMedium),
             Wrap(
               spacing: LearnAnywhereTokens.gapMedium,
+              runSpacing: LearnAnywhereTokens.gapSmall,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                SegmentedButton<LexiconSource>(
+                  segments: <ButtonSegment<LexiconSource>>[
+                    ButtonSegment<LexiconSource>(
+                      value: LexiconSource.currentDeck,
+                      label: Text(
+                        messages.message(
+                          LearnAnywhereMessage.lexiconSourceCurrentDeck,
+                        ),
+                      ),
+                    ),
+                    ButtonSegment<LexiconSource>(
+                      value: LexiconSource.folder,
+                      label: Text(
+                        messages.message(
+                          LearnAnywhereMessage.lexiconSourceFolder,
+                        ),
+                      ),
+                    ),
+                  ],
+                  selected: <LexiconSource>{_source},
+                  onSelectionChanged: (Set<LexiconSource> value) {
+                    _selectSource(value.single);
+                  },
+                ),
+                if (_source == LexiconSource.folder) ...<Widget>[
+                  Text(
+                    '${messages.message(LearnAnywhereMessage.lexiconSearchFolder)}: '
+                    '$_searchFolder',
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _changeSearchFolder,
+                    icon: const Icon(Icons.folder_open),
+                    label: Text(
+                      messages.message(
+                        LearnAnywhereMessage.lexiconChangeFolder,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: LearnAnywhereTokens.gapMedium),
+            Wrap(
+              spacing: LearnAnywhereTokens.gapMedium,
               runSpacing: LearnAnywhereTokens.gapMedium,
               crossAxisAlignment: WrapCrossAlignment.end,
               children: <Widget>[
@@ -101,7 +199,7 @@ final class _LexiconPageState extends State<LexiconPage> {
                         LearnAnywhereMessage.lexiconSearchText,
                       ),
                     ),
-                    onSubmitted: (_) => _searchMemory(),
+                    onSubmitted: (_) => _search(),
                   ),
                 ),
                 SizedBox(
@@ -203,17 +301,10 @@ final class _LexiconPageState extends State<LexiconPage> {
               runSpacing: LearnAnywhereTokens.gapSmall,
               children: <Widget>[
                 FilledButton.icon(
-                  onPressed: _searchMemory,
-                  icon: const Icon(Icons.memory),
+                  onPressed: _search,
+                  icon: const Icon(Icons.search),
                   label: Text(
-                    messages.message(LearnAnywhereMessage.lexiconMemorySearch),
-                  ),
-                ),
-                FilledButton.tonalIcon(
-                  onPressed: _searchFiles,
-                  icon: const Icon(Icons.folder_open),
-                  label: Text(
-                    messages.message(LearnAnywhereMessage.lexiconFileSearch),
+                    messages.message(LearnAnywhereMessage.lexiconSearch),
                   ),
                 ),
                 if (_loadFoundUnits && _results.isNotEmpty)
@@ -256,7 +347,47 @@ final class _LexiconPageState extends State<LexiconPage> {
         '${_results.length}';
   }
 
-  void _searchMemory() {
+  /// Selects [source]. The first switch to [LexiconSource.folder] asks for
+  /// the search folder; cancelling that leaves [LexiconSource.currentDeck]
+  /// selected, so the toggle never claims a folder there is none of.
+  Future<void> _selectSource(LexiconSource source) async {
+    if (source == LexiconSource.folder && _searchFolder == null) {
+      final String? folder = await widget.onPickSearchFolder();
+      if (folder == null || !mounted) {
+        return;
+      }
+      _setSearchFolder(folder);
+    }
+    setState(() => _source = source);
+    widget.onSourceChanged(source);
+  }
+
+  /// Asks for another search folder. Like the first choice, it searches
+  /// nothing: the learner may want to type the search text first.
+  Future<void> _changeSearchFolder() async {
+    final String? folder = await widget.onPickSearchFolder();
+    if (folder == null || !mounted) {
+      return;
+    }
+    _setSearchFolder(folder);
+  }
+
+  void _setSearchFolder(String folder) {
+    setState(() => _searchFolder = folder);
+    widget.onSearchFolderChanged(folder);
+  }
+
+  /// Searches whichever source is selected.
+  Future<void> _search() async {
+    final String? folder = _searchFolder;
+    if (_source == LexiconSource.folder && folder != null) {
+      await _searchFolderDecks(folder, askAgainIfMissing: true);
+    } else {
+      _searchCurrentDeck();
+    }
+  }
+
+  void _searchCurrentDeck() {
     final SearchOutcome outcome = searchDeck(
       deck: widget.deck,
       query: _queryController.text,
@@ -272,33 +403,65 @@ final class _LexiconPageState extends State<LexiconPage> {
     });
   }
 
-  Future<void> _searchFiles() async {
+  /// Reads [folder] afresh and searches its decks.
+  ///
+  /// When [folder] no longer exists the learner is told so and asked for
+  /// another (once, when [askAgainIfMissing]): a folder picked then becomes
+  /// the search folder and is searched, since the learner asked for a search;
+  /// cancelling keeps the old search folder and searches nothing.
+  Future<void> _searchFolderDecks(
+    String folder, {
+    required bool askAgainIfMissing,
+  }) async {
+    final Map<String, LearningDeck> decks;
     try {
-      final Map<String, LearningDeck>? decks = await widget.onPickFolderDecks();
-      if (decks == null || !mounted) {
-        return;
-      }
-      final SearchOutcome outcome = searchDeckFiles(
-        decksBySource: decks,
-        query: _queryController.text,
-        options: widget.textOptions,
-        categoryId: _categoryId,
-        difficultOnly: _difficultOnly,
-        maxResults: widget.maxResults,
-      );
-      setState(() {
-        _fileDecks = decks;
-        _results = outcome.results;
-        _isTruncated = outcome.isTruncated;
-      });
-    } on Object catch (error) {
+      decks = await widget.onReadSearchFolder(folder);
+    } on FileOperationException catch (error) {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      _showError(error);
+      if (askAgainIfMissing &&
+          error.messageId == LearnAnywhereMessage.errorSearchDirectoryMissing) {
+        final String? replacement = await widget.onPickSearchFolder();
+        if (replacement == null || !mounted) {
+          return;
+        }
+        _setSearchFolder(replacement);
+        await _searchFolderDecks(replacement, askAgainIfMissing: false);
+      }
+      return;
+    } on Object catch (error) {
+      if (mounted) {
+        _showError(error);
+      }
+      return;
     }
+    if (!mounted) {
+      return;
+    }
+    final SearchOutcome outcome = searchDeckFiles(
+      decksBySource: decks,
+      query: _queryController.text,
+      options: widget.textOptions,
+      categoryId: _categoryId,
+      difficultOnly: _difficultOnly,
+      maxResults: widget.maxResults,
+    );
+    setState(() {
+      _fileDecks = decks;
+      _results = outcome.results;
+      _isTruncated = outcome.isTruncated;
+    });
+  }
+
+  /// Shows [error] in a snack bar, in the UI language when it carries a
+  /// catalogue id.
+  void _showError(Object error) {
+    final String text = error is FileOperationException
+        ? error.localized(LearnAnywhereLocalizations.of(context).message)
+        : error.toString();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _confirmLoadFoundUnits() async {
@@ -363,7 +526,7 @@ final class _LexiconPageState extends State<LexiconPage> {
 
   /// Builds an in-memory deck from the current search hits.
   ///
-  /// Memory-search hits resolve against the in-memory deck; file-search hits
+  /// Current-deck hits resolve against the in-memory deck; folder hits
   /// resolve against their own source deck ([_fileDecks]). All hits must
   /// describe the SAME mask (equal [LearningMask.maskId]); the newest revision
   /// among them ([newestMask]) is the reference, whatever order the folder
@@ -418,8 +581,8 @@ final class _LexiconPageState extends State<LexiconPage> {
     );
   }
 
-  /// Resolves the deck a [result] came from: its file-search source deck, or
-  /// the in-memory deck for a memory-search hit.
+  /// Resolves the deck a [result] came from: its folder-search source deck,
+  /// or the in-memory deck for a current-deck hit.
   LearningDeck _sourceDeckFor(SearchResult result) {
     final String? source = result.sourceFile;
     if (source == null) {
@@ -442,7 +605,7 @@ final class _LexiconLoadException implements Exception {
 }
 
 /// Renders search hits in the Keep-Practicing table style: Unit / Difficult /
-/// Question / Answer / Matched fields (plus Source file for a file search),
+/// Question / Answer / Matched fields (plus Source file for a folder search),
 /// each row carrying a full-unit hover tooltip.
 final class _ResultTable extends StatelessWidget {
   const _ResultTable({
@@ -454,10 +617,10 @@ final class _ResultTable extends StatelessWidget {
   final LearningDeck deck;
   final List<SearchResult> results;
 
-  /// Decks loaded for a file-oriented search, keyed by source path. Used to
+  /// Decks read for a folder search, keyed by source path. Used to
   /// resolve each hit's unit and category against its OWN deck (indices and
   /// category ids are only meaningful within one deck), falling back to the
-  /// in-memory deck for a memory search.
+  /// in-memory deck for a current-deck search.
   final Map<String, LearningDeck> fileDecks;
 
   @override

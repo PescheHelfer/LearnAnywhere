@@ -21,7 +21,7 @@ copy in the *other* file first with
 ## "The found units belong to different masks and cannot be loaded together." / "Loading the found units would lose data..."
 
 The same two situations, met while
-[loading Lexicon file-search results](10-lexicon.md#search-files) instead of merging.
+[loading Lexicon folder results](10-lexicon.md#search-results) instead of merging.
 The fix is the same: bring the source files onto a common, current mask first.
 
 ## "This deck's linked mask file has changed in a way that would lose data, so the deck keeps its own copy of the mask."
@@ -70,8 +70,10 @@ pressed **Done** or saved, the change is final; there is no further undo.
 
 ## Search directory does not exist
 
-Shown by the Lexicon's [file search](10-lexicon.md#search-files) when the folder you
-picked has since been moved, renamed, or deleted. Pick the folder again.
+Shown by the Lexicon when its [search folder](10-lexicon.md#the-search-folder) has
+since been moved, renamed, or deleted, or sits on a drive that is not connected. The
+folder picker opens right after: pick the folder again, or cancel to keep the old one
+until the drive is back.
 
 ## Nothing here matches what I am seeing
 

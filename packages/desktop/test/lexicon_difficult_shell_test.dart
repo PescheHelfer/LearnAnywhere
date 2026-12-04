@@ -89,7 +89,7 @@ void main() {
     };
   }
 
-  testWidgets('a recursive file search with Difficult only finds just the '
+  testWidgets('a recursive folder search with Difficult only finds just the '
       'flagged units of several decks, and loading and saving them keeps '
       'their flags', (WidgetTester tester) async {
     final Directory folder = Directory(p.join(temp.path, 'decks'))
@@ -161,7 +161,8 @@ void main() {
       await settle(tester);
 
       await press(tester, 'Difficult only');
-      await press(tester, 'Search files');
+      await press(tester, 'Folder');
+      await press(tester, 'Search');
       await settleAfterIo(tester);
 
       expect(find.text('Results: 3'), findsOneWidget);

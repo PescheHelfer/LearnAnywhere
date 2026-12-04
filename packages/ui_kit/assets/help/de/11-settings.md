@@ -271,9 +271,9 @@ irgendwohin gesendet:
   am üblichen Speicherort für benutzerbezogene Konfiguration Ihres Betriebssystems
   (`%APPDATA%` unter Windows; `$XDG_CONFIG_HOME` oder `~/.config` unter Linux).
 - **Darstellung, Sprache, die Zoomstufe, der Inhaltsrahmen, der Startordner, zuletzt
-  verwendete Ordner, die Schalter für automatisches Laden/Speichern sowie Größe und Position
-  des Fensters** werden getrennt davon im eigenen Einstellungsspeicher des Betriebssystems
-  abgelegt.
+  verwendete Ordner, Quelle und Suchordner des Lexikons, die Schalter für automatisches
+  Laden/Speichern sowie Größe und Position des Fensters** werden getrennt davon im
+  eigenen Einstellungsspeicher des Betriebssystems abgelegt.
 
 Keine der beiden Dateien muss von Hand angefasst werden — alles darin ist über die in
 diesem Kapitel beschriebenen Menüs erreichbar —, aber beide sind reiner, lesbarer Text,

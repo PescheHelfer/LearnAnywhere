@@ -1,13 +1,23 @@
 # Das Lexikon
 
 Das **Lexikon** (**Lexikon**, `Alt+X` — eine direkte Aktion, kein Untermenü) sucht Text
-über Lerneinheiten hinweg, in einem von zwei Bereichen.
+über Lerneinheiten hinweg: in der geöffneten Lern-Datei oder in jeder Lern-Datei
+unterhalb eines Ordners.
 
-## Speicher durchsuchen
+## Aktuelles Deck oder Ordner durchsuchen
 
-Durchsucht die aktuell geladenen Lerneinheiten, gefiltert nach **Suchtext** und
-optional einer einzelnen **Kategorie** (oder **Alle Kategorien**). Treffer zeigen, in
-welchen Feldern der Text gefunden wurde.
+Der Umschalter **Aktuelles Deck | Ordner** oben bestimmt, was durchsucht wird:
+
+- **Aktuelles Deck** durchsucht die aktuell geladenen Lerneinheiten.
+- **Ordner** durchsucht jede `.vok`-Datei unterhalb des
+  [Suchordners](#der-suchordner), Unterordner eingeschlossen — nicht nur die gerade
+  geöffnete Lern-Datei. Das ist gedacht für den Fall, dass Sie wissen, dass Sie eine
+  Karte irgendwann geschrieben haben, sich aber nicht erinnern, in welcher Lern-Datei
+  sie gelandet ist.
+
+Geben Sie den **Suchtext** ein, wählen Sie optional eine einzelne **Kategorie** (oder
+**Alle Kategorien**) und drücken Sie **Suchen** — oder einfach `Enter` im Suchtext.
+Beides durchsucht die Quelle, die der Umschalter anzeigt.
 
 Ein leerer **Suchtext** (oder einer, der nur aus Leerzeichen besteht) bedeutet „alles“:
 Es werden sämtliche Lerneinheiten aufgelistet. Zusammen mit einer **Kategorie** ist das
@@ -15,16 +25,48 @@ der Weg, eine einzelne Kategorie einer Lern-Datei durchzusehen — Kategorie wä
 leer lassen, suchen. Solche Treffer nennen keine Trefferfelder, denn es wurde nach
 keinem Text gesucht.
 
-## Dateien durchsuchen
+Beide Quellen beachten die Optionen **Groß-/Kleinschreibung beachten** und
+**Akzente beachten** aus den
+[Erweiterten Lernoptionen](11-settings.md#lernoptionen) — dieselben Einstellungen, die
+auch bestimmen, wie eine getippte Antwort während einer Sitzung bewertet wird.
 
-Durchsucht jede `.vok`-Datei unterhalb eines gewählten Ordners, rekursiv — nicht nur die
-gerade geöffnete Lern-Datei. Das ist gedacht für den Fall, dass Sie wissen, dass Sie
-eine Karte irgendwann geschrieben haben, sich aber nicht erinnern, in welcher Lern-Datei
-sie gelandet ist.
+## Der Suchordner
 
-Treffer tragen sowohl eine **Quelldatei** als auch die **Trefferfelder**, sodass sich
-Lern-Dateien unterscheiden lassen, wenn derselbe Text in mehr als einer auftaucht. Zwei
-Modi bestimmen, was mit dem Gefundenen geschieht:
+Schalten Sie auf **Ordner** um und ist noch kein **Suchordner** gesetzt, fragt eine
+Ordnerauswahl nach einem. Brechen Sie sie ab, bleibt der Umschalter auf **Aktuelles Deck**. Ist er
+einmal gewählt, zeigt die Seite **Suchordner** mit seinem Pfad, und Sie können beliebig
+oft suchen, ohne erneut gefragt zu werden. **Ordner ändern...** wählt einen anderen.
+
+Ein so gewählter Ordner, ebenso einer über **Ordner ändern...**, wird nur festgelegt;
+es wird nicht gesucht. Geben Sie zuerst
+den Suchtext ein und drücken Sie dann **Suchen**.
+
+Jede Suche liest den Ordner neu ein und findet die Lern-Dateien also so, wie sie in
+diesem Moment auf der Festplatte liegen — auch eine, die Sie vor einer Minute
+gespeichert haben.
+
+Die gewählte Quelle und der Suchordner werden in den Einstellungen des Programms
+gespeichert. Verlassen Sie das Lexikon und kommen zurück, oder starten Sie das Programm
+neu, durchsucht es weiterhin denselben Ordner.
+
+Ist der Suchordner verschwunden — gelöscht, umbenannt oder auf einem nicht verbundenen
+Laufwerk —, zeigt **Suchen** die Meldung **Suchordner existiert nicht** mit dem Pfad des
+Ordners und öffnet danach die Ordnerauswahl. Wählen Sie einen Ordner, wird er zum neuen
+Suchordner und durchsucht. Brechen Sie ab, bleibt der alte Suchordner erhalten und es
+wird nichts durchsucht; ein wieder verbundenes Laufwerk genügt also, um weiterzumachen.
+
+Die Ordnerauswahl öffnet sich in Ihrem [Startordner](11-settings.md#startordner), wenn
+einer gesetzt ist, wie jeder andere Dateidialog; sonst im Suchordner.
+
+## Suchergebnisse
+
+Die Zeile über der Tabelle zählt die Treffer. Jeder Treffer zeigt die Nummer der
+**Einheit**, die Spalte **Schwierig**, Frage und Antwort sowie die
+**Trefferfelder**. Treffer aus einem Ordner tragen zusätzlich eine **Quelldatei**,
+sodass sich Lern-Dateien unterscheiden lassen, wenn derselbe Text in mehr als einer
+auftaucht; Treffer aus der geöffneten Lern-Datei brauchen keine.
+
+Zwei Modi bestimmen, was mit dem Gefundenen geschieht:
 
 - **Nur anzeigen** — die Voreinstellung. Treffer werden angezeigt; am Speicher ändert
   sich nichts.
@@ -34,32 +76,28 @@ Modi bestimmen, was mit dem Gefundenen geschieht:
   als einer Maske gehören, oder wenn das Angleichen an die neueste unter ihnen
   vertretene Maskenrevision Daten verlieren würde.
 
-Sind Treffer geladen, bringt **Treffer laden** sie genauso in den Speicher, wie es das
-Laden einer Lern-Datei tun würde.
+Ist **Gefundene Einheiten laden** gewählt und stehen Treffer auf dem Bildschirm, bringt
+**Treffer laden** sie genauso in den Speicher, wie es das Laden einer Lern-Datei tun
+würde.
 
-Beide Suchmodi hören bei 2000 Treffern auf, damit eine sehr weite Suche über einen
-großen Ordner das Programm nicht minutenlang eine Tabelle aufbauen lässt. In diesem Fall
-steht über der Tabelle statt der gewohnten Anzahl **Ergebnisse: die ersten 2000 werden
+Die Suche hört bei 2000 Treffern auf, damit eine sehr weite Suche über einen großen
+Ordner das Programm nicht minutenlang eine Tabelle aufbauen lässt. In diesem Fall steht
+über der Tabelle statt der gewohnten Anzahl **Ergebnisse: die ersten 2000 werden
 angezeigt — es gibt weitere. Bitte Suche eingrenzen.** — eine gekappte Suche wird also
 nie so gemeldet, als wäre nichts gefunden worden. Grenzen Sie sie mit einer
 **Kategorie** oder mit Suchtext ein.
-
-Beide Suchmodi beachten die Optionen **Groß-/Kleinschreibung beachten** und
-**Akzente beachten** aus den
-[Erweiterten Lernoptionen](11-settings.md#lernoptionen) — dieselben Einstellungen, die
-auch bestimmen, wie eine getippte Antwort während einer Sitzung bewertet wird.
 
 ## Schwierige Einheiten finden
 
 Schalten Sie **Nur schwierige** ein, um nur die Einheiten zu finden, die als
 [schwierig](06-learning-sessions.md#eine-einheit-als-schwierig-kennzeichnen)
 gekennzeichnet sind — von Ihnen oder vom Programm, in einer der beiden
-Abfragerichtungen. Das wirkt in beiden Suchmodi und zusammen mit **Suchtext** und
+Abfragerichtungen. Das wirkt mit beiden Quellen und zusammen mit **Suchtext** und
 **Kategorie**: Ein Treffer muss alle drei erfüllen. Wie die **Kategorie** gilt es für
 die nächste Suche, nicht für die schon angezeigten Treffer. Bleibt der **Suchtext** leer, werden alle schwierigen Einheiten aufgelistet.
 
-Die Kennzeichnungen stehen in den Lern-Dateien selbst. **Dateien durchsuchen** findet
-die schwierigen Einheiten jeder Lern-Datei unterhalb eines Ordners daher ganz ohne
+Die Kennzeichnungen stehen in den Lern-Dateien selbst. Eine Suche im **Ordner** findet
+die schwierigen Einheiten jeder Lern-Datei unterhalb des Suchordners daher ganz ohne
 geladene Statistik. So sammeln Sie alle Ihre schwierigen Einheiten ein.
 
 Die Treffertabelle hat eine Spalte **Schwierig**: eine Fahne für Ihre manuelle
@@ -71,7 +109,7 @@ Abfragerichtung 1 und 2**.
 
 Werden Treffer mit **Treffer laden** geladen, behält jede Einheit alle Kennzeichnungen
 in beiden Richtungen, und ebenso beim anschließenden Speichern. Schalten Sie also
-**Nur schwierige** und **Gefundene Einheiten laden** ein, wählen Sie
-**Dateien durchsuchen**, dann **Treffer laden** und zuletzt
+**Nur schwierige** und **Gefundene Einheiten laden** ein, wählen Sie **Ordner** und
+drücken Sie **Suchen**, dann **Treffer laden** und zuletzt
 **Datei ▸ Lerneinheiten speichern**: Das ergibt eine neue Lern-Datei Ihrer schwierigen
 Einheiten, die weiterhin gekennzeichnet sind.

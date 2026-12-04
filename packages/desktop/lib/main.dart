@@ -478,8 +478,10 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   String? _lastVokDir;
   String? _lastStaDir;
   String? _lastInfDir;
-  // Last folder chosen for a Lexicon file search (Batch 8, §4.2).
-  String? _lastFileSearchDir;
+  // The lexicon's search folder and selected source, kept here so leaving the
+  // lexicon and coming back returns to them.
+  String? _lexiconSearchFolder;
+  LexiconSource _lexiconSource = LexiconSource.currentDeck;
   // The learner's start folder (N2): when set it outranks every remembered
   // directory above, which keep being tracked so clearing it restores them.
   String? _startFolder;
@@ -774,7 +776,10 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     _lastVokDir = widget.prefs.lastDirVok;
     _lastStaDir = widget.prefs.lastDirSta;
     _lastInfDir = widget.prefs.lastDirInf;
-    _lastFileSearchDir = widget.prefs.lastDirFileSearch;
+    _lexiconSearchFolder = widget.prefs.lexiconSearchFolder;
+    _lexiconSource = widget.prefs.lexiconSearchesFolder
+        ? LexiconSource.folder
+        : LexiconSource.currentDeck;
     _startFolder = widget.prefs.startFolder;
     // Re-seed the default deck's mask in the active UI language, and apply the
     // persisted auto-load/auto-save statistics toggles (C11; both default on).
@@ -3287,7 +3292,20 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
           caseSensitive: _queryOptions.caseSensitive,
           accentSensitive: _queryOptions.accentSensitive,
         ),
-        onPickFolderDecks: _pickLexiconFolderDecks,
+        onPickSearchFolder: _pickLexiconSearchFolder,
+        onReadSearchFolder: _fileService.loadDecksInFolder,
+        initialSource: _lexiconSource,
+        initialSearchFolder: _lexiconSearchFolder,
+        onSourceChanged: (LexiconSource source) {
+          _lexiconSource = source;
+          widget.prefs.setLexiconSearchesFolder(
+            source == LexiconSource.folder,
+          );
+        },
+        onSearchFolderChanged: (String folder) {
+          _lexiconSearchFolder = folder;
+          widget.prefs.setLexiconSearchFolder(folder);
+        },
         onLoadFoundDeck: _loadFoundLexiconDeck,
         onClose: () => _selectRoute(_DesktopRoute.home),
       ),
@@ -4568,29 +4586,20 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     });
   }
 
-  /// Prompts for a folder and recursively loads its `.vok` decks for a Lexicon
-  /// file search (Batch 8, §4.2).
+  /// Asks for the lexicon's search folder; null when the learner cancels.
   ///
   /// The picker opens in the start folder when one is set — this screen must
-  /// not contradict that setting — otherwise in the last folder used for a file
-  /// search, falling back to the last folder a deck was opened from. The chosen
-  /// folder is persisted so the next search starts there. Returns null when the
-  /// user cancels.
-  Future<Map<String, LearningDeck>?> _pickLexiconFolderDecks() async {
-    final String? initialDir =
-        _usableStartFolder ??
-        _lastFileSearchDir ??
-        _lastVokDir ??
-        _filePicker.initialDirectory(null);
-    final String? folder = await _filePicker.pickDirectory(
-      initialDirectory: initialDir,
+  /// not contradict that setting — otherwise at the current search folder,
+  /// falling back to the last folder a deck was opened from. The lexicon page
+  /// reports the folder it accepts through its own callback.
+  Future<String?> _pickLexiconSearchFolder() {
+    return _filePicker.pickDirectory(
+      initialDirectory:
+          _usableStartFolder ??
+          _lexiconSearchFolder ??
+          _lastVokDir ??
+          _filePicker.initialDirectory(null),
     );
-    if (folder == null) {
-      return null;
-    }
-    _lastFileSearchDir = folder;
-    widget.prefs.setLastDirFileSearch(folder);
-    return _fileService.loadDecksInFolder(folder);
   }
 
   void _loadFoundLexiconDeck(LearningDeck deck) {
@@ -4658,9 +4667,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
         context,
       );
-      final String text = messages
-          .message(error.messageId)
-          .replaceAll('{detail}', error.detail ?? '');
+      final String text = error.localized(messages.message);
       setState(() {
         _lastFileStatus = text;
         _route = _DesktopRoute.fileOperations;

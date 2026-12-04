@@ -35,7 +35,7 @@ lange, bis alles beherrscht ist.
 | [Stufenlernen](07-level-learning.md) | Die Hilfestufen von der vollen Lösung bis zum freien Abruf |
 | [Wie Antworten bewertet werden](08-answer-evaluation.md) | Vergleichsregeln, Fast-Treffer und das Korrigieren einer Bewertung |
 | [Statistik](09-statistics.md) | Trefferquoten-Gruppen, die Einheitenliste und eine Lern-Datei aus den schweren Karten |
-| [Das Lexikon](10-lexicon.md) | Geladene Lerneinheiten durchsuchen und Dateien auf der Festplatte durchsuchen |
+| [Das Lexikon](10-lexicon.md) | Die geöffnete Lern-Datei durchsuchen oder jede Lern-Datei unterhalb eines Suchordners |
 | [Einstellungen](11-settings.md) | Lernoptionen, Darstellung, Sprache, Sprachausgabe, Startordner, wo Einstellungen gespeichert werden, und Datenschutz |
 | [Tastaturbefehle](12-keyboard-shortcuts.md) | Alle Tasten, auf die das Programm reagiert |
 | [Problembehebung](13-troubleshooting.md) | Was die Warnungen bedeuten und wie Sie wieder herauskommen |

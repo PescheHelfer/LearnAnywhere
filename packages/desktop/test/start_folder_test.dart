@@ -141,17 +141,17 @@ void main() {
     expect(picker.directoryOfSave('inf'), startFolder.path);
   });
 
-  testWidgets('the lexicon file search opens at the start folder', (
-    WidgetTester tester,
-  ) async {
-    prefs.setLastDirFileSearch(rememberedFolder.path);
+  testWidgets('the lexicon folder picker opens at the start folder, not at '
+      'the search folder', (WidgetTester tester) async {
+    prefs.setLexiconSearchFolder(rememberedFolder.path);
+    prefs.setLexiconSearchesFolder(true);
     prefs.setStartFolder(startFolder.path);
     final _RecordingFilePicker picker = _RecordingFilePicker();
     await pumpShell(tester, picker);
 
     await tester.tap(find.text('Lexicon'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Search files'));
+    await tester.tap(find.text('Change folder...'));
     await tester.pumpAndSettle();
 
     expect(picker.directoryCalls, <String?>[startFolder.path]);

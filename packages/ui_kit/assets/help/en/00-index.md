@@ -34,7 +34,7 @@ learning units, and the drill still runs until everything is mastered.
 | [Level learning](07-level-learning.md) | The support ladder from full solution to free recall |
 | [How answers are judged](08-answer-evaluation.md) | Matching rules, near misses, and correcting a verdict |
 | [Statistics](09-statistics.md) | Accuracy buckets, the unit list, and building a deck of the hard ones |
-| [The lexicon](10-lexicon.md) | Searching loaded units, and searching across files on disk |
+| [The lexicon](10-lexicon.md) | Searching the current deck, or every deck under a search folder |
 | [Settings](11-settings.md) | Learning options, appearance, language, speech, the start folder, where settings are stored, and privacy |
 | [Keyboard shortcuts](12-keyboard-shortcuts.md) | Every key the program listens to |
 | [Troubleshooting](13-troubleshooting.md) | What the warnings mean and how to get out of trouble |

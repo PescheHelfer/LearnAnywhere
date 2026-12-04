@@ -36,3 +36,9 @@ change the others. German: **Zoomstufe**.
 **Recent decks** — the short ordered list of decks the learner has opened, newest first.
 Distinct from *last deck*, the single most recent entry it supersedes. German:
 **Zuletzt verwendete Lern-Dateien**.
+
+**Search folder** — the folder whose decks the lexicon searches, every deck below it
+included, when the learner searches a folder rather than the current deck. Chosen once
+and kept until the learner chooses another; searching again does not ask for it again.
+Not the *start folder*: the start folder only decides where a file dialog opens, while
+the search folder decides what is searched. German: **Suchordner**.

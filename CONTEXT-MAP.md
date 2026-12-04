@@ -38,7 +38,7 @@ counter moves.
 | [`docs/adr/0006-learning-time-is-a-capped-deck-wide-total.md`](docs/adr/0006-learning-time-is-a-capped-deck-wide-total.md) | Why learning time counts only rated units, each capped at 5 minutes, as one deck-wide total in both records — and why total time is the one lifetime figure shown during a sitting. |
 | [`docs/adr/0007-statistics-live-in-a-statistics-folder.md`](docs/adr/0007-statistics-live-in-a-statistics-folder.md) | Why a deck's session files and all-time statistics live only in a `statistics` folder beside it, with no fallback or migration, and why Android's sidecar is exempt. |
 | [`docs/adr/0008-linux-speaks-through-speech-dispatcher.md`](docs/adr/0008-linux-speaks-through-speech-dispatcher.md) | Why Linux speaks through Speech Dispatcher over SSIP instead of waiting for a successor engine, and why a Linux machine without the service shows speech that says what is missing rather than no speech. |
-| [`packages/desktop/CONTEXT.md`](packages/desktop/CONTEXT.md) | Desktop shell vocabulary — start folder, content frame, zoom level, recent decks. |
+| [`packages/desktop/CONTEXT.md`](packages/desktop/CONTEXT.md) | Desktop shell vocabulary — start folder, content frame, zoom level, recent decks, search folder. |
 | [`packages/mobile/CONTEXT.md`](packages/mobile/CONTEXT.md) | Android companion vocabulary — the Library, and the deck title (a file's base name, never its mask's). |
 | [`packages/mobile/docs/adr/0001-library-recency-from-the-session-file.md`](packages/mobile/docs/adr/0001-library-recency-from-the-session-file.md) | Why the Library's order is derived from the session file's modification time and no timestamp is stored. |
 
