@@ -11,6 +11,14 @@ Nothing about any subject is built in. You describe what a card looks like: its
 fields, their roles, and which way round they can be asked. After that, the program
 asks the questions and keeps track of how you do.
 
+<a href="https://apps.microsoft.com/detail/9pljljzxzhk6?hl=en-US&gl=CH"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft"></a>
+
+**Windows:** install it for free from the
+[Microsoft Store](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=en-US&gl=CH).
+**Linux and Android:** download it from the
+[Releases page](https://github.com/PescheHelfer/LearnAnywhere/releases). All the options
+are under [Install](#install).
+
 > **New here?** The quick start for Windows takes you from download to your first
 > practised word in about 10 minutes, with a ready-made English deck:
 > **[Deutsch](QUICKSTART.de.md)** · **[English](QUICKSTART.md)**
@@ -175,25 +183,32 @@ on-disk contract is documented in [`docs/file-formats.md`](docs/file-formats.md)
 
 ## Install
 
-**Windows, from the Microsoft Store.** Once published there, install Learn Anywhere
-from the **Microsoft Store** app. Microsoft signs the Store version, so it starts
-without SmartScreen or Smart App Control warnings and updates itself.
+**Windows: Microsoft Store (recommended).** Learn Anywhere is available for free from
+the [Microsoft Store](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=en-US&gl=CH),
+or search for **Learn Anywhere** in the **Microsoft Store** app. This is the easiest way
+to install it: the Store version is signed, updates automatically, and starts without
+the SmartScreen or Smart App Control warnings described below.
 
-Everywhere else, download the newest **desktop** release — its tag is named
-`desktop-v*` — from the [Releases page](https://github.com/PescheHelfer/LearnAnywhere/releases).
+For Linux, and for the portable Windows ZIP, download the newest **desktop** release —
+its tag is named `desktop-v*` — from the
+[Releases page](https://github.com/PescheHelfer/LearnAnywhere/releases).
 
-**Windows, as a ZIP.** Unzip the downloaded folder anywhere you like, keeping its files
+**Windows, as a portable ZIP.** For a computer without the Store, or to carry the
+program on a USB stick. Unzip the downloaded folder anywhere you like, keeping its files
 together, and run `LearnAnywhere.exe` from inside it. No installer; the program
-writes only inside your own user profile. On its first start it offers to set up a
+writes only inside your own user profile.
+
+Whichever version you install, on its first start the program offers to set up a
 `LearnAnywhere` folder in Documents and copy a ready-made English deck and its mask
 into it; **Help ▸ Copy examples...** does the same at any time. The
 [quick start](QUICKSTART.md) ([Deutsch](QUICKSTART.de.md)) walks a first-time user
 through every step.
 
 **Windows 11 Smart App Control.** This concerns only the ZIP version, which is not
-code-signed; the Store version is not affected. Where Smart App Control is active,
-Windows blocks the ZIP version with no **Run anyway** and no per-app exception, so the
-only way to run it is to turn the feature off for the whole computer. Microsoft Defender
+code-signed; the Store version is not affected, so installing that one is the simplest
+way out. Where Smart App Control is active, Windows blocks the ZIP version with no
+**Run anyway** and no per-app exception, so the only way to run the ZIP is to turn the
+feature off for the whole computer. Microsoft Defender
 keeps working, but Windows may warn that turning the feature back on needs a reset or
 reinstall. [Step 5 of the quick start](QUICKSTART.md#5-start-learn-anywhere)
 ([Deutsch](QUICKSTART.de.md#5-learn-anywhere-starten)) has the steps and the consequences.

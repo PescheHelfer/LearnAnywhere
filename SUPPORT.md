@@ -4,6 +4,8 @@ Learn Anywhere is a free, open-source vocabulary trainer. This page explains whe
 
 ## Getting started
 
+On Windows, the easiest way to install Learn Anywhere is the free [Microsoft Store](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=en-US&gl=CH) version.
+
 If you're new to Learn Anywhere, start with the step-by-step guide:
 
 - [Quick start for Windows (English)](QUICKSTART.md)
@@ -33,7 +35,7 @@ The [Windows quick start](QUICKSTART.md#part-2-learn-your-own-words) explains ho
 
 Only the ZIP version is affected. It is not signed, so Windows may show **Windows protected your PC** (choose **More info**, then **Run anyway**), and on some Windows 11 computers Smart App Control blocks it outright.
 
-The Microsoft Store version, once published, is signed by Microsoft. It starts without these warnings, and you never need to turn off Smart App Control or any other security feature for it. That makes it the recommended way to install Learn Anywhere on Windows.
+The [Microsoft Store version](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=en-US&gl=CH) is signed by Microsoft. It starts without these warnings, and you never need to turn off Smart App Control or any other security feature for it. That makes it the recommended way to install Learn Anywhere on Windows.
 
 If you use the ZIP version and Smart App Control blocks it, the only way to run it is to turn Smart App Control off for the whole computer. Step 5 of the [quick start](QUICKSTART.md#5-start-learn-anywhere) explains how, and what that means for your computer.
 
@@ -59,7 +61,9 @@ For privacy questions, you can also open an issue. The [privacy policy](PRIVACY.
 
 ## Updates and downloads
 
-The latest downloadable versions are listed under [GitHub Releases](https://github.com/PescheHelfer/LearnAnywhere/releases). Desktop and Android companion versions are numbered separately; not every release contains a build for every platform.
+On Windows, the [Microsoft Store version](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=en-US&gl=CH) updates automatically.
+
+The portable Windows ZIP, the Linux AppImage and the Android APK are listed under [GitHub Releases](https://github.com/PescheHelfer/LearnAnywhere/releases). Desktop and Android companion versions are numbered separately; not every release contains a build for every platform.
 
 ## About support
 

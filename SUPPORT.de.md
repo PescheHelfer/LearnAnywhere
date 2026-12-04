@@ -4,6 +4,8 @@ Learn Anywhere ist ein kostenloser, quelloffener Vokabeltrainer. Hier erfährst 
 
 ## Erste Schritte
 
+Unter Windows installierst du Learn Anywhere am einfachsten kostenlos aus dem [Microsoft Store](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=de-DE&gl=DE).
+
 Wenn du Learn Anywhere zum ersten Mal verwendest, beginne mit der Schritt-für-Schritt-Anleitung:
 
 - [Schnellstart für Windows (Deutsch)](QUICKSTART.de.md)
@@ -33,7 +35,7 @@ Der [Schnellstart für Windows](QUICKSTART.de.md) erklärt, wie du die Beispielm
 
 Das betrifft nur die ZIP-Version. Sie ist nicht digital signiert. Deshalb zeigt Windows vielleicht **Der Computer wurde durch Windows geschützt** (klick auf **Weitere Informationen** und dann auf **Trotzdem ausführen**), und auf manchen Computern mit Windows 11 blockiert Smart App Control sie ganz.
 
-Die Version aus dem Microsoft Store ist, sobald sie veröffentlicht ist, von Microsoft signiert. Sie startet ohne diese Warnungen, und du musst dafür weder Smart App Control noch eine andere Sicherheitsfunktion ausschalten. Deshalb ist sie der empfohlene Weg, Learn Anywhere unter Windows zu installieren.
+Die [Version aus dem Microsoft Store](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=de-DE&gl=DE) ist von Microsoft signiert. Sie startet ohne diese Warnungen, und du musst dafür weder Smart App Control noch eine andere Sicherheitsfunktion ausschalten. Deshalb ist sie der empfohlene Weg, Learn Anywhere unter Windows zu installieren.
 
 Wenn du die ZIP-Version verwendest und Smart App Control sie blockiert, läuft sie nur, wenn du Smart App Control für den ganzen Computer ausschaltest. Schritt 5 im [Schnellstart](QUICKSTART.de.md#5-learn-anywhere-starten) erklärt, wie das geht und was es für deinen Computer bedeutet.
 
@@ -59,7 +61,9 @@ Auch bei Fragen zum Datenschutz kannst du einen GitHub-Eintrag erstellen. In der
 
 ## Updates und Downloads
 
-Die aktuellen Downloads findest du unter [GitHub Releases](https://github.com/PescheHelfer/LearnAnywhere/releases). Die Desktop-Version und die Android-Begleit-App haben eigene Versionsnummern. Nicht jede Veröffentlichung enthält eine neue Version für alle Plattformen.
+Unter Windows wird die [Version aus dem Microsoft Store](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=de-DE&gl=DE) automatisch aktualisiert.
+
+Die portable ZIP-Version für Windows, das AppImage für Linux und die APK für Android findest du unter [GitHub Releases](https://github.com/PescheHelfer/LearnAnywhere/releases). Die Desktop-Version und die Android-Begleit-App haben eigene Versionsnummern. Nicht jede Veröffentlichung enthält eine neue Version für alle Plattformen.
 
 ## Über die Unterstützung
 

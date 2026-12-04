@@ -11,11 +11,17 @@ Here is what you are going to do:
 3. Practise your first words.
 
 > [!TIP]
-> Once Learn Anywhere is published in the Microsoft Store, installing it from there is
-> simpler: Microsoft signs the Store version, so it starts without the security warnings
-> in step 5, and you never have to turn off Smart App Control. Install it from the
-> **Microsoft Store** app, then continue with step 6. Steps 1 to 5 are for the ZIP
-> version.
+> **Recommended: Microsoft Store.** Learn Anywhere is available for free from the
+> [Microsoft Store](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=en-US&gl=CH). This
+> is the easiest way to install it: the Store version is signed, updates automatically,
+> and starts without the security warnings in step 5.
+>
+> Install it from the Store page, then click **Open** and continue with
+> [step 6](#6-set-up-your-learning-folder). From then on you find Learn Anywhere in the
+> Start menu.
+>
+> Steps 1 to 5 are for the portable ZIP version, for a PC without the Store or to carry
+> the program on a USB stick.
 
 Follow the steps in order. You don't need to understand everything yet. Each step tells
 you what you should see afterwards, so you always know you're on track.
@@ -25,6 +31,8 @@ you what you should see afterwards, so you always know you're on track.
 ## Part 1: Your first practice session
 
 ### 1. Download the program
+
+*Installed from the Microsoft Store? Skip to [step 6](#6-set-up-your-learning-folder).*
 
 Click here: **[Download Learn Anywhere 1.4.0 for Windows](https://github.com/PescheHelfer/LearnAnywhere/releases/download/desktop-v1.4.0/Learn_Anywhere-1.4.0-x86_64.zip)**
 (a ZIP file, about 13 MB).
@@ -108,8 +116,9 @@ Control**, and there is no **Run anyway**.
 > [!IMPORTANT]
 > Smart App Control is a Windows 11 feature that stops every program unless it is signed
 > with a paid certificate or Microsoft already knows it. The message doesn't mean a virus
-> was found. Smart App Control does not block the Microsoft Store version, so once that is
-> published, installing it is the better way out. For the ZIP version there are no
+> was found. Smart App Control does not block the Microsoft Store version, so installing
+> [that version](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=en-US&gl=CH) is the
+> better way out. For the ZIP version there are no
 > exceptions, so you can't allow just Learn Anywhere. The only way to run the ZIP version
 > is to turn the feature off for the whole computer:
 >

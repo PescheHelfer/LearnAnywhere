@@ -11,11 +11,16 @@ Das wirst du tun:
 3. Deine ersten Wörter üben.
 
 > [!TIP]
-> Sobald Learn Anywhere im Microsoft Store veröffentlicht ist, geht die Installation von
-> dort einfacher: Microsoft signiert die Store-Version, deshalb startet sie ohne die
-> Sicherheitswarnungen aus Schritt 5, und du musst Smart App Control nie ausschalten.
-> Installiere sie über die App **Microsoft Store** und mach dann bei Schritt 6 weiter.
-> Die Schritte 1 bis 5 gelten für die ZIP-Version.
+> **Empfohlen: Microsoft Store.** Learn Anywhere ist kostenlos im
+> [Microsoft Store](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=de-DE&gl=DE)
+> erhältlich. Das ist der einfachste Weg: Die Store-Version ist digital signiert, wird
+> automatisch aktualisiert und startet ohne die Sicherheitswarnungen aus Schritt 5.
+>
+> Installiere es von der Store-Seite aus, klick dann auf **Öffnen** und mach bei [Schritt 6](#6-deinen-lernordner-einrichten) weiter. Danach
+> findest du Learn Anywhere im Startmenü.
+>
+> Die Schritte 1 bis 5 gelten für die portable ZIP-Version, für einen PC ohne Store oder
+> um das Programm auf einem USB-Stick mitzunehmen.
 
 Geh die Schritte der Reihe nach durch. Du musst noch nicht alles verstehen. Bei jedem
 Schritt steht, was du danach sehen solltest, so weißt du immer, dass du richtig bist.
@@ -23,6 +28,8 @@ Schritt steht, was du danach sehen solltest, so weißt du immer, dass du richtig
 ## Teil 1: Deine erste Übung
 
 ### 1. Programm herunterladen
+
+*Aus dem Microsoft Store installiert? Dann weiter bei [Schritt 6](#6-deinen-lernordner-einrichten).*
 
 Klick hier: **[Learn Anywhere 1.4.0 für Windows herunterladen](https://github.com/PescheHelfer/LearnAnywhere/releases/download/desktop-v1.4.0/Learn_Anywhere-1.4.0-x86_64.zip)**
 (eine ZIP-Datei, etwa 13 MB).
@@ -112,8 +119,9 @@ ausführen**.
 > Smart App Control ist eine Funktion von Windows 11. Sie stoppt jedes Programm, das weder
 > mit einem kostenpflichtigen Zertifikat signiert ist noch Microsoft schon bekannt ist. Die
 > Meldung bedeutet nicht, dass ein Virus gefunden wurde. Die Version aus dem Microsoft
-> Store blockiert Smart App Control nicht. Sobald sie veröffentlicht ist, ist sie deshalb
-> der bessere Ausweg. Für die ZIP-Version gibt es keine Ausnahmen, du kannst also nicht
+> Store blockiert Smart App Control nicht, deshalb ist
+> [diese Version](https://apps.microsoft.com/detail/9pljljzxzhk6?hl=de-DE&gl=DE) der
+> bessere Ausweg. Für die ZIP-Version gibt es keine Ausnahmen, du kannst also nicht
 > nur Learn Anywhere erlauben. Die ZIP-Version läuft nur, wenn du die Funktion für den
 > ganzen Computer ausschaltest:
 >
