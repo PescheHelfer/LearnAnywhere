@@ -88,6 +88,34 @@ final class PinnedHeaderTable extends StatefulWidget {
   static double heightFor(BuildContext context, int rows) =>
       _rowExtent(context) * (rows + 1) + _scrollbarGutter;
 
+  /// The [PinnedHeaderColumn.width] that fits the widest of [texts] in a
+  /// data cell at the zoom level in force: for a column that must show its
+  /// content whole, such as a file path.
+  ///
+  /// Measured in the cells' own style and given back unzoomed, since the
+  /// table grows every column's width with the zoom level itself.
+  static double widthForText(BuildContext context, Iterable<String> texts) {
+    final TextStyle style = _dataStyle(Theme.of(context));
+    final TextScaler textScaler = MediaQuery.textScalerOf(context);
+    final TextDirection textDirection = Directionality.of(context);
+    double widest = 0;
+    for (final String text in texts.toSet()) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: textDirection,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, painter.width.ceilToDouble());
+      painter.dispose();
+    }
+    return widest / math.max(1, LearnAnywhereZoom.factorOf(context));
+  }
+
+  /// The style of the text in a data cell.
+  static TextStyle _dataStyle(ThemeData theme) =>
+      theme.dataTableTheme.dataTextStyle ?? theme.textTheme.bodyMedium!;
+
   /// Room left after the last column, so the vertical scrollbar's thumb does
   /// not sit on the last column's text, and below the last row, so it can be
   /// scrolled clear of the horizontal scrollbar.
@@ -191,8 +219,7 @@ final class _PinnedHeaderTableState extends State<PinnedHeaderTable> {
     final ThemeData theme = Theme.of(context);
     final TextStyle headingStyle =
         theme.dataTableTheme.headingTextStyle ?? theme.textTheme.titleSmall!;
-    final TextStyle dataStyle =
-        theme.dataTableTheme.dataTextStyle ?? theme.textTheme.bodyMedium!;
+    final TextStyle dataStyle = PinnedHeaderTable._dataStyle(theme);
     final double extent = PinnedHeaderTable._rowExtent(context);
     final List<double> contentWidths = _contentWidths(context, headingStyle);
     final List<double> cellWidths = <double>[

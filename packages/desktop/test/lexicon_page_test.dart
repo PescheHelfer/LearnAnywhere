@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_anywhere_core/core.dart';
 import 'package:learn_anywhere_desktop/src/file_operations/desktop_file_service.dart';
 import 'package:learn_anywhere_desktop/src/lexicon/lexicon_page.dart';
+import 'package:learn_anywhere_desktop/src/widgets/difficult_pill_and_indicator.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 
 void main() {
@@ -10,6 +12,7 @@ void main() {
       'every search reads it afresh without asking again', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/decks'])
       ..decks['/decks'] = <String, LearningDeck>{'a.vok': sampleDeck()};
     await tester.pumpWidget(lexiconApp(deck: sampleDeck(), folders: folders));
@@ -44,6 +47,7 @@ void main() {
   testWidgets('choosing or changing the search folder runs no search', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     final List<LexiconSource> sources = <LexiconSource>[];
     final List<String> savedFolders = <String>[];
     final _FakeFolders folders = _FakeFolders(
@@ -75,6 +79,7 @@ void main() {
   testWidgets('cancelling the first pick leaves Current deck selected', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     final List<LexiconSource> sources = <LexiconSource>[];
     final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>[null]);
     await tester.pumpWidget(
@@ -103,6 +108,7 @@ void main() {
       'picked becomes the search folder without being searched', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     final List<String> savedFolders = <String>[];
     final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/new'])
       ..decks['/new'] = <String, LearningDeck>{'n.vok': sampleDeck()};
@@ -131,7 +137,13 @@ void main() {
     expect(folders.readFolders, <String>['/gone']);
     expect(find.text('Results: 0'), findsOneWidget);
 
-    // The next search reads the new folder.
+    // The next search reads the new folder. The error floats over the
+    // buttons at the bottom, so it is dismissed first, as a learner waits for
+    // it to go.
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
     expect(folders.readFolders, <String>['/gone', '/new']);
@@ -141,6 +153,7 @@ void main() {
 
   testWidgets('a cancelled re-pick keeps the old search folder and searches '
       'nothing', (WidgetTester tester) async {
+    desktopSurface(tester);
     final List<String> savedFolders = <String>[];
     final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>[null]);
     await tester.pumpWidget(
@@ -167,6 +180,7 @@ void main() {
   testWidgets('Enter searches whichever source is selected', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/decks'])
       ..decks['/decks'] = <String, LearningDeck>{'a.vok': sampleDeck()};
     await tester.pumpWidget(lexiconApp(deck: sampleDeck(), folders: folders));
@@ -191,6 +205,7 @@ void main() {
   testWidgets('Load results loads folder results', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     LearningDeck? loadedDeck;
     final LearningDeck deck = sampleDeck();
     final _FakeFolders folders = _FakeFolders(pickAnswers: <String?>['/decks'])
@@ -229,6 +244,7 @@ void main() {
   testWidgets('an empty search box lists every unit of the deck', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     await tester.pumpWidget(lexiconApp(deck: sampleDeck()));
     await tester.pumpAndSettle();
 
@@ -252,6 +268,7 @@ void main() {
   testWidgets('a capped result set says so instead of counting', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     await tester.pumpWidget(lexiconApp(deck: sampleDeck(), maxResults: 1));
     await tester.pumpAndSettle();
 
@@ -269,6 +286,7 @@ void main() {
 
   testWidgets('Difficult only narrows the next search to flagged units, and '
       'the results show the flags of each hit', (WidgetTester tester) async {
+    desktopSurface(tester);
     final LearningDeck base = sampleDeck();
     final LearningDeck deck = base.copyWith(
       units: <LearningUnit>[
@@ -306,6 +324,7 @@ void main() {
       'them onto the newest, even when an older deck comes first', (
     WidgetTester tester,
   ) async {
+    desktopSurface(tester);
     final LearningDeck older = sampleDeck();
     final CategoryDefinition category = older.mask.categories.single;
     // The newer revision added a Note field, and its unit fills it in: an
@@ -366,9 +385,6 @@ void main() {
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
     expect(find.text('Results: 3'), findsOneWidget);
-    // Three rows push the buttons below this surface until they are pinned.
-    await tester.ensureVisible(find.text('Load results'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Load results'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
@@ -378,6 +394,139 @@ void main() {
     expect(loadedDeck!.mask.revision, newerMask.revision);
     expect(loadedDeck!.units, hasLength(3));
     expect(loadedDeck!.units.last.valueForFieldId(2).plainText, 'informal');
+  });
+
+  testWidgets('on a short window the search controls, the results header '
+      'and the buttons stay on screen while only the result rows scroll', (
+    WidgetTester tester,
+  ) async {
+    desktopSurface(tester);
+    await tester.pumpWidget(lexiconApp(deck: longDeck(60)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Load found units'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Results: 60'), findsOneWidget);
+    expectLexiconChromeOnScreen();
+    expect(find.text('Q1').hitTestable(), findsOneWidget);
+    expect(find.text('Q60').hitTestable(), findsNothing);
+
+    final double headerTop = tester.getRect(find.text('Matched fields')).top;
+    await tester.drag(find.text('Q2'), const Offset(0, -5000));
+    await tester.pumpAndSettle();
+    expect(find.text('Q60').hitTestable(), findsOneWidget);
+    expect(find.text('Q1').hitTestable(), findsNothing);
+    expectLexiconChromeOnScreen();
+    expect(tester.getRect(find.text('Matched fields')).top, headerTop);
+  });
+
+  testWidgets('2000 hits build only the rows in view, and scroll to the last '
+      'one', (WidgetTester tester) async {
+    desktopSurface(tester);
+    await tester.pumpWidget(lexiconApp(deck: longDeck(maxSearchResults)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Results: 2000'), findsOneWidget);
+    expect(find.text('Q1'), findsOneWidget);
+    expect(find.text('Q2000'), findsNothing);
+    // One difficult indicator per built row: a screenful and a little more.
+    expect(
+      find.byType(DifficultFlagIndicator).evaluate().length,
+      lessThan(40),
+    );
+
+    await tester.fling(find.text('Q2'), const Offset(0, -100000), 20000);
+    await tester.pumpAndSettle();
+    expect(find.text('Q2000').hitTestable(), findsOneWidget);
+    expect(find.text('Search').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('at 200 per cent in a 1280 x 720 window the lexicon does not '
+      'overflow, and every control can still be reached', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final _FakeFolders folders = _FakeFolders()
+      ..decks['/decks'] = <String, LearningDeck>{
+        '/decks/a much longer folder name/sample.vok': longDeck(60),
+      };
+    await tester.pumpWidget(
+      lexiconApp(
+        deck: longDeck(60),
+        folders: folders,
+        initialSource: LexiconSource.folder,
+        initialSearchFolder: '/decks',
+        zoomPercent: LearnAnywhereZoom.maximum,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // Too little room is left for the rows, so the page scrolls as one, and
+    // the buttons start below the window.
+    expect(find.text('Search').hitTestable(), findsNothing);
+
+    for (final Finder control in <Finder>[
+      find.byType(TextField),
+      find.text('Any category'),
+      find.text('Difficult only'),
+    ]) {
+      await tester.ensureVisible(control);
+      await tester.pumpAndSettle();
+      expect(control.hitTestable(), findsOneWidget);
+    }
+    await tester.ensureVisible(find.text('Load found units'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Load found units'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Results: 60'), findsOneWidget);
+
+    for (final String label in <String>['Change folder...', 'Cancel']) {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+    }
+    await tester.ensureVisible(find.text('Load results'));
+    await tester.pumpAndSettle();
+    expect(find.text('Load results').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the source file column is wide enough for the whole path', (
+    WidgetTester tester,
+  ) async {
+    desktopSurface(tester);
+    const String path = '/home/learner/decks/French/Chapter 12/vocabulary.vok';
+    final _FakeFolders folders = _FakeFolders()
+      ..decks['/decks'] = <String, LearningDeck>{path: sampleDeck()};
+    await tester.pumpWidget(
+      lexiconApp(
+        deck: sampleDeck(),
+        folders: folders,
+        initialSource: LexiconSource.folder,
+        initialSearchFolder: '/decks',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(
+      find.text(path).first,
+    );
+    expect(paragraph.didExceedMaxLines, isFalse);
   });
 }
 
@@ -414,6 +563,7 @@ final class _FakeFolders {
 
 Widget lexiconApp({
   required LearningDeck deck,
+  int zoomPercent = LearnAnywhereZoom.normal,
   int? maxResults,
   _FakeFolders? folders,
   LexiconSource initialSource = LexiconSource.currentDeck,
@@ -424,6 +574,7 @@ Widget lexiconApp({
 }) {
   final _FakeFolders fake = folders ?? _FakeFolders();
   return MaterialApp(
+    theme: LearnAnywhereTheme.light(zoomPercent: zoomPercent),
     localizationsDelegates: LearnAnywhereLocalizations.localizationsDelegates,
     supportedLocales: LearnAnywhereLocalizations.supportedLocales,
     home: Scaffold(
@@ -491,6 +642,58 @@ LearningDeck sampleDeck() {
           1: FieldValue.plain('au revoir'), // Answer
         },
       ),
+    ],
+  );
+}
+
+/// The default window less its title and menu bars: short enough that a
+/// long result list cannot fit, so its rows scroll. Wide enough that, in the test
+/// font's broad glyphs, the search controls take the rows they take in the
+/// program's own font at the default width.
+void desktopSurface(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1800, 680);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+/// Expects the search controls, the results header and the buttons on
+/// screen, none of them scrolled away.
+void expectLexiconChromeOnScreen() {
+  expect(find.byType(TextField).hitTestable(), findsOneWidget);
+  for (final String label in <String>[
+    'Current deck',
+    'Folder',
+    'Any category',
+    'Difficult only',
+    'Display only',
+    'Load found units',
+    'Unit',
+    'Difficult',
+    'Question',
+    'Answer',
+    'Matched fields',
+    'Search',
+    'Load results',
+    'Cancel',
+  ]) {
+    expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+  }
+}
+
+/// A deck of [count] units, unit n asking "Qn" with the answer "An".
+LearningDeck longDeck(int count) {
+  final LearningDeck base = sampleDeck();
+  return base.copyWith(
+    units: <LearningUnit>[
+      for (var index = 1; index <= count; index += 1)
+        LearningUnit(
+          categoryId: 1,
+          fields: <int, FieldValue>{
+            0: FieldValue.plain('Q$index'),
+            1: FieldValue.plain('A$index'),
+          },
+        ),
     ],
   );
 }

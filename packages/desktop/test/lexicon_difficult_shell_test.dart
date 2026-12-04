@@ -66,10 +66,9 @@ void main() {
     await settle(tester);
   }
 
-  /// Taps the control labelled [label], scrolling it into view first.
+  /// Taps the control labelled [label]. The lexicon keeps its search
+  /// controls and buttons on screen, so none needs scrolling to.
   Future<void> press(WidgetTester tester, String label) async {
-    await tester.ensureVisible(find.text(label).last);
-    await settle(tester);
     await tester.tap(find.text(label).last);
     await settle(tester);
   }

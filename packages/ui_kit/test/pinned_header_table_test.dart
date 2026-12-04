@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 
@@ -68,6 +69,44 @@ void main() {
         tester.getRect(find.text('r0 c1')).right,
         lessThan(tester.getRect(find.text('r0 c2')).left),
       );
+    });
+  }
+
+  for (final int zoomPercent in <int>[100, 200]) {
+    testWidgets('a column as wide as widthForText shows its longest text '
+        'whole at $zoomPercent per cent', (WidgetTester tester) async {
+      const List<String> paths = <String>[
+        '/short.vok',
+        '/a/much/longer/path/to/a/deck/file.vok',
+      ];
+      await tester.pumpWidget(
+        _host(
+          Builder(
+            builder: (BuildContext context) => PinnedHeaderTable(
+              columns: <PinnedHeaderColumn>[
+                PinnedHeaderColumn(
+                  label: 'File',
+                  width: PinnedHeaderTable.widthForText(context, paths),
+                ),
+              ],
+              rowCount: paths.length,
+              cellBuilder: (BuildContext context, int row, int column) =>
+                  Text(paths[row]),
+            ),
+          ),
+          zoomPercent: zoomPercent,
+          width: 2000,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final String path in paths) {
+        expect(
+          tester.renderObject<RenderParagraph>(find.text(path)).didExceedMaxLines,
+          isFalse,
+          reason: path,
+        );
+      }
     });
   }
 

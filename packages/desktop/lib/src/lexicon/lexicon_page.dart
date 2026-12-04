@@ -78,8 +78,9 @@ final class LexiconPage extends StatefulWidget {
 
   /// How many hits this screen is willing to show.
   ///
-  /// The result table builds every row eagerly, so the cap is the screen's
-  /// policy rather than the engine's; the engine enforces whatever it is told.
+  /// The cap is the screen's policy rather than the engine's, and keeps a
+  /// careless search of a large folder readable; the engine enforces
+  /// whatever it is told.
   /// Tests lower it to reach the truncated result line without 2000 units.
   final int maxResults;
 
@@ -126,209 +127,218 @@ final class _LexiconPageState extends State<LexiconPage> {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
+    // The search controls above, the hits in between taking the height that
+    // is left, the buttons below: only the hits scroll, so the header and
+    // the actions stay in reach however many there are. Only when not even
+    // two rows would show (large zoom in a small window) does the page
+    // scroll as one instead.
     return Material(
       color: Theme.of(context).colorScheme.surface,
-      child: SingleChildScrollView(
+      child: Padding(
         padding: const EdgeInsets.all(LearnAnywhereTokens.gapLarge),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              messages.message(LearnAnywhereMessage.lexiconTitle),
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: LearnAnywhereTokens.gapMedium),
-            Wrap(
-              spacing: LearnAnywhereTokens.gapMedium,
-              runSpacing: LearnAnywhereTokens.gapSmall,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                SegmentedButton<LexiconSource>(
-                  segments: <ButtonSegment<LexiconSource>>[
-                    ButtonSegment<LexiconSource>(
-                      value: LexiconSource.currentDeck,
-                      label: Text(
-                        messages.message(
-                          LearnAnywhereMessage.lexiconSourceCurrentDeck,
-                        ),
-                      ),
-                    ),
-                    ButtonSegment<LexiconSource>(
-                      value: LexiconSource.folder,
-                      label: Text(
-                        messages.message(
-                          LearnAnywhereMessage.lexiconSourceFolder,
-                        ),
-                      ),
-                    ),
-                  ],
-                  selected: <LexiconSource>{_source},
-                  onSelectionChanged: (Set<LexiconSource> value) {
-                    _selectSource(value.single);
-                  },
-                ),
-                if (_source == LexiconSource.folder) ...<Widget>[
-                  Text(
-                    '${messages.message(LearnAnywhereMessage.lexiconSearchFolder)}: '
-                    '$_searchFolder',
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _changeSearchFolder,
-                    icon: const Icon(Icons.folder_open),
-                    label: Text(
-                      messages.message(
-                        LearnAnywhereMessage.lexiconChangeFolder,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: LearnAnywhereTokens.gapMedium),
-            Wrap(
-              spacing: LearnAnywhereTokens.gapMedium,
-              runSpacing: LearnAnywhereTokens.gapMedium,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              children: <Widget>[
-                SizedBox(
-                  width: LearnAnywhereZoom.scaleBox(context, 280),
-                  child: TextField(
-                    controller: _queryController,
-                    decoration: InputDecoration(
-                      labelText: messages.message(
-                        LearnAnywhereMessage.lexiconSearchText,
-                      ),
-                    ),
-                    onSubmitted: (_) => _search(),
-                  ),
-                ),
-                SizedBox(
-                  width: LearnAnywhereZoom.scaleBox(context, 240),
-                  child: DropdownButtonFormField<int?>(
-                    // Without this the selected entry keeps its natural width
-                    // and overflows the fixed-width box — a long category name,
-                    // or simply this shell's larger type, is enough.
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: messages.message(
-                        LearnAnywhereMessage.lexiconCategoryScope,
-                      ),
-                    ),
-                    initialValue: _categoryId,
-                    items: <DropdownMenuItem<int?>>[
-                      DropdownMenuItem<int?>(
-                        child: Text(
+        child: FillOrScrollLayout(
+          minBodyHeight: PinnedHeaderTable.heightFor(context, 2),
+          above: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                messages.message(LearnAnywhereMessage.lexiconTitle),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: LearnAnywhereTokens.gapMedium),
+              Wrap(
+                spacing: LearnAnywhereTokens.gapMedium,
+                runSpacing: LearnAnywhereTokens.gapSmall,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  SegmentedButton<LexiconSource>(
+                    segments: <ButtonSegment<LexiconSource>>[
+                      ButtonSegment<LexiconSource>(
+                        value: LexiconSource.currentDeck,
+                        label: Text(
                           messages.message(
-                            LearnAnywhereMessage.lexiconAnyCategory,
+                            LearnAnywhereMessage.lexiconSourceCurrentDeck,
                           ),
                         ),
                       ),
-                      for (final CategoryDefinition category
-                          in widget.deck.mask.categories)
-                        DropdownMenuItem<int?>(
-                          value: category.id,
-                          child: Text(category.name),
-                        ),
-                    ],
-                    onChanged: (int? value) {
-                      setState(() => _categoryId = value);
-                    },
-                  ),
-                ),
-                // Like the category, it narrows the next search rather than
-                // the hits already shown.
-                FilterChip(
-                  avatar: const Icon(Icons.flag),
-                  label: Text(
-                    messages.message(
-                      LearnAnywhereMessage.statisticsDifficultOnly,
-                    ),
-                  ),
-                  selected: _difficultOnly,
-                  onSelected: (bool selected) {
-                    setState(() => _difficultOnly = selected);
-                  },
-                ),
-                SegmentedButton<bool>(
-                  segments: <ButtonSegment<bool>>[
-                    ButtonSegment<bool>(
-                      value: false,
-                      label: Text(
-                        messages.message(
-                          LearnAnywhereMessage.lexiconDisplayOnly,
+                      ButtonSegment<LexiconSource>(
+                        value: LexiconSource.folder,
+                        label: Text(
+                          messages.message(
+                            LearnAnywhereMessage.lexiconSourceFolder,
+                          ),
                         ),
                       ),
+                    ],
+                    selected: <LexiconSource>{_source},
+                    onSelectionChanged: (Set<LexiconSource> value) {
+                      _selectSource(value.single);
+                    },
+                  ),
+                  if (_source == LexiconSource.folder) ...<Widget>[
+                    Text(
+                      '${messages.message(LearnAnywhereMessage.lexiconSearchFolder)}: '
+                      '$_searchFolder',
                     ),
-                    ButtonSegment<bool>(
-                      value: true,
+                    OutlinedButton.icon(
+                      onPressed: _changeSearchFolder,
+                      icon: const Icon(Icons.folder_open),
                       label: Text(
                         messages.message(
-                          LearnAnywhereMessage.lexiconLoadFoundUnits,
+                          LearnAnywhereMessage.lexiconChangeFolder,
                         ),
                       ),
                     ),
                   ],
-                  selected: <bool>{_loadFoundUnits},
-                  onSelectionChanged: (Set<bool> value) {
-                    setState(() => _loadFoundUnits = value.single);
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: LearnAnywhereTokens.gapMedium),
-            Text(
-              _resultCountLine(messages),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: LearnAnywhereTokens.gapSmall),
-            _results.isEmpty
-                ? Padding(
+                ],
+              ),
+              const SizedBox(height: LearnAnywhereTokens.gapMedium),
+              Wrap(
+                spacing: LearnAnywhereTokens.gapMedium,
+                runSpacing: LearnAnywhereTokens.gapMedium,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                children: <Widget>[
+                  SizedBox(
+                    width: LearnAnywhereZoom.scaleBox(context, 280),
+                    child: TextField(
+                      controller: _queryController,
+                      decoration: InputDecoration(
+                        labelText: messages.message(
+                          LearnAnywhereMessage.lexiconSearchText,
+                        ),
+                      ),
+                      onSubmitted: (_) => _search(),
+                    ),
+                  ),
+                  SizedBox(
+                    width: LearnAnywhereZoom.scaleBox(context, 240),
+                    child: DropdownButtonFormField<int?>(
+                      // Without this the selected entry keeps its natural width
+                      // and overflows the fixed-width box — a long category name,
+                      // or simply this shell's larger type, is enough.
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: messages.message(
+                          LearnAnywhereMessage.lexiconCategoryScope,
+                        ),
+                      ),
+                      initialValue: _categoryId,
+                      items: <DropdownMenuItem<int?>>[
+                        DropdownMenuItem<int?>(
+                          child: Text(
+                            messages.message(
+                              LearnAnywhereMessage.lexiconAnyCategory,
+                            ),
+                          ),
+                        ),
+                        for (final CategoryDefinition category
+                            in widget.deck.mask.categories)
+                          DropdownMenuItem<int?>(
+                            value: category.id,
+                            child: Text(category.name),
+                          ),
+                      ],
+                      onChanged: (int? value) {
+                        setState(() => _categoryId = value);
+                      },
+                    ),
+                  ),
+                  // Like the category, it narrows the next search rather than
+                  // the hits already shown.
+                  FilterChip(
+                    avatar: const Icon(Icons.flag),
+                    label: Text(
+                      messages.message(
+                        LearnAnywhereMessage.statisticsDifficultOnly,
+                      ),
+                    ),
+                    selected: _difficultOnly,
+                    onSelected: (bool selected) {
+                      setState(() => _difficultOnly = selected);
+                    },
+                  ),
+                  SegmentedButton<bool>(
+                    segments: <ButtonSegment<bool>>[
+                      ButtonSegment<bool>(
+                        value: false,
+                        label: Text(
+                          messages.message(
+                            LearnAnywhereMessage.lexiconDisplayOnly,
+                          ),
+                        ),
+                      ),
+                      ButtonSegment<bool>(
+                        value: true,
+                        label: Text(
+                          messages.message(
+                            LearnAnywhereMessage.lexiconLoadFoundUnits,
+                          ),
+                        ),
+                      ),
+                    ],
+                    selected: <bool>{_loadFoundUnits},
+                    onSelectionChanged: (Set<bool> value) {
+                      setState(() => _loadFoundUnits = value.single);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: LearnAnywhereTokens.gapMedium),
+              Text(
+                _resultCountLine(messages),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ],
+          ),
+          body: _results.isEmpty
+              ? Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      vertical: LearnAnywhereTokens.gapLarge,
+                      vertical: LearnAnywhereTokens.gapMedium,
                     ),
                     child: Text(
                       messages.message(LearnAnywhereMessage.lexiconNoResults),
                     ),
-                  )
-                : _ResultTable(
-                    deck: widget.deck,
-                    results: _results,
-                    fileDecks: _fileDecks,
                   ),
-            const SizedBox(height: LearnAnywhereTokens.gapMedium),
-            Wrap(
-              spacing: LearnAnywhereTokens.gapSmall,
-              runSpacing: LearnAnywhereTokens.gapSmall,
-              children: <Widget>[
+                )
+              : _ResultTable(
+                  deck: widget.deck,
+                  results: _results,
+                  fileDecks: _fileDecks,
+                ),
+          below: Wrap(
+            spacing: LearnAnywhereTokens.gapSmall,
+            runSpacing: LearnAnywhereTokens.gapSmall,
+            children: <Widget>[
+              FilledButton.icon(
+                onPressed: _search,
+                icon: const Icon(Icons.search),
+                label: Text(
+                  messages.message(LearnAnywhereMessage.lexiconSearch),
+                ),
+              ),
+              if (_loadFoundUnits && _results.isNotEmpty)
                 FilledButton.icon(
-                  onPressed: _search,
-                  icon: const Icon(Icons.search),
+                  onPressed: _confirmLoadFoundUnits,
+                  icon: const Icon(Icons.download),
                   label: Text(
-                    messages.message(LearnAnywhereMessage.lexiconSearch),
+                    messages.message(LearnAnywhereMessage.lexiconLoadResults),
                   ),
                 ),
-                if (_loadFoundUnits && _results.isNotEmpty)
-                  FilledButton.icon(
-                    onPressed: _confirmLoadFoundUnits,
-                    icon: const Icon(Icons.download),
-                    label: Text(
-                      messages.message(LearnAnywhereMessage.lexiconLoadResults),
-                    ),
-                  ),
-                FilledButton.tonalIcon(
-                  onPressed: widget.onClose,
-                  icon: const Icon(Icons.close),
-                  label: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(messages.message(LearnAnywhereMessage.actionCancel)),
-                      Text('Esc', style: LearnAnywhereTokens.keyHint(context)),
-                    ],
-                  ),
+              FilledButton.tonalIcon(
+                onPressed: widget.onClose,
+                icon: const Icon(Icons.close),
+                label: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(messages.message(LearnAnywhereMessage.actionCancel)),
+                    Text('Esc', style: LearnAnywhereTokens.keyHint(context)),
+                  ],
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -595,9 +605,10 @@ final class _LexiconLoadException implements Exception {
   final LearnAnywhereMessage messageId;
 }
 
-/// Renders search hits in the Keep-Practicing table style: Unit / Difficult /
+/// Renders search hits in the unit list's style: Unit / Difficult /
 /// Question / Answer / Matched fields (plus Source file for a folder search),
-/// each row carrying a full-unit hover tooltip.
+/// each row carrying a full-unit hover tooltip. The header stays put while
+/// the rows scroll beneath it, and only the rows in view are built.
 final class _ResultTable extends StatelessWidget {
   const _ResultTable({
     required this.deck,
@@ -619,81 +630,74 @@ final class _ResultTable extends StatelessWidget {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
+    final List<_ResultRow> rows = <_ResultRow>[
+      for (final SearchResult result in results)
+        _ResultRow(result, _sourceDeck(result)),
+    ];
     final bool showSource = results.any(
       (SearchResult result) => result.sourceFile != null,
     );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        columnSpacing: LearnAnywhereTokens.gapSmall,
-        horizontalMargin: LearnAnywhereTokens.gapSmall,
-        dataRowMinHeight: 32,
-        dataRowMaxHeight: 36,
-        headingRowHeight: 36,
-        columns: <DataColumn>[
-          DataColumn(
-            label: Text(
-              messages.message(LearnAnywhereMessage.statisticsUnit),
+    PinnedHeaderColumn column(LearnAnywhereMessage label, double width) =>
+        PinnedHeaderColumn(label: messages.message(label), width: width);
+    // Each column with the cell it shows for a row. Widths are content
+    // widths at the normal zoom; the table grows them with the zoom level
+    // and widens any whose heading needs more room. Question and Answer are
+    // cut off at 30 characters (see _truncate), as in the unit list. Matched
+    // fields and Source file fit their longest entry, so neither is cut off,
+    // as nothing was when the table sized itself to its content.
+    final List<(PinnedHeaderColumn, Widget Function(_ResultRow))> columns =
+        <(PinnedHeaderColumn, Widget Function(_ResultRow))>[
+          (
+            column(LearnAnywhereMessage.statisticsUnit, 48),
+            (_ResultRow row) =>
+                _tip(row.tooltip, Text(row.result.unitIndex.toString())),
+          ),
+          (
+            column(LearnAnywhereMessage.statisticsDifficult, 40),
+            // Not wrapped in the unit tooltip: the indicator names its flags
+            // on hover itself.
+            (_ResultRow row) => DifficultFlagIndicator(
+              unit: row.unit,
+              directions: QueryDirection.values.toSet(),
             ),
           ),
-          DataColumn(
-            label: Text(
-              messages.message(LearnAnywhereMessage.statisticsDifficult),
-            ),
+          (
+            column(LearnAnywhereMessage.statisticsQuestion, 260),
+            (_ResultRow row) => _tip(row.tooltip, Text(row.question)),
           ),
-          DataColumn(
-            label: Text(
-              messages.message(LearnAnywhereMessage.statisticsQuestion),
-            ),
+          (
+            column(LearnAnywhereMessage.statisticsAnswer, 260),
+            (_ResultRow row) => _tip(row.tooltip, Text(row.answer)),
           ),
-          DataColumn(
-            label: Text(
-              messages.message(LearnAnywhereMessage.statisticsAnswer),
+          (
+            column(
+              LearnAnywhereMessage.lexiconMatchedFields,
+              PinnedHeaderTable.widthForText(
+                context,
+                rows.map((_ResultRow row) => row.matchedFields),
+              ),
             ),
-          ),
-          DataColumn(
-            label: Text(
-              messages.message(LearnAnywhereMessage.lexiconMatchedFields),
-            ),
+            (_ResultRow row) => _tip(row.tooltip, Text(row.matchedFields)),
           ),
           if (showSource)
-            DataColumn(
-              label: Text(
-                messages.message(LearnAnywhereMessage.lexiconSourceFile),
-              ),
-            ),
-        ],
-        rows: results.map((SearchResult result) {
-          final LearningDeck source = _sourceDeck(result);
-          final LearningUnit unit = source.units[result.unitIndex - 1];
-          final CategoryDefinition category = source.categoryForUnit(unit);
-          final String tooltip = _fieldsTooltip(unit, category);
-          return DataRow(
-            cells: <DataCell>[
-              _tipCell(tooltip, Text(result.unitIndex.toString())),
-              // Not wrapped in the unit tooltip: the indicator names its
-              // flags on hover itself.
-              DataCell(
-                DifficultFlagIndicator(
-                  unit: unit,
-                  directions: QueryDirection.values.toSet(),
+            (
+              column(
+                LearnAnywhereMessage.lexiconSourceFile,
+                PinnedHeaderTable.widthForText(
+                  context,
+                  rows.map((_ResultRow row) => row.sourceFile),
                 ),
               ),
-              _tipCell(
-                tooltip,
-                Text(_fieldPreview(unit, category, FieldRole.question)),
-              ),
-              _tipCell(
-                tooltip,
-                Text(_fieldPreview(unit, category, FieldRole.answer)),
-              ),
-              _tipCell(tooltip, Text(result.matchedFieldNames.join(', '))),
-              if (showSource)
-                _tipCell(tooltip, Text(result.sourceFile ?? '')),
-            ],
-          );
-        }).toList(growable: false),
-      ),
+              (_ResultRow row) => _tip(row.tooltip, Text(row.sourceFile)),
+            ),
+        ];
+    return PinnedHeaderTable(
+      columns: <PinnedHeaderColumn>[
+        for (final (PinnedHeaderColumn column, _) in columns) column,
+      ],
+      rowCount: rows.length,
+      cellBuilder: (BuildContext context, int row, int column) =>
+          columns[column].$2(rows[row]),
     );
   }
 
@@ -703,9 +707,31 @@ final class _ResultTable extends StatelessWidget {
   }
 }
 
-/// Wraps a table cell in a [Tooltip] showing the full unit listing.
-DataCell _tipCell(String tooltip, Widget child) {
-  return DataCell(Tooltip(message: tooltip, child: child));
+/// One hit as its row shows it, resolved against the deck it came from.
+final class _ResultRow {
+  _ResultRow(this.result, LearningDeck source)
+    : unit = source.units[result.unitIndex - 1] {
+    final CategoryDefinition category = source.categoryForUnit(unit);
+    tooltip = _fieldsTooltip(unit, category);
+    question = _fieldPreview(unit, category, FieldRole.question);
+    answer = _fieldPreview(unit, category, FieldRole.answer);
+  }
+
+  final SearchResult result;
+  final LearningUnit unit;
+
+  /// Every named field of the unit, shown on hover.
+  late final String tooltip;
+  late final String question;
+  late final String answer;
+
+  String get matchedFields => result.matchedFieldNames.join(', ');
+  String get sourceFile => result.sourceFile ?? '';
+}
+
+/// Wraps a table cell's content in a [Tooltip] showing the full unit listing.
+Widget _tip(String tooltip, Widget child) {
+  return Tooltip(message: tooltip, child: child);
 }
 
 /// Returns the truncated plain text of the first [role] field in direction 1.
