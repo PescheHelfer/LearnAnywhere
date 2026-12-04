@@ -1346,6 +1346,16 @@ enum LearnAnywhereMessage {
   /// Any category option.
   lexiconAnyCategory,
 
+  /// Lexicon mask selector label, shown for a folder search.
+  lexiconMaskScope,
+
+  /// Mask selector entry and summary when no mask is ticked.
+  lexiconAnyMask,
+
+  /// Mask selector summary when several masks are ticked; `{count}` is how
+  /// many.
+  lexiconMaskCount,
+
   /// Lexicon source toggle: search the deck that is open.
   lexiconSourceCurrentDeck,
 
@@ -2452,6 +2462,9 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.lexiconSearchText: 'Search text',
       LearnAnywhereMessage.lexiconCategoryScope: 'Category',
       LearnAnywhereMessage.lexiconAnyCategory: 'Any category',
+      LearnAnywhereMessage.lexiconMaskScope: 'Mask',
+      LearnAnywhereMessage.lexiconAnyMask: 'Any mask',
+      LearnAnywhereMessage.lexiconMaskCount: '{count} masks',
       LearnAnywhereMessage.lexiconSourceCurrentDeck: 'Current deck',
       LearnAnywhereMessage.lexiconSourceFolder: 'Folder',
       LearnAnywhereMessage.lexiconSearch: 'Search',
@@ -3389,6 +3402,9 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.lexiconSearchText: 'Suchtext',
       LearnAnywhereMessage.lexiconCategoryScope: 'Kategorie',
       LearnAnywhereMessage.lexiconAnyCategory: 'Alle Kategorien',
+      LearnAnywhereMessage.lexiconMaskScope: 'Maske',
+      LearnAnywhereMessage.lexiconAnyMask: 'Alle Masken',
+      LearnAnywhereMessage.lexiconMaskCount: '{count} Masken',
       LearnAnywhereMessage.lexiconSourceCurrentDeck: 'Aktuelle Lern-Datei',
       LearnAnywhereMessage.lexiconSourceFolder: 'Ordner',
       LearnAnywhereMessage.lexiconSearch: 'Suchen',

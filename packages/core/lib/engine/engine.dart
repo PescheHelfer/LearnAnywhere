@@ -1575,24 +1575,32 @@ SearchOutcome searchDeck({
 
 /// Searches already-loaded file decks with source labels.
 ///
+/// [maskIds] narrows the search to the decks whose embedded mask carries one
+/// of those mask IDs, whatever copy or revision; null searches every deck,
+/// while an empty set searches none.
+/// A category is not offered here: its id means something only within one
+/// mask, and the decks of a folder may be on many.
+///
 /// [maxResults] caps the whole set, not each file: the walk stops at the first
 /// hit past the cap, wherever in the map it falls.
 SearchOutcome searchDeckFiles({
   required Map<String, LearningDeck> decksBySource,
   required String query,
   TextMatchOptions options = const TextMatchOptions(),
-  int? categoryId,
+  Set<String>? maskIds,
   bool difficultOnly = false,
   int maxResults = maxSearchResults,
 }) {
   final List<SearchResult> results = <SearchResult>[];
   var isTruncated = false;
   for (final MapEntry<String, LearningDeck> entry in decksBySource.entries) {
+    if (maskIds != null && !maskIds.contains(entry.value.mask.maskId)) {
+      continue;
+    }
     final SearchOutcome outcome = searchDeck(
       deck: entry.value,
       query: query,
       options: options,
-      categoryId: categoryId,
       difficultOnly: difficultOnly,
       sourceFile: entry.key,
       maxResults: maxResults - results.length,

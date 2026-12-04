@@ -137,6 +137,75 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('the ticked mask survives a restart and narrows the restarted '
+      'folder search', (WidgetTester tester) async {
+    final Directory folder = Directory(p.join(temp.path, 'decks'))
+      ..createSync();
+    void writeDeck(String subfolder, LearningDeck deck) {
+      final Directory directory = Directory(p.join(folder.path, subfolder))
+        ..createSync();
+      File(
+        p.join(directory.path, 'words.vok'),
+      ).writeAsStringSync(encodeDeckJson(deck));
+    }
+
+    writeDeck(
+      'english',
+      LearningDeck(
+        mask: _mask.copyWith(maskId: 'm_new_shell-english', name: 'English'),
+        units: <LearningUnit>[_unit('house', 'Haus'), _unit('cat', 'Katze')],
+      ),
+    );
+    writeDeck(
+      'french',
+      LearningDeck(
+        mask: _mask.copyWith(maskId: 'm_new_shell-french', name: 'French'),
+        units: <LearningUnit>[_unit('maison', 'Haus')],
+      ),
+    );
+    const ValueKey<String> selector = ValueKey<String>('lexiconMaskSelector');
+    Finder summary(String text) => find.descendant(
+      of: find.descendant(
+        of: find.byKey(selector),
+        matching: find.byType(InputDecorator),
+      ),
+      matching: find.text(text),
+    );
+
+    await tester.runAsync(() async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await startApp(tester, _FolderPicker(folder.path));
+      await tester.tap(find.text('Lexicon'));
+      await settle(tester);
+      await tester.tap(find.text('Folder'));
+      await settleAfterIo(tester);
+      expect(summary('Any mask'), findsOneWidget);
+
+      await tester.tap(find.byKey(selector));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(CheckboxMenuButton, 'English'));
+      await settle(tester);
+      expect(summary('English'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester);
+      await startApp(tester, _FolderPicker(folder.path));
+      await tester.tap(find.text('Lexicon'));
+      await settleAfterIo(tester);
+      expect(summary('English'), findsOneWidget);
+
+      await tester.tap(find.text('Search'));
+      await settleAfterIo(tester);
+      expect(find.text('Results: 2'), findsOneWidget);
+      expect(find.text('house'), findsOneWidget);
+      expect(find.text('maison'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 const LearningMask _mask = LearningMask(

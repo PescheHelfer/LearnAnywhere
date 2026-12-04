@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,7 +42,8 @@ void main() {
     expect(find.text('Results: 2'), findsOneWidget);
     expect(find.text('b.vok'), findsOneWidget);
 
-    expect(folders.readFolders, <String>['/decks', '/decks']);
+    // Once for the mask list on choosing the folder, then once per search.
+    expect(folders.readFolders, <String>['/decks', '/decks', '/decks']);
     expect(folders.pickCount, 1);
   });
 
@@ -70,7 +73,8 @@ void main() {
 
     expect(find.textContaining('/two'), findsOneWidget);
     expect(find.textContaining('/one'), findsNothing);
-    expect(folders.readFolders, isEmpty);
+    // Each folder was read for its mask list, but nothing was searched.
+    expect(folders.readFolders, <String>['/one', '/two']);
     expect(find.text('Results: 0'), findsOneWidget);
     expect(sources, <LexiconSource>[LexiconSource.folder]);
     expect(savedFolders, <String>['/one', '/two']);
@@ -123,6 +127,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('/gone'), findsOneWidget);
+    // Opening read the folder for its mask list, and said nothing of the
+    // failure: that is for a search to report.
+    expect(folders.readFolders, <String>['/gone']);
+    expect(find.textContaining('does not exist'), findsNothing);
 
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
@@ -134,7 +142,8 @@ void main() {
     expect(folders.pickCount, 1);
     expect(savedFolders, <String>['/new']);
     expect(find.textContaining('/new'), findsWidgets);
-    expect(folders.readFolders, <String>['/gone']);
+    // The new folder was read for its mask list only.
+    expect(folders.readFolders, <String>['/gone', '/gone', '/new']);
     expect(find.text('Results: 0'), findsOneWidget);
 
     // The next search reads the new folder. The error floats over the
@@ -146,7 +155,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
-    expect(folders.readFolders, <String>['/gone', '/new']);
+    expect(folders.readFolders, <String>['/gone', '/gone', '/new', '/new']);
     expect(find.text('Results: 2'), findsOneWidget);
     expect(folders.pickCount, 1);
   });
@@ -173,7 +182,8 @@ void main() {
     expect(folders.pickCount, 1);
     expect(savedFolders, isEmpty);
     expect(find.textContaining('/gone'), findsWidgets);
-    expect(folders.readFolders, <String>['/gone']);
+    // The mask list on opening, then the search.
+    expect(folders.readFolders, <String>['/gone', '/gone']);
     expect(find.text('Results: 0'), findsOneWidget);
   });
 
@@ -198,7 +208,8 @@ void main() {
     await tester.showKeyboard(find.byType(TextField).first);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(folders.readFolders, <String>['/decks']);
+    // The mask list on switching to Folder, then the search.
+    expect(folders.readFolders, <String>['/decks', '/decks']);
     expect(find.text('a.vok'), findsOneWidget);
   });
 
@@ -475,7 +486,7 @@ void main() {
 
     for (final Finder control in <Finder>[
       find.byType(TextField),
-      find.text('Any category'),
+      find.text('Any mask'),
       find.text('Difficult only'),
     ]) {
       await tester.ensureVisible(control);
@@ -528,6 +539,387 @@ void main() {
     );
     expect(paragraph.didExceedMaxLines, isFalse);
   });
+
+  group('the Mask selector', () {
+    final LearningDeck english = maskDeck('m_en', 'Englisch', <String>[
+      'house',
+      'cat',
+    ]);
+    final LearningDeck french = maskDeck('m_fr', 'Französisch', <String>[
+      'maison',
+    ]);
+    _FakeFolders twoMasks({List<String?> pickAnswers = const <String?>[]}) =>
+        _FakeFolders(pickAnswers: pickAnswers)
+          ..decks['/decks'] = <String, LearningDeck>{
+            '/decks/fr/b.vok': french,
+            '/decks/en/a.vok': english,
+          };
+
+    testWidgets('appears only for Folder, and Category only for Current '
+        'deck', (WidgetTester tester) async {
+      desktopSurface(tester);
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: twoMasks(),
+          initialSearchFolder: '/decks',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Any category'), findsOneWidget);
+      expect(find.byKey(maskSelectorKey), findsNothing);
+
+      await tester.tap(find.text('Folder'));
+      await tester.pumpAndSettle();
+      expect(find.text('Any category'), findsNothing);
+      expect(maskSummary('Any mask'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(maskSelectorKey),
+          matching: find.text('Mask'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Current deck'));
+      await tester.pumpAndSettle();
+      expect(find.text('Any category'), findsOneWidget);
+      expect(find.byKey(maskSelectorKey), findsNothing);
+    });
+
+    testWidgets('lists Any mask first, then the masks by name, and follows '
+        'the ticking rules', (WidgetTester tester) async {
+      desktopSurface(tester);
+      final List<Set<String>> changes = <Set<String>>[];
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: twoMasks(),
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          onMaskIdsChanged: changes.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(maskSelectorKey));
+      await tester.pumpAndSettle();
+      final List<String> order = <String>['Any mask', 'Englisch', 'Französisch'];
+      for (var i = 1; i < order.length; i += 1) {
+        expect(
+          tester.getTopLeft(maskEntry(order[i - 1])).dy,
+          lessThan(tester.getTopLeft(maskEntry(order[i])).dy),
+        );
+      }
+      expect(isTicked(tester, 'Any mask'), isTrue);
+
+      // Ticking a mask unticks Any mask; the list stays open for more.
+      await tester.tap(maskEntry('Englisch'));
+      await tester.pumpAndSettle();
+      expect(isTicked(tester, 'Any mask'), isFalse);
+      expect(isTicked(tester, 'Englisch'), isTrue);
+      expect(maskSummary('Englisch'), findsOneWidget);
+
+      await tester.tap(maskEntry('Französisch'));
+      await tester.pumpAndSettle();
+      expect(maskSummary('2 masks'), findsOneWidget);
+
+      // Unticking the last ticked mask goes back to Any mask.
+      await tester.tap(maskEntry('Englisch'));
+      await tester.pumpAndSettle();
+      expect(maskSummary('Französisch'), findsOneWidget);
+      await tester.tap(maskEntry('Französisch'));
+      await tester.pumpAndSettle();
+      expect(maskSummary('Any mask'), findsOneWidget);
+      expect(isTicked(tester, 'Any mask'), isTrue);
+
+      // So does ticking Any mask.
+      await tester.tap(maskEntry('Englisch'));
+      await tester.pumpAndSettle();
+      await tester.tap(maskEntry('Any mask'));
+      await tester.pumpAndSettle();
+      expect(maskSummary('Any mask'), findsOneWidget);
+      expect(isTicked(tester, 'Englisch'), isFalse);
+
+      expect(changes, <Set<String>>[
+        <String>{'m_en'},
+        <String>{'m_en', 'm_fr'},
+        <String>{'m_fr'},
+        <String>{},
+        <String>{'m_en'},
+        <String>{},
+      ]);
+    });
+
+    testWidgets('a search returns hits only from decks on the ticked masks', (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: twoMasks(),
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_fr'},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(maskSummary('Französisch'), findsOneWidget);
+
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 1'), findsOneWidget);
+      expect(find.text('maison'), findsOneWidget);
+      expect(find.text('house'), findsNothing);
+
+      await tester.tap(find.byKey(maskSelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(maskEntry('Any mask'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 3'), findsOneWidget);
+    });
+
+    testWidgets('a ticked mask no longer in the folder drops out when it is '
+        'read again', (WidgetTester tester) async {
+      desktopSurface(tester);
+      final List<Set<String>> changes = <Set<String>>[];
+      final _FakeFolders folders = twoMasks();
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: folders,
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_en', 'm_fr'},
+          onMaskIdsChanged: changes.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(maskSummary('2 masks'), findsOneWidget);
+
+      folders.decks['/decks'] = <String, LearningDeck>{
+        '/decks/fr/b.vok': french,
+      };
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(maskSummary('Französisch'), findsOneWidget);
+      expect(find.text('Results: 1'), findsOneWidget);
+
+      // With no ticked mask left, the selector is back at Any mask, and the
+      // search covers the whole folder.
+      folders.decks['/decks'] = <String, LearningDeck>{
+        '/decks/de/c.vok': maskDeck('m_de', 'Deutsch', <String>['Haus', 'Hund']),
+      };
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(maskSummary('Any mask'), findsOneWidget);
+      expect(find.text('Results: 2'), findsOneWidget);
+      expect(changes, <Set<String>>[
+        <String>{'m_fr'},
+        <String>{},
+      ]);
+    });
+
+    testWidgets('an older read finishing last does not bring back a mask a '
+        'later search found gone', (WidgetTester tester) async {
+      desktopSurface(tester);
+      final Completer<void> openingRead = Completer<void>();
+      final _FakeFolders folders = twoMasks()..gates.add(openingRead);
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: folders,
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_en'},
+        ),
+      );
+      await tester.pump();
+
+      // The English deck is deleted while the opening read is still out;
+      // the search reads the folder as it is now.
+      folders.decks['/decks'] = <String, LearningDeck>{
+        '/decks/fr/b.vok': french,
+      };
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(maskSummary('Any mask'), findsOneWidget);
+
+      openingRead.complete();
+      await tester.pumpAndSettle();
+      expect(maskSummary('Any mask'), findsOneWidget);
+      await tester.tap(find.byKey(maskSelectorKey));
+      await tester.pumpAndSettle();
+      expect(maskEntry('Englisch'), findsNothing);
+      expect(maskEntry('Französisch'), findsOneWidget);
+    });
+
+    testWidgets('a failed read changes neither the list nor the selection', (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      final List<Set<String>> changes = <Set<String>>[];
+      final _FakeFolders folders = twoMasks(pickAnswers: <String?>[null]);
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: folders,
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_en'},
+          onMaskIdsChanged: changes.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      folders.decks.remove('/decks');
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Search directory does not exist: /decks'),
+        findsOneWidget,
+      );
+      expect(maskSummary('Englisch'), findsOneWidget);
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(maskSelectorKey));
+      await tester.pumpAndSettle();
+      expect(maskEntry('Französisch'), findsOneWidget);
+      expect(changes, isEmpty);
+    });
+
+    testWidgets('changing the search folder resets the selection to Any '
+        'mask', (WidgetTester tester) async {
+      desktopSurface(tester);
+      final List<Set<String>> changes = <Set<String>>[];
+      final _FakeFolders folders = twoMasks(pickAnswers: <String?>['/other'])
+        ..decks['/other'] = <String, LearningDeck>{'/other/a.vok': english};
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: folders,
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_en'},
+          onMaskIdsChanged: changes.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(maskSummary('Englisch'), findsOneWidget);
+
+      await tester.tap(find.text('Change folder...'));
+      await tester.pumpAndSettle();
+      expect(maskSummary('Any mask'), findsOneWidget);
+      expect(changes, <Set<String>>[<String>{}]);
+      // The new folder's masks are listed.
+      await tester.tap(find.byKey(maskSelectorKey));
+      await tester.pumpAndSettle();
+      expect(maskEntry('Englisch'), findsOneWidget);
+      expect(maskEntry('Französisch'), findsNothing);
+    });
+
+    testWidgets('Load results works with one mask ticked', (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      LearningDeck? loadedDeck;
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: twoMasks(),
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          onLoadFoundDeck: (LearningDeck deck) => loadedDeck = deck,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load found units'));
+      await tester.pumpAndSettle();
+
+      // Hits from two masks cannot be loaded together.
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load results'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'The found units belong to different masks and cannot be loaded '
+          'together.',
+        ),
+        findsOneWidget,
+      );
+      expect(loadedDeck, isNull);
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(maskSelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(maskEntry('Englisch'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load results'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      expect(loadedDeck, isNotNull);
+      expect(loadedDeck!.mask.maskId, 'm_en');
+      expect(loadedDeck!.units, hasLength(2));
+    });
+  });
+}
+
+const ValueKey<String> maskSelectorKey = ValueKey<String>(
+  'lexiconMaskSelector',
+);
+
+/// The selector's field showing [text] as its summary. Scoped to the field,
+/// because the open list is built beneath the selector too.
+Finder maskSummary(String text) => find.descendant(
+  of: find.descendant(
+    of: find.byKey(maskSelectorKey),
+    matching: find.byType(InputDecorator),
+  ),
+  matching: find.text(text),
+);
+
+/// The open selector's entry labelled [label].
+Finder maskEntry(String label) =>
+    find.widgetWithText(CheckboxMenuButton, label);
+
+bool isTicked(WidgetTester tester, String label) =>
+    tester.widget<CheckboxMenuButton>(maskEntry(label)).value ?? false;
+
+/// A deck on its own mask [maskId] named [name], one unit per question.
+LearningDeck maskDeck(String maskId, String name, List<String> questions) {
+  final LearningDeck base = sampleDeck();
+  return LearningDeck(
+    mask: base.mask.copyWith(maskId: maskId, name: name),
+    units: <LearningUnit>[
+      for (final String question in questions)
+        LearningUnit(
+          categoryId: 1,
+          fields: <int, FieldValue>{
+            0: FieldValue.plain(question),
+            1: FieldValue.plain('$question!'),
+          },
+        ),
+    ],
+  );
 }
 
 /// Fake search folder callbacks: answers the picker from the given answers in
@@ -548,9 +940,16 @@ final class _FakeFolders {
     return _pickAnswers.isEmpty ? null : _pickAnswers.removeAt(0);
   }
 
+  /// Holds back the reads begun next, one gate each, until a test completes
+  /// it. A held read still answers with the folder as it was when it began.
+  final List<Completer<void>> gates = <Completer<void>>[];
+
   Future<Map<String, LearningDeck>> read(String folder) async {
     readFolders.add(folder);
     final Map<String, LearningDeck>? found = decks[folder];
+    if (gates.isNotEmpty) {
+      await gates.removeAt(0).future;
+    }
     if (found == null) {
       throw FileOperationException(
         LearnAnywhereMessage.errorSearchDirectoryMissing,
@@ -568,8 +967,10 @@ Widget lexiconApp({
   _FakeFolders? folders,
   LexiconSource initialSource = LexiconSource.currentDeck,
   String? initialSearchFolder,
+  Set<String> initialMaskIds = const <String>{},
   ValueChanged<LexiconSource>? onSourceChanged,
   ValueChanged<String>? onSearchFolderChanged,
+  ValueChanged<Set<String>>? onMaskIdsChanged,
   ValueChanged<LearningDeck>? onLoadFoundDeck,
 }) {
   final _FakeFolders fake = folders ?? _FakeFolders();
@@ -585,8 +986,10 @@ Widget lexiconApp({
         onReadSearchFolder: fake.read,
         initialSource: initialSource,
         initialSearchFolder: initialSearchFolder,
+        initialMaskIds: initialMaskIds,
         onSourceChanged: onSourceChanged ?? (_) {},
         onSearchFolderChanged: onSearchFolderChanged ?? (_) {},
+        onMaskIdsChanged: onMaskIdsChanged ?? (_) {},
         onLoadFoundDeck: onLoadFoundDeck ?? (_) {},
         onClose: () {},
         maxResults: maxResults ?? maxSearchResults,

@@ -1312,6 +1312,113 @@ void main() {
       expect(exact.results, hasLength(6));
       expect(exact.isTruncated, isFalse);
     });
+
+    group('the file search narrowed to masks', () {
+      LearningDeck onMask(String maskId) {
+        final LearningDeck deck = twoCategoryDeck();
+        return deck.copyWith(mask: deck.mask.copyWith(maskId: maskId));
+      }
+
+      final Map<String, LearningDeck> decks = <String, LearningDeck>{
+        'a.vok': onMask('m_a'),
+        'b.vok': onMask('m_b'),
+        'c.vok': onMask('m_c'),
+        'a2.vok': onMask('m_a'),
+      };
+
+      List<String?> sourcesOf(SearchOutcome outcome) => <String?>[
+        for (final SearchResult result in outcome.results) result.sourceFile,
+      ];
+
+      test('no mask set searches every deck', () {
+        expect(
+          sourcesOf(searchDeckFiles(decksBySource: decks, query: '')).toSet(),
+          <String>{'a.vok', 'b.vok', 'c.vok', 'a2.vok'},
+        );
+      });
+
+      test('one mask ID searches every deck on that mask, and only those', () {
+        expect(
+          sourcesOf(
+            searchDeckFiles(
+              decksBySource: decks,
+              query: '',
+              maskIds: <String>{'m_a'},
+            ),
+          ),
+          <String>['a.vok', 'a.vok', 'a.vok', 'a2.vok', 'a2.vok', 'a2.vok'],
+        );
+      });
+
+      test('several mask IDs search the decks on any of them', () {
+        expect(
+          sourcesOf(
+            searchDeckFiles(
+              decksBySource: decks,
+              query: '',
+              maskIds: <String>{'m_a', 'm_c'},
+            ),
+          ).toSet(),
+          <String>{'a.vok', 'c.vok', 'a2.vok'},
+        );
+      });
+
+      test('the cap counts only hits from the included decks', () {
+        final SearchOutcome capped = searchDeckFiles(
+          decksBySource: decks,
+          query: '',
+          maskIds: <String>{'m_c', 'm_b'},
+          maxResults: 4,
+        );
+        expect(sourcesOf(capped), <String>['b.vok', 'b.vok', 'b.vok', 'c.vok']);
+        expect(capped.isTruncated, isTrue);
+
+        final SearchOutcome exact = searchDeckFiles(
+          decksBySource: decks,
+          query: '',
+          maskIds: <String>{'m_c', 'm_b'},
+          maxResults: 6,
+        );
+        expect(exact.results, hasLength(6));
+        expect(exact.isTruncated, isFalse);
+      });
+
+      test('Difficult only applies inside every included deck', () {
+        final LearningDeck flagged = onMask('m_b');
+        final Map<String, LearningDeck> withFlags = <String, LearningDeck>{
+          ...decks,
+          'b.vok': flagged.copyWith(
+            units: <LearningUnit>[
+              flagged.units[0],
+              flagged.units[1].copyWith(
+                direction1Flags: const DifficultFlags(manual: true),
+              ),
+              flagged.units[2],
+            ],
+          ),
+          'c.vok': onMask('m_c').copyWith(
+            units: <LearningUnit>[
+              onMask('m_c').units[0].copyWith(
+                direction2Flags: const DifficultFlags(manual: true),
+              ),
+            ],
+          ),
+        };
+        final SearchOutcome outcome = searchDeckFiles(
+          decksBySource: withFlags,
+          query: '',
+          maskIds: <String>{'m_b'},
+          difficultOnly: true,
+        );
+        expect(
+          <String>[
+            for (final SearchResult result in outcome.results)
+              '${result.sourceFile}#${result.unitIndex}',
+          ],
+          <String>['b.vok#2'],
+        );
+      });
+    });
   });
 
   group('statistics remapping', () {

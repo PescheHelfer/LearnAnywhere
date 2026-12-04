@@ -478,10 +478,11 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   String? _lastVokDir;
   String? _lastStaDir;
   String? _lastInfDir;
-  // The lexicon's search folder and selected source, kept here so leaving the
-  // lexicon and coming back returns to them.
+  // The lexicon's search folder, selected source and ticked masks, kept here
+  // so leaving the lexicon and coming back returns to them.
   String? _lexiconSearchFolder;
   LexiconSource _lexiconSource = LexiconSource.currentDeck;
+  Set<String> _lexiconMaskIds = const <String>{};
   // The learner's start folder (N2): when set it outranks every remembered
   // directory above, which keep being tracked so clearing it restores them.
   String? _startFolder;
@@ -780,6 +781,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     _lexiconSource = widget.prefs.lexiconSearchesFolder
         ? LexiconSource.folder
         : LexiconSource.currentDeck;
+    _lexiconMaskIds = widget.prefs.lexiconMaskIds;
     _startFolder = widget.prefs.startFolder;
     // Re-seed the default deck's mask in the active UI language, and apply the
     // persisted auto-load/auto-save statistics toggles (C11; both default on).
@@ -3296,6 +3298,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
         onReadSearchFolder: _fileService.loadDecksInFolder,
         initialSource: _lexiconSource,
         initialSearchFolder: _lexiconSearchFolder,
+        initialMaskIds: _lexiconMaskIds,
         onSourceChanged: (LexiconSource source) {
           _lexiconSource = source;
           widget.prefs.setLexiconSearchesFolder(
@@ -3305,6 +3308,10 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
         onSearchFolderChanged: (String folder) {
           _lexiconSearchFolder = folder;
           widget.prefs.setLexiconSearchFolder(folder);
+        },
+        onMaskIdsChanged: (Set<String> maskIds) {
+          _lexiconMaskIds = maskIds;
+          widget.prefs.setLexiconMaskIds(maskIds);
         },
         onLoadFoundDeck: _loadFoundLexiconDeck,
         onClose: () => _selectRoute(_DesktopRoute.home),

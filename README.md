@@ -86,7 +86,8 @@ with several steps. Learn Anywhere was made for this kind of material.
   It all stays local and offline: nothing is uploaded and nothing is downloaded.
   Windows, Linux (through Speech Dispatcher) and the Android companion.
 - **A lexicon.** Search the deck you have open, or a whole folder tree of decks on disk —
-  choose the search folder once and search it as often as you like.
+  choose the search folder once and search it as often as you like, narrowed to one or
+  several masks.
 - **Rich text in fields.** Bold, italic, underline, colour and highlight, stored portably.
 - **English and German** interface and user guide, five themes, a zoom level from 75 % to 200 %, optional centring of the content on a wide screen, and full keyboard operation including ALT menu mnemonics.
 - **Finds your decks.** Up to three recently opened decks are one click away from the

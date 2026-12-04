@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:learn_anywhere_core/core.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
@@ -36,8 +39,10 @@ final class LexiconPage extends StatefulWidget {
     required this.onReadSearchFolder,
     required this.initialSource,
     required this.initialSearchFolder,
+    required this.initialMaskIds,
     required this.onSourceChanged,
     required this.onSearchFolderChanged,
+    required this.onMaskIdsChanged,
     required this.onLoadFoundDeck,
     required this.onClose,
     this.maxResults = maxSearchResults,
@@ -54,7 +59,8 @@ final class LexiconPage extends StatefulWidget {
   /// on *Change folder...*, and when the search folder has gone missing.
   final PickSearchFolder onPickSearchFolder;
 
-  /// Reads the search folder's decks, afresh for every folder search.
+  /// Reads the search folder's decks, afresh for every folder search, and
+  /// for the *Mask* list whenever the folder comes into view or changes.
   final ReadSearchFolder onReadSearchFolder;
 
   /// The source selected when the page opens. [LexiconSource.folder] without
@@ -64,11 +70,20 @@ final class LexiconPage extends StatefulWidget {
   /// The search folder when the page opens, or null when none was chosen.
   final String? initialSearchFolder;
 
+  /// The mask IDs a folder search is narrowed to when the page opens; empty
+  /// for any mask.
+  final Set<String> initialMaskIds;
+
   /// Told whenever the learner selects another source, so it can be kept.
   final ValueChanged<LexiconSource> onSourceChanged;
 
   /// Told whenever the search folder changes, so it can be kept.
   final ValueChanged<String> onSearchFolderChanged;
+
+  /// Told whenever the ticked masks change, so they can be kept: by the
+  /// learner, by a folder read that no longer finds a ticked mask, and by a
+  /// change of search folder, which goes back to any mask (empty).
+  final ValueChanged<Set<String>> onMaskIdsChanged;
 
   /// Replaces the in-memory deck with found units.
   final ValueChanged<LearningDeck> onLoadFoundDeck;
@@ -95,6 +110,17 @@ final class _LexiconPageState extends State<LexiconPage> {
   late LexiconSource _source;
   late String? _searchFolder;
 
+  /// The masks a folder search is narrowed to; empty for any mask.
+  late Set<String> _maskIds;
+
+  /// The masks found in the search folder at its last successful read.
+  List<FolderMaskChoice> _maskChoices = const <FolderMaskChoice>[];
+
+  /// Counts the reads of the search folder begun, for the mask list or for a
+  /// search. Reads can overlap, and only the one begun last may set the
+  /// list: an older one could bring back a deck since deleted.
+  int _folderReads = 0;
+
   /// Whether the next search keeps only units carrying a difficulty flag.
   bool _difficultOnly = false;
   bool _loadFoundUnits = false;
@@ -114,6 +140,10 @@ final class _LexiconPageState extends State<LexiconPage> {
     _source = _searchFolder == null
         ? LexiconSource.currentDeck
         : widget.initialSource;
+    _maskIds = Set<String>.unmodifiable(widget.initialMaskIds);
+    if (_source == LexiconSource.folder) {
+      unawaited(_readMaskList());
+    }
   }
 
   @override
@@ -210,41 +240,22 @@ final class _LexiconPageState extends State<LexiconPage> {
                       onSubmitted: (_) => _search(),
                     ),
                   ),
+                  // A category id means something only within one mask, and
+                  // a folder's decks may be on many: a folder search is
+                  // narrowed by mask instead.
                   SizedBox(
                     width: LearnAnywhereZoom.scaleBox(context, 240),
-                    child: DropdownButtonFormField<int?>(
-                      // Without this the selected entry keeps its natural width
-                      // and overflows the fixed-width box — a long category name,
-                      // or simply this shell's larger type, is enough.
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: messages.message(
-                          LearnAnywhereMessage.lexiconCategoryScope,
-                        ),
-                      ),
-                      initialValue: _categoryId,
-                      items: <DropdownMenuItem<int?>>[
-                        DropdownMenuItem<int?>(
-                          child: Text(
-                            messages.message(
-                              LearnAnywhereMessage.lexiconAnyCategory,
-                            ),
-                          ),
-                        ),
-                        for (final CategoryDefinition category
-                            in widget.deck.mask.categories)
-                          DropdownMenuItem<int?>(
-                            value: category.id,
-                            child: Text(category.name),
-                          ),
-                      ],
-                      onChanged: (int? value) {
-                        setState(() => _categoryId = value);
-                      },
-                    ),
+                    child: _source == LexiconSource.folder
+                        ? _MaskSelector(
+                            key: const ValueKey<String>('lexiconMaskSelector'),
+                            choices: _maskChoices,
+                            selected: _maskIds,
+                            onChanged: _setMaskIds,
+                          )
+                        : _categoryDropdown(messages),
                   ),
-                  // Like the category, it narrows the next search rather than
-                  // the hits already shown.
+                  // Like the category or the mask, it narrows the next search
+                  // rather than the hits already shown.
                   FilterChip(
                     avatar: const Icon(Icons.flag),
                     label: Text(
@@ -344,6 +355,33 @@ final class _LexiconPageState extends State<LexiconPage> {
     );
   }
 
+  /// The *Category* field of a current-deck search.
+  Widget _categoryDropdown(LearnAnywhereLocalizations messages) {
+    return DropdownButtonFormField<int?>(
+      // Without this the selected entry keeps its natural width and overflows
+      // the fixed-width box — a long category name, or simply this shell's
+      // larger type, is enough.
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: messages.message(LearnAnywhereMessage.lexiconCategoryScope),
+      ),
+      initialValue: _categoryId,
+      items: <DropdownMenuItem<int?>>[
+        DropdownMenuItem<int?>(
+          child: Text(messages.message(LearnAnywhereMessage.lexiconAnyCategory)),
+        ),
+        for (final CategoryDefinition category in widget.deck.mask.categories)
+          DropdownMenuItem<int?>(
+            value: category.id,
+            child: Text(category.name),
+          ),
+      ],
+      onChanged: (int? value) {
+        setState(() => _categoryId = value);
+      },
+    );
+  }
+
   /// The line above the result table: the hit count, or — when the cap cut the
   /// set short — a wording that says hits were left out, which a plain count
   /// could not distinguish from a complete set of exactly the cap's size.
@@ -361,12 +399,16 @@ final class _LexiconPageState extends State<LexiconPage> {
   /// the search folder; cancelling that leaves [LexiconSource.currentDeck]
   /// selected, so the toggle never claims a folder there is none of.
   Future<void> _selectSource(LexiconSource source) async {
-    if (source == LexiconSource.folder && _searchFolder == null) {
-      final String? folder = await widget.onPickSearchFolder();
-      if (folder == null || !mounted) {
-        return;
+    if (source == LexiconSource.folder) {
+      if (_searchFolder == null) {
+        final String? folder = await widget.onPickSearchFolder();
+        if (folder == null || !mounted) {
+          return;
+        }
+        _setSearchFolder(folder);
+      } else {
+        unawaited(_readMaskList());
       }
-      _setSearchFolder(folder);
     }
     setState(() => _source = source);
     widget.onSourceChanged(source);
@@ -382,9 +424,69 @@ final class _LexiconPageState extends State<LexiconPage> {
     _setSearchFolder(folder);
   }
 
+  /// Makes [folder] the search folder and reads its mask list. A different
+  /// folder goes back to any mask: the masks ticked were found in the old one.
   void _setSearchFolder(String folder) {
-    setState(() => _searchFolder = folder);
+    final bool changed = folder != _searchFolder;
+    setState(() {
+      _searchFolder = folder;
+      if (changed) {
+        _maskChoices = const <FolderMaskChoice>[];
+      }
+    });
     widget.onSearchFolderChanged(folder);
+    if (changed) {
+      _setMaskIds(const <String>{});
+    }
+    unawaited(_readMaskList());
+  }
+
+  /// Ticks exactly [maskIds] (empty for any mask) and reports a change.
+  void _setMaskIds(Set<String> maskIds) {
+    if (setEquals(maskIds, _maskIds)) {
+      return;
+    }
+    final Set<String> kept = Set<String>.unmodifiable(maskIds);
+    setState(() => _maskIds = kept);
+    widget.onMaskIdsChanged(kept);
+  }
+
+  /// Reads the search folder for its mask list. A failed read changes
+  /// nothing and says nothing: only a search reports a missing folder.
+  Future<void> _readMaskList() async {
+    final String? folder = _searchFolder;
+    if (folder == null) {
+      return;
+    }
+    final int read = ++_folderReads;
+    final Map<String, LearningDeck> decks;
+    try {
+      decks = await widget.onReadSearchFolder(folder);
+    } on Object {
+      return;
+    }
+    // A change of folder begins a read of its own, so this check also turns
+    // away a read of the folder before.
+    if (mounted && read == _folderReads) {
+      _listMasksAndDropMissing(folder, decks);
+    }
+  }
+
+  /// Lists the masks of [decks], read from [folder], and unticks any ticked
+  /// mask no longer among them.
+  void _listMasksAndDropMissing(
+    String folder,
+    Map<String, LearningDeck> decks,
+  ) {
+    final List<FolderMaskChoice> choices = folderMaskChoices(
+      decksBySource: decks,
+      searchFolder: folder,
+    );
+    setState(() => _maskChoices = choices);
+    final Set<String> found = <String>{
+      for (final FolderMaskChoice choice in choices) choice.maskId,
+    };
+    _setMaskIds(_maskIds.intersection(found));
   }
 
   /// Searches whichever source is selected.
@@ -420,6 +522,7 @@ final class _LexiconPageState extends State<LexiconPage> {
   /// choice of folder, is not searched; cancelling keeps the old search folder.
   /// Either way nothing is searched until the learner searches again.
   Future<void> _searchFolderDecks(String folder) async {
+    final int read = ++_folderReads;
     final Map<String, LearningDeck> decks;
     try {
       decks = await widget.onReadSearchFolder(folder);
@@ -438,14 +541,20 @@ final class _LexiconPageState extends State<LexiconPage> {
       }
       return;
     }
-    if (!mounted) {
+    // A search that finishes after the folder changed searched the old one.
+    if (!mounted || folder != _searchFolder) {
       return;
+    }
+    // Unless a later read is under way, this one refreshes the mask list too,
+    // and a ticked mask gone from the folder no longer narrows the search.
+    if (read == _folderReads) {
+      _listMasksAndDropMissing(folder, decks);
     }
     final SearchOutcome outcome = searchDeckFiles(
       decksBySource: decks,
       query: _queryController.text,
       options: widget.textOptions,
-      categoryId: _categoryId,
+      maskIds: _maskIds.isEmpty ? null : _maskIds,
       difficultOnly: _difficultOnly,
       maxResults: widget.maxResults,
     );
@@ -594,6 +703,93 @@ final class _LexiconPageState extends State<LexiconPage> {
       throw StateError('Missing source deck for search result.');
     }
     return deck;
+  }
+}
+
+/// The *Mask* field of a folder search: shows *Any mask*, the one ticked
+/// mask's name, or how many are ticked, and opens a list to tick them in.
+///
+/// *Any mask* comes first and is ticked exactly when no mask is. Ticking a
+/// mask unticks it; ticking it, or unticking the last ticked mask, goes back
+/// to any mask. The list stays open while the learner ticks.
+final class _MaskSelector extends StatelessWidget {
+  const _MaskSelector({
+    required this.choices,
+    required this.selected,
+    required this.onChanged,
+    super.key,
+  });
+
+  final List<FolderMaskChoice> choices;
+
+  /// The ticked mask IDs; empty for any mask.
+  final Set<String> selected;
+
+  final ValueChanged<Set<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
+      context,
+    );
+    final String anyMask = messages.message(LearnAnywhereMessage.lexiconAnyMask);
+    return MenuAnchor(
+      menuChildren: <Widget>[
+        CheckboxMenuButton(
+          value: selected.isEmpty,
+          closeOnActivate: false,
+          onChanged: (_) => onChanged(const <String>{}),
+          child: Text(anyMask),
+        ),
+        for (final FolderMaskChoice choice in choices)
+          CheckboxMenuButton(
+            value: selected.contains(choice.maskId),
+            closeOnActivate: false,
+            onChanged: (bool? ticked) => onChanged(
+              ticked ?? false
+                  ? <String>{...selected, choice.maskId}
+                  : selected.difference(<String>{choice.maskId}),
+            ),
+            child: Text(choice.label),
+          ),
+      ],
+      builder: (BuildContext context, MenuController controller, _) {
+        return InkWell(
+          onTap: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+          child: InputDecorator(
+            isFocused: controller.isOpen,
+            decoration: InputDecoration(
+              labelText: messages.message(LearnAnywhereMessage.lexiconMaskScope),
+              suffixIcon: const Icon(Icons.arrow_drop_down),
+            ),
+            child: Text(
+              _summary(messages, anyMask),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  String _summary(LearnAnywhereLocalizations messages, String anyMask) {
+    if (selected.isEmpty) {
+      return anyMask;
+    }
+    if (selected.length == 1) {
+      for (final FolderMaskChoice choice in choices) {
+        if (choice.maskId == selected.single) {
+          return choice.label;
+        }
+      }
+    }
+    // Several ticked, or one not (yet) found in the folder: a count is all
+    // that can be said.
+    return messages
+        .message(LearnAnywhereMessage.lexiconMaskCount)
+        .replaceAll('{count}', '${selected.length}');
   }
 }
 

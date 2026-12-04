@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Covers UI theme, UI language, the zoom level, the content frame, the start
 /// folder, whether the welcome dialog is still due, last-used file-dialog
-/// directories, and the lexicon's source and search folder.
+/// directories, and the lexicon's source, search folder and ticked masks.
 /// Window geometry is handled separately by `WindowGeometryService`.
 /// Pure learning-engine settings are stored in the JSON settings file
 /// managed by the core package.
@@ -26,6 +26,7 @@ final class DesktopPrefs {
   // search last picked, and is kept so that folder becomes the search folder.
   static const String _keyLexiconSearchFolder = 'last_dir_file_search';
   static const String _keyLexiconSearchesFolder = 'lexicon_searches_folder';
+  static const String _keyLexiconMaskIds = 'lexicon_mask_ids';
   static const String _keyStartFolder = 'start_folder';
   static const String _keyZoomPercent = 'zoom_percent';
   static const String _keyContentFrame = 'content_frame';
@@ -172,6 +173,23 @@ final class DesktopPrefs {
   /// Persists [value] as the lexicon's search folder.
   void setLexiconSearchFolder(String value) =>
       unawaited(_prefs.setString(_keyLexiconSearchFolder, value));
+
+  /// The mask IDs the lexicon's folder search is narrowed to; empty for any
+  /// mask. A setting of this program, never carried with a deck. The lexicon
+  /// clears it when the learner chooses a different search folder.
+  Set<String> get lexiconMaskIds =>
+      (_prefs.getStringList(_keyLexiconMaskIds) ?? const <String>[]).toSet();
+
+  /// Persists [value] as the ticked masks; an empty [value] clears them.
+  void setLexiconMaskIds(Set<String> value) {
+    if (value.isEmpty) {
+      unawaited(_prefs.remove(_keyLexiconMaskIds));
+    } else {
+      unawaited(
+        _prefs.setStringList(_keyLexiconMaskIds, value.toList()..sort()),
+      );
+    }
+  }
 
   /// Whether the lexicon searches its search folder rather than the current
   /// deck. Defaults to the current deck.

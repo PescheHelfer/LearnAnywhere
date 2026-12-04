@@ -13,14 +13,16 @@ The toggle **Current deck | Folder** at the top chooses what is searched:
   open. This is for finding a card you know you wrote at some point but cannot remember
   which deck it ended up in.
 
-Type the **Search text**, optionally pick a single **Category** (or **Any category**),
-and press **Search** — or simply `Enter` in the search text. Either searches whichever
-source the toggle shows.
+Type the **Search text** and press **Search** — or simply `Enter` in the search text.
+Either searches whichever source the toggle shows. For **Current deck** you can
+optionally pick a single **Category** (or **Any category**); a **Folder** search offers
+a [Mask](#narrowing-a-folder-search-by-mask) selector in its place, because the decks in
+a folder can be on many different masks.
 
 Leaving **Search text** empty (or typing nothing but spaces) means "everything": every
-unit is listed. Combined with a **Category**, that is how you review one category of a
-deck — pick the category, leave the box empty, search. Such results name no matched
-fields, because no text was searched for.
+unit is listed. Combined with a **Category**, that is how you review one category of the
+current deck — pick the category, leave the box empty, search. Such results name no
+matched fields, because no text was searched for.
 
 Both sources respect the **Case sensitive** and **Accent sensitive** options from
 [Advanced Learning Options](11-settings.md#learning-options) — the same settings that
@@ -52,6 +54,39 @@ searched, so plugging the drive back in is enough to carry on.
 The folder picker opens at your [start folder](11-settings.md#start-folder) when one is
 set, like every other file dialog; otherwise it opens at the search folder.
 
+## Narrowing a folder search by mask
+
+With **Folder** selected, the **Mask** selector takes the place of **Category**. Click
+it to open a list with checkboxes: **Any mask** first, then every mask found in the
+decks under the search folder, sorted by name. Tick as many as you like — for example
+all the mask versions you have for one language, to search that whole language. The
+selector shows **Any mask**, the name of the one ticked mask, or how many are ticked,
+such as **2 masks**.
+
+- Ticking a mask unticks **Any mask**.
+- Ticking **Any mask**, or unticking the last ticked mask, goes back to **Any mask**,
+  which searches every deck in the folder.
+
+The list comes from the masks stored inside the `.vok` decks themselves, not from
+`.inf` files, so a deck is found even when its mask file lies elsewhere. Decks whose
+masks are copies or revisions of the same mask count as one entry, named after the
+newest revision; ticking it searches all of those decks. When two different masks have
+the same name, each entry adds the folder of one deck that uses it, relative to the
+search folder, for example **English (School\English 2)** on Windows or
+**English (School/English 2)** on Linux.
+
+The list is read when the lexicon opens on **Folder**, when you switch to **Folder**,
+when you choose a search folder, and with every search. A ticked mask no longer found
+in the folder drops out of the selection; with none left, the selector is back at
+**Any mask**.
+
+The ticked masks are kept in the program's settings along with the search folder, so
+they survive leaving the lexicon and restarting the program. Choosing a different
+search folder goes back to **Any mask**.
+
+With exactly one mask ticked, **Load results** can never meet hits from different
+masks.
+
 ## Search results
 
 The line above the table counts the hits. Each hit shows its **Unit** number, the
@@ -74,15 +109,15 @@ Searching stops at 2000 hits, so that a broad search over a large folder cannot 
 the program building a table for minutes. When that happens the line above the table
 reads **Results: showing the first 2000 — there are more. Narrow the search.** instead of
 the usual count — a capped search is never reported as if nothing was found. Narrow it
-with a **Category**, or with search text.
+with search text, a **Category** for the current deck, or a **Mask** for a folder.
 
 ## Finding difficult units
 
 Switch on **Difficult only** to find just the units flagged as
 [difficult](06-learning-sessions.md#marking-a-unit-difficult), by you or by the program,
 in either direction. It works with both sources and combines with **Search text** and
-**Category**: a hit has to match all three. Like **Category**, it applies to the next search, not to the
-results already on screen. With **Search text** left empty it lists every difficult
+**Category** (or **Mask**): a hit has to match all three. Like **Category**, it applies
+to the next search, not to the results already on screen. With **Search text** left empty it lists every difficult
 unit.
 
 The flags are stored in the deck files themselves, so a **Folder** search finds the

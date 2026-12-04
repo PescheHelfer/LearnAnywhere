@@ -15,14 +15,17 @@ Der Umschalter **Aktuelle Lern-Datei | Ordner** oben bestimmt, was durchsucht wi
   Karte irgendwann geschrieben haben, sich aber nicht erinnern, in welcher Lern-Datei
   sie gelandet ist.
 
-Geben Sie den **Suchtext** ein, wählen Sie optional eine einzelne **Kategorie** (oder
-**Alle Kategorien**) und drücken Sie **Suchen** — oder einfach `Enter` im Suchtext.
-Beides durchsucht die Quelle, die der Umschalter anzeigt.
+Geben Sie den **Suchtext** ein und drücken Sie **Suchen** — oder einfach `Enter` im
+Suchtext. Beides durchsucht die Quelle, die der Umschalter anzeigt. Für
+**Aktuelle Lern-Datei** können Sie optional eine einzelne **Kategorie** (oder
+**Alle Kategorien**) wählen; eine Suche im **Ordner** bietet an ihrer Stelle die Auswahl
+[Maske](#eine-ordnersuche-nach-masken-eingrenzen), denn die Lern-Dateien eines Ordners
+können auf vielen verschiedenen Masken beruhen.
 
 Ein leerer **Suchtext** (oder einer, der nur aus Leerzeichen besteht) bedeutet „alles“:
 Es werden sämtliche Lerneinheiten aufgelistet. Zusammen mit einer **Kategorie** ist das
-der Weg, eine einzelne Kategorie einer Lern-Datei durchzusehen — Kategorie wählen, Feld
-leer lassen, suchen. Solche Treffer nennen keine Trefferfelder, denn es wurde nach
+der Weg, eine einzelne Kategorie der aktuellen Lern-Datei durchzusehen — Kategorie
+wählen, Feld leer lassen, suchen. Solche Treffer nennen keine Trefferfelder, denn es wurde nach
 keinem Text gesucht.
 
 Beide Quellen beachten die Optionen **Groß-/Kleinschreibung beachten** und
@@ -58,6 +61,43 @@ wird nichts durchsucht; ein wieder verbundenes Laufwerk genügt also, um weiterz
 Die Ordnerauswahl öffnet sich in Ihrem [Startordner](11-settings.md#startordner), wenn
 einer gesetzt ist, wie jeder andere Dateidialog; sonst im Suchordner.
 
+## Eine Ordnersuche nach Masken eingrenzen
+
+Ist **Ordner** gewählt, tritt die Auswahl **Maske** an die Stelle der **Kategorie**.
+Ein Klick darauf öffnet eine Liste mit Kontrollkästchen: zuerst **Alle Masken**, dann
+jede Maske, die in den Lern-Dateien unterhalb des Suchordners vorkommt, nach Namen
+sortiert. Haken Sie beliebig viele an — etwa alle Maskenversionen, die Sie für eine
+Sprache haben, um diese ganze Sprache zu durchsuchen. Die Auswahl zeigt
+**Alle Masken**, den Namen der einen angehakten Maske oder wie viele angehakt sind, zum
+Beispiel **2 Masken**.
+
+- Wer eine Maske anhakt, nimmt den Haken bei **Alle Masken** weg.
+- Wer **Alle Masken** anhakt oder den Haken bei der letzten angehakten Maske wegnimmt,
+  kehrt zu **Alle Masken** zurück; das durchsucht jede Lern-Datei des Ordners.
+
+Die Liste stammt aus den Masken, die in den `.vok`-Lern-Dateien selbst gespeichert
+sind, nicht aus `.inf`-Dateien; eine Lern-Datei wird also auch gefunden, wenn ihre
+Masken-Datei woanders liegt. Lern-Dateien, deren Masken Kopien oder Revisionen
+derselben Maske sind, ergeben einen einzigen Eintrag, benannt nach der neuesten
+Revision; ist er angehakt, werden alle diese Lern-Dateien durchsucht. Haben zwei
+verschiedene Masken denselben Namen, fügt jeder Eintrag den Ordner einer Lern-Datei
+hinzu, die sie verwendet, relativ zum Suchordner, zum Beispiel
+**Englisch (Schule\Englisch 2)** unter Windows oder
+**Englisch (Schule/Englisch 2)** unter Linux.
+
+Die Liste wird gelesen, wenn das Lexikon auf **Ordner** öffnet, wenn Sie auf **Ordner**
+umschalten, wenn Sie einen Suchordner wählen, und bei jeder Suche. Eine angehakte
+Maske, die im Ordner nicht mehr vorkommt, fällt aus der Auswahl; bleibt keine übrig,
+steht die Auswahl wieder auf **Alle Masken**.
+
+Die angehakten Masken werden zusammen mit dem Suchordner in den Einstellungen des
+Programms gespeichert; sie bleiben also erhalten, wenn Sie das Lexikon verlassen oder
+das Programm neu starten. Wählen Sie einen anderen Suchordner, steht die Auswahl wieder
+auf **Alle Masken**.
+
+Ist genau eine Maske angehakt, kann **Treffer laden** nie auf Treffer aus verschiedenen
+Masken stoßen.
+
 ## Suchergebnisse
 
 Die Zeile über der Tabelle zählt die Treffer. Jeder Treffer zeigt die Nummer der
@@ -84,8 +124,9 @@ Die Suche hört bei 2000 Treffern auf, damit eine sehr weite Suche über einen g
 Ordner das Programm nicht minutenlang eine Tabelle aufbauen lässt. In diesem Fall steht
 über der Tabelle statt der gewohnten Anzahl **Ergebnisse: die ersten 2000 werden
 angezeigt — es gibt weitere. Bitte Suche eingrenzen.** — eine gekappte Suche wird also
-nie so gemeldet, als wäre nichts gefunden worden. Grenzen Sie sie mit einer
-**Kategorie** oder mit Suchtext ein.
+nie so gemeldet, als wäre nichts gefunden worden. Grenzen Sie sie mit Suchtext ein,
+mit einer **Kategorie** für die aktuelle Lern-Datei oder mit einer **Maske** für einen
+Ordner.
 
 ## Schwierige Einheiten finden
 
@@ -93,7 +134,7 @@ Schalten Sie **Nur schwierige** ein, um nur die Einheiten zu finden, die als
 [schwierig](06-learning-sessions.md#eine-einheit-als-schwierig-kennzeichnen)
 gekennzeichnet sind — von Ihnen oder vom Programm, in einer der beiden
 Abfragerichtungen. Das wirkt mit beiden Quellen und zusammen mit **Suchtext** und
-**Kategorie**: Ein Treffer muss alle drei erfüllen. Wie die **Kategorie** gilt es für
+**Kategorie** (oder **Maske**): Ein Treffer muss alle drei erfüllen. Wie die **Kategorie** gilt es für
 die nächste Suche, nicht für die schon angezeigten Treffer. Bleibt der **Suchtext** leer, werden alle schwierigen Einheiten aufgelistet.
 
 Die Kennzeichnungen stehen in den Lern-Dateien selbst. Eine Suche im **Ordner** findet
