@@ -114,13 +114,16 @@ void main() {
   /// opens on its Overview; a save dialog answers with [savePath].
   ///
   /// The surface is the desktop shell tests' own, so a layout overflow on
-  /// the way fails the test.
+  /// the way fails the test. It is wide enough that, in the test font's broad
+  /// glyphs, the unit list's filter chips and buttons each take one row, as
+  /// they do in the program's own font at the default width; at 1280 they
+  /// wrap, and the tab rightly falls back to scrolling as one page.
   Future<void> openStatistics(
     WidgetTester tester,
     String deckPath, {
     String? savePath,
   }) async {
-    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.physicalSize = const Size(1800, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final _ScriptedFilePicker picker = _ScriptedFilePicker()
@@ -154,6 +157,9 @@ void main() {
   }) async {
     await openStatistics(tester, deckPath, savePath: savePath);
     await tester.tap(find.text('Unit list'));
+    // The tab slides in, and its rows, filters and buttons take no taps
+    // until it has come to rest.
+    await settle(tester);
     await settle(tester);
   }
 
@@ -177,10 +183,16 @@ void main() {
     ];
   }
 
-  /// Taps the button or chip labelled [label], scrolling it into view first:
-  /// the unit list's actions sit below the table.
+  /// Taps the button, chip or heading labelled [label]. The unit list keeps
+  /// its filters, header and buttons on screen, so none needs scrolling to.
+  ///
+  /// The status of the last action floats over the bottom of the window,
+  /// where the buttons are, so it is dismissed first, as a learner waits for
+  /// it to go; the status this press shows is still there to check.
   Future<void> press(WidgetTester tester, String label) async {
-    await tester.ensureVisible(find.text(label));
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+        .clearSnackBars();
     await settle(tester);
     await tester.tap(find.text(label));
     await settle(tester);
@@ -437,10 +449,6 @@ void main() {
       await tester.tap(find.text('Unit list'));
       await settle(tester);
       await press(tester, 'Difficult');
-      // Bringing the header into view scrolled the table sideways, past its
-      // checkbox column.
-      await tester.ensureVisible(find.byType(Checkbox).at(0));
-      await settle(tester);
       await tick(tester, 0);
       await press(tester, 'Mark selected');
       await untilFlagsOnDisk(tester, deckPath, <_UnitFlags>[

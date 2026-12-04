@@ -10,6 +10,8 @@ export 'src/help/help_content.dart';
 export 'src/help/help_viewer.dart';
 export 'src/i18n/learn_anywhere_localizations.dart';
 export 'src/layout/content_frame.dart';
+export 'src/layout/fill_or_scroll_layout.dart';
+export 'src/layout/pinned_header_table.dart';
 export 'src/menu/menu_accelerator_builder.dart';
 export 'src/menu/menu_accelerator_display_label.dart';
 export 'src/rich_text/learn_anywhere_rich_text.dart';

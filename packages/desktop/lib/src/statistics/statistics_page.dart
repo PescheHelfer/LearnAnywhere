@@ -491,41 +491,6 @@ final class _PracticeListState extends State<_PracticeList> {
     super.dispose();
   }
 
-  /// The sortable columns in display order.
-  ///
-  /// Keyed by enum rather than by column index so hiding the Bucket column
-  /// (the Level-Learning drill-down) cannot silently shift the mapping. The
-  /// leading checkbox column is not sortable, so a column's table index is its
-  /// position here plus one.
-  List<_PracticeSortKey> get _sortableKeys => <_PracticeSortKey>[
-    _PracticeSortKey.unit,
-    _PracticeSortKey.difficult,
-    _PracticeSortKey.question,
-    _PracticeSortKey.answer,
-    if (widget.showBucketColumn) _PracticeSortKey.bucket,
-    _PracticeSortKey.attempts,
-    _PracticeSortKey.accuracy,
-  ];
-
-  /// Table column index currently sorted, or `null` when the active key is not
-  /// among the visible columns.
-  int? get _sortColumnIndex {
-    final int position = _sortableKeys.indexOf(_sortKey);
-    return position < 0 ? null : position + 1;
-  }
-
-  void _sortBy(int columnIndex, bool ascending) {
-    final List<_PracticeSortKey> keys = _sortableKeys;
-    final int position = columnIndex - 1;
-    if (position < 0 || position >= keys.length) {
-      return;
-    }
-    setState(() {
-      _sortKey = keys[position];
-      _sortAscending = ascending;
-    });
-  }
-
   /// Returns [rows] sorted by the active column.
   ///
   /// Ties fall back to unit order (always ascending) so the listing stays
@@ -615,174 +580,177 @@ final class _PracticeListState extends State<_PracticeList> {
       for (final _UnitStatisticsRow row in visibleRows)
         if (widget.selectedUnitIndices.contains(row.index)) row.index,
     ]..sort();
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    bool isSelected(_UnitStatisticsRow row) =>
+        widget.selectedUnitIndices.contains(row.index);
+
+    /// A sortable column headed [label], sorted by [key].
+    PinnedHeaderColumn sortable(
+      _PracticeSortKey key,
+      LearnAnywhereMessage label,
+      double width, {
+      bool numeric = false,
+    }) {
+      return PinnedHeaderColumn(
+        label: messages.message(label),
+        width: width,
+        numeric: numeric,
+        sortAscending: _sortKey == key ? _sortAscending : null,
+        onSort: (bool ascending) => setState(() {
+          _sortKey = key;
+          _sortAscending = ascending;
+        }),
+      );
+    }
+
+    // Each column with the cell it shows for a row. The widths are content
+    // widths at the normal zoom; the table grows them with the zoom level
+    // and widens any whose heading needs more room. Question and Answer are
+    // cut off at 30 characters (see _truncate), which is what bounds theirs:
+    // room for 30 characters of ordinary text, so a long word is not cut a
+    // second time, while a run of wide capitals ends in an ellipsis.
+    final List<(PinnedHeaderColumn, Widget Function(_UnitStatisticsRow))>
+    columns = <(PinnedHeaderColumn, Widget Function(_UnitStatisticsRow))>[
+      (
+        const PinnedHeaderColumn(label: '', width: 40),
+        (_UnitStatisticsRow row) => Checkbox(
+          value: isSelected(row),
+          onChanged: (bool? value) {
+            final Set<int> next = <int>{...widget.selectedUnitIndices};
+            if (value ?? false) {
+              next.add(row.index);
+            } else {
+              next.remove(row.index);
+            }
+            widget.onSelectionChanged(next);
+          },
+        ),
+      ),
+      (
+        sortable(_PracticeSortKey.unit, LearnAnywhereMessage.statisticsUnit, 48),
+        (_UnitStatisticsRow row) => _tip(row.tooltip, Text('${row.index}')),
+      ),
+      (
+        sortable(
+          _PracticeSortKey.difficult,
+          LearnAnywhereMessage.statisticsDifficult,
+          40,
+        ),
+        (_UnitStatisticsRow row) => DifficultFlagIndicator(
+          unit: row.unit,
+          directions: widget.view.directions,
+        ),
+      ),
+      (
+        sortable(
+          _PracticeSortKey.question,
+          LearnAnywhereMessage.statisticsQuestion,
+          260,
+        ),
+        (_UnitStatisticsRow row) => _tip(row.tooltip, Text(row.question)),
+      ),
+      (
+        sortable(
+          _PracticeSortKey.answer,
+          LearnAnywhereMessage.statisticsAnswer,
+          260,
+        ),
+        (_UnitStatisticsRow row) => _tip(row.tooltip, Text(row.answer)),
+      ),
+      if (widget.showBucketColumn)
+        (
+          sortable(
+            _PracticeSortKey.bucket,
+            LearnAnywhereMessage.statisticsBucket,
+            140,
+          ),
+          (_UnitStatisticsRow row) =>
+              _tip(row.tooltip, Text(_bucketLabel(messages, row.bucket))),
+        ),
+      (
+        sortable(
+          _PracticeSortKey.attempts,
+          LearnAnywhereMessage.statisticsAttempts,
+          64,
+          numeric: true,
+        ),
+        (_UnitStatisticsRow row) =>
+            _tip(row.tooltip, Text('${row.stats.attempts}')),
+      ),
+      (
+        sortable(
+          _PracticeSortKey.accuracy,
+          LearnAnywhereMessage.statisticsAccuracy,
+          80,
+          numeric: true,
+        ),
+        (_UnitStatisticsRow row) =>
+            _tip(row.tooltip, Text(_accuracyLabel(row.stats))),
+      ),
+    ];
+
+    // Filters above, the rows in between taking the height that is left, the
+    // buttons below: only the rows scroll, so the headings and the actions
+    // stay in reach however long the deck is. Only when not even two rows
+    // would show (large zoom in a small window) does the tab scroll as one
+    // page instead. Two, not more: the default window leaves the rows little
+    // more than that under the screen's own header, and that is where the
+    // fixed buttons matter most.
+    return FillOrScrollLayout(
+      minBodyHeight: PinnedHeaderTable.heightFor(context, 2),
+      above: _buildFilterControls(messages),
+      body: PinnedHeaderTable(
+        columns: <PinnedHeaderColumn>[
+          for (final (PinnedHeaderColumn column, _) in columns) column,
+        ],
+        rowCount: visibleRows.length,
+        isRowSelected: (int row) => isSelected(visibleRows[row]),
+        cellBuilder: (BuildContext context, int row, int column) =>
+            columns[column].$2(visibleRows[row]),
+      ),
+      below: Wrap(
+        spacing: LearnAnywhereTokens.gapSmall,
+        runSpacing: LearnAnywhereTokens.gapSmall,
         children: <Widget>[
-          _buildFilterControls(messages),
-          const SizedBox(height: LearnAnywhereTokens.gapMedium),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columnSpacing: LearnAnywhereTokens.gapSmall,
-              horizontalMargin: LearnAnywhereTokens.gapSmall,
-              dataRowMinHeight: 32,
-              dataRowMaxHeight: 36,
-              headingRowHeight: 36,
-              sortColumnIndex: _sortColumnIndex,
-              sortAscending: _sortAscending,
-              columns: <DataColumn>[
-                const DataColumn(label: SizedBox.shrink()),
-                DataColumn(
-                  label: Text(
-                    messages.message(LearnAnywhereMessage.statisticsUnit),
-                  ),
-                  onSort: _sortBy,
-                ),
-                DataColumn(
-                  label: Text(
-                    messages.message(LearnAnywhereMessage.statisticsDifficult),
-                  ),
-                  onSort: _sortBy,
-                ),
-                DataColumn(
-                  label: Text(
-                    messages.message(LearnAnywhereMessage.statisticsQuestion),
-                  ),
-                  onSort: _sortBy,
-                ),
-                DataColumn(
-                  label: Text(
-                    messages.message(LearnAnywhereMessage.statisticsAnswer),
-                  ),
-                  onSort: _sortBy,
-                ),
-                if (widget.showBucketColumn)
-                  DataColumn(
-                    label: Text(
-                      messages.message(LearnAnywhereMessage.statisticsBucket),
-                    ),
-                    onSort: _sortBy,
-                  ),
-                DataColumn(
-                  numeric: true,
-                  label: Text(
-                    messages.message(LearnAnywhereMessage.statisticsAttempts),
-                  ),
-                  onSort: _sortBy,
-                ),
-                DataColumn(
-                  numeric: true,
-                  label: Text(
-                    messages.message(LearnAnywhereMessage.statisticsAccuracy),
-                  ),
-                  onSort: _sortBy,
-                ),
-              ],
-              rows: visibleRows
-                  .map((_UnitStatisticsRow row) {
-                    return DataRow(
-                      selected: widget.selectedUnitIndices.contains(row.index),
-                      cells: <DataCell>[
-                        DataCell(
-                          Checkbox(
-                            value:
-                                widget.selectedUnitIndices.contains(row.index),
-                            onChanged: (bool? value) {
-                              final Set<int> next = <int>{
-                                ...widget.selectedUnitIndices,
-                              };
-                              if (value ?? false) {
-                                next.add(row.index);
-                              } else {
-                                next.remove(row.index);
-                              }
-                              widget.onSelectionChanged(next);
-                            },
-                          ),
-                        ),
-                        _tipCell(row.tooltip, Text(row.index.toString())),
-                        DataCell(
-                          DifficultFlagIndicator(
-                            unit: row.unit,
-                            directions: widget.view.directions,
-                          ),
-                        ),
-                        _tipCell(row.tooltip, Text(row.question)),
-                        _tipCell(row.tooltip, Text(row.answer)),
-                        if (widget.showBucketColumn)
-                          _tipCell(
-                            row.tooltip,
-                            Text(_bucketLabel(messages, row.bucket)),
-                          ),
-                        _tipCell(
-                          row.tooltip,
-                          Text(row.stats.attempts.toString()),
-                        ),
-                        _tipCell(row.tooltip, Text(_accuracyLabel(row.stats))),
-                      ],
-                    );
-                  })
-                  .toList(growable: false),
+          FilledButton.tonalIcon(
+            onPressed: () {
+              widget.onSelectionChanged(
+                visibleRows.map((_UnitStatisticsRow row) => row.index).toSet(),
+              );
+            },
+            icon: const Icon(Icons.select_all),
+            label: Text(
+              messages.message(LearnAnywhereMessage.statisticsSelectAll),
             ),
           ),
-          const SizedBox(height: LearnAnywhereTokens.gapMedium),
-          Wrap(
-            spacing: LearnAnywhereTokens.gapSmall,
-            runSpacing: LearnAnywhereTokens.gapSmall,
-            children: <Widget>[
-              FilledButton.tonalIcon(
-                onPressed: () {
-                  widget.onSelectionChanged(
-                    visibleRows
-                        .map((_UnitStatisticsRow row) => row.index)
-                        .toSet(),
-                  );
-                },
-                icon: const Icon(Icons.select_all),
-                label: Text(
-                  messages.message(LearnAnywhereMessage.statisticsSelectAll),
-                ),
-              ),
-              FilledButton.tonalIcon(
-                onPressed: () => widget.onSelectionChanged(<int>{}),
-                icon: const Icon(Icons.deselect),
-                label: Text(
-                  messages.message(
-                    LearnAnywhereMessage.statisticsClearSelection,
-                  ),
-                ),
-              ),
-              FilledButton.tonalIcon(
-                onPressed: () => widget.onMarkSelected(
-                  shownSelection,
-                  widget.view.directions,
-                ),
-                icon: const Icon(Icons.flag),
-                label: Text(
-                  messages.message(LearnAnywhereMessage.statisticsMarkSelected),
-                ),
-              ),
-              FilledButton.tonalIcon(
-                onPressed: () => widget.onUnmarkSelected(
-                  shownSelection,
-                  widget.view.directions,
-                ),
-                icon: const Icon(Icons.outlined_flag),
-                label: Text(
-                  messages.message(
-                    LearnAnywhereMessage.statisticsUnmarkSelected,
-                  ),
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => widget.onSaveSelected(shownSelection),
-                icon: const Icon(Icons.save_alt),
-                label: Text(
-                  messages.message(LearnAnywhereMessage.statisticsSaveSelected),
-                ),
-              ),
-            ],
+          FilledButton.tonalIcon(
+            onPressed: () => widget.onSelectionChanged(<int>{}),
+            icon: const Icon(Icons.deselect),
+            label: Text(
+              messages.message(LearnAnywhereMessage.statisticsClearSelection),
+            ),
+          ),
+          FilledButton.tonalIcon(
+            onPressed: () =>
+                widget.onMarkSelected(shownSelection, widget.view.directions),
+            icon: const Icon(Icons.flag),
+            label: Text(
+              messages.message(LearnAnywhereMessage.statisticsMarkSelected),
+            ),
+          ),
+          FilledButton.tonalIcon(
+            onPressed: () =>
+                widget.onUnmarkSelected(shownSelection, widget.view.directions),
+            icon: const Icon(Icons.outlined_flag),
+            label: Text(
+              messages.message(LearnAnywhereMessage.statisticsUnmarkSelected),
+            ),
+          ),
+          FilledButton.icon(
+            onPressed: () => widget.onSaveSelected(shownSelection),
+            icon: const Icon(Icons.save_alt),
+            label: Text(
+              messages.message(LearnAnywhereMessage.statisticsSaveSelected),
+            ),
           ),
         ],
       ),
@@ -1173,11 +1141,9 @@ final class _LevelLearningStatsState extends State<_LevelLearningStats> {
   static const TextStyle _boldStyle = TextStyle(fontWeight: FontWeight.bold);
 }
 
-/// Wraps a cell child in a [Tooltip] listing all of the unit's fields.
-DataCell _tipCell(String tooltip, Widget child) {
-  return DataCell(
-    tooltip.isEmpty ? child : Tooltip(message: tooltip, child: child),
-  );
+/// Wraps a cell's [child] in a [Tooltip] listing all of the unit's fields.
+Widget _tip(String tooltip, Widget child) {
+  return tooltip.isEmpty ? child : Tooltip(message: tooltip, child: child);
 }
 
 /// Parses a percentage filter field, returning null when blank or invalid.
@@ -1276,9 +1242,10 @@ final class _DetailedStats extends StatelessWidget {
 /// outside the bucket total — the deck's difficult units and, indented, the
 /// flags that make them so.
 ///
-/// A plain [Table] laid out like the other tabs' [DataTable]s: a DataTable
-/// draws the same divider above every row, and the Difficult rows need a
-/// stronger one so they do not read as another bucket.
+/// A plain [Table] laid out like the other tabs' tables: a [DataTable] or
+/// the unit list's pinned-header table draws the same divider under every
+/// row, and the Difficult rows need a stronger one so they do not read as
+/// another bucket.
 final class _OverviewTable extends StatelessWidget {
   const _OverviewTable({required this.summary, required this.breakdown});
 

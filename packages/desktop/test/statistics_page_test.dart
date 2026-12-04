@@ -550,17 +550,115 @@ void main() {
     await tester.tap(find.text('Difficult only'));
     await tester.pumpAndSettle();
     expect(_unitColumn(tester), <String>['1', '2', '3', '4']);
-    tester.view.physicalSize = const Size(1400, 420);
+    // Short enough that only three rows show, tall enough that the buttons
+    // still stay on screen beneath them.
+    tester.view.physicalSize = const Size(1800, 630);
     await tester.pumpAndSettle();
     expect(find.text('Q4').hitTestable(), findsNothing);
-    await tester.dragUntilVisible(
-      find.text('Mark selected'),
-      find.byType(SingleChildScrollView).first,
-      const Offset(0, -100),
-    );
+    expect(find.text('Mark selected').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Mark selected'));
     await tester.pumpAndSettle();
     expect(marked, <int>[1, 2, 3, 4]);
+  });
+
+  testWidgets('on a short window the unit list keeps its header and all five '
+      'buttons on screen while only the rows scroll', (
+    WidgetTester tester,
+  ) async {
+    shortSurface(tester);
+    await tester.pumpWidget(buildPage(deck: longDeck(60)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unit list'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expectListChromeOnScreen();
+    expect(find.text('Q1').hitTestable(), findsOneWidget);
+    expect(find.text('Q60').hitTestable(), findsNothing);
+
+    // Scrolling the rows leaves the filters, header and buttons where they
+    // are.
+    final double headerTop = tester.getRect(find.text('Accuracy')).top;
+    await tester.drag(find.text('Q2'), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.text('Q60').hitTestable(), findsOneWidget);
+    expect(find.text('Q1').hitTestable(), findsNothing);
+    expectListChromeOnScreen();
+    expect(tester.getRect(find.text('Accuracy')).top, headerTop);
+  });
+
+  testWidgets('the Level x Bucket drill-down keeps its header and buttons on '
+      'a short window too, under the Back button', (WidgetTester tester) async {
+    shortSurface(tester);
+    await tester.pumpWidget(
+      buildPage(
+        deck: longDeck(60),
+        levelStatistics: <LevelUnitStats>[
+          for (var index = 1; index <= 60; index += 1)
+            LevelUnitStats(
+              index: index,
+              dir1: _levelZeroPerfect,
+              dir2: _levelZeroPerfect,
+            ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Level Learning'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('60 (100%)').first);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Back').hitTestable(), findsOneWidget);
+    expect(find.text('Champion — Perfect').hitTestable(), findsOneWidget);
+    expectListChromeOnScreen(bucketColumn: false);
+    await tester.drag(find.text('Q2'), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.text('Q60').hitTestable(), findsOneWidget);
+    expect(find.text('Back').hitTestable(), findsOneWidget);
+    expectListChromeOnScreen(bucketColumn: false);
+  });
+
+  testWidgets('a deck of thousands of units opens the unit list building only '
+      'the rows in view', (WidgetTester tester) async {
+    widenSurface(tester);
+    await tester.pumpWidget(buildPage(deck: longDeck(5000)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unit list'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Q1'), findsOneWidget);
+    expect(find.text('Q5000'), findsNothing);
+    // One checkbox a built row: a screenful and a little more.
+    expect(find.byType(Checkbox).evaluate().length, lessThan(40));
+
+    // Sorting the whole deck still works, and still builds only a screenful.
+    await tester.tap(find.text('Unit'));
+    await tester.pumpAndSettle();
+    expect(_unitColumn(tester).first, '5000');
+    expect(find.byType(Checkbox).evaluate().length, lessThan(40));
+  });
+
+  testWidgets('at 200 per cent in a 1280 x 720 window the unit list does not '
+      'overflow, and every button can still be reached', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      buildPage(deck: longDeck(60), zoomPercent: LearnAnywhereZoom.maximum),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unit list'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('Save selected units'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save selected units').hitTestable(), findsOneWidget);
   });
 
   testWidgets('the Level x Bucket drill-down offers Difficult only and the '
@@ -1037,6 +1135,50 @@ void widenSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+/// A short surface, where a long unit list's rows cannot all fit: the
+/// default window height less its title and menu bars.
+///
+/// Wide enough that, in the test font's broad glyphs, the filter chips and
+/// the five buttons each take one row, as they do in the program's own font
+/// at the default width. Any shorter and the page's own header and filters
+/// leave the rows less than the table's useful minimum, and the tab rightly
+/// falls back to scrolling as one page.
+void shortSurface(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1800, 680);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+/// Expects the unit list's filters, its header and its five buttons on
+/// screen, none of them scrolled away.
+void expectListChromeOnScreen({bool bucketColumn = true}) {
+  for (final String field in <String>['Min %', 'Max %']) {
+    expect(
+      find.widgetWithText(TextField, field).hitTestable(),
+      findsOneWidget,
+      reason: field,
+    );
+  }
+  for (final String label in <String>[
+    'Difficult only',
+    'Unit',
+    'Difficult',
+    'Question',
+    'Answer',
+    if (bucketColumn) 'Bucket',
+    'Attempts',
+    'Accuracy',
+    'Select visible',
+    'Clear selection',
+    'Mark selected',
+    'Unmark selected',
+    'Save selected units',
+  ]) {
+    expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+  }
+}
+
 /// Switches the direction selector to Combined, which counts both directions.
 Future<void> selectCombined(WidgetTester tester) =>
     selectView(tester, 'Combined');
@@ -1071,8 +1213,10 @@ Widget buildPage({
   FlagSelectedUnitsCallback? onUnmarkSelectedUnits,
   Future<void> Function()? onClearAllTimeStatistics,
   LearningDeck? deck,
+  int zoomPercent = LearnAnywhereZoom.normal,
 }) {
   return MaterialApp(
+    theme: LearnAnywhereTheme.light(zoomPercent: zoomPercent),
     localizationsDelegates: LearnAnywhereLocalizations.localizationsDelegates,
     supportedLocales: LearnAnywhereLocalizations.supportedLocales,
     home: StatisticsPage(
@@ -1132,27 +1276,36 @@ List<List<String>> _overviewRows(WidgetTester tester) {
 List<String> _overviewRow(WidgetTester tester, String label) =>
     _overviewRows(tester).singleWhere((List<String> row) => row.first == label);
 
-/// The Unit column of the Keep-practicing table, top to bottom.
+/// The Unit column of the unit list, top to bottom.
+List<String> _unitColumn(WidgetTester tester) => _columnNamed(tester, 'Unit');
+
+/// The column headed [label] in the unit list, top to bottom, as it shows on
+/// screen: the texts below the heading that line up with it, at its start
+/// for a text column and at its end for a numeric one.
 ///
-/// Read off the [DataTable] itself rather than via finders so the assertion is
-/// about row *order*, which finders do not preserve.
-List<String> _unitColumn(WidgetTester tester) => _column(tester, 1);
-
-/// The column headed [label] in the visible [DataTable], top to bottom.
+/// Read by position rather than off the widget tree, so the assertion is
+/// about what the learner sees and in which order.
 List<String> _columnNamed(WidgetTester tester, String label) {
-  final DataTable table = tester.widget<DataTable>(find.byType(DataTable));
-  final int index = table.columns.indexWhere(
-    (DataColumn column) =>
-        column.label is Text && (column.label as Text).data == label,
+  final Finder table = find.byType(PinnedHeaderTable);
+  final Rect heading = tester.getRect(
+    find.descendant(of: table, matching: find.text(label)),
   );
-  expect(index, isNonNegative, reason: 'no column headed "$label"');
-  return _column(tester, index);
-}
-
-/// Column [index] of the visible [DataTable], top to bottom.
-List<String> _column(WidgetTester tester, int index) {
-  final DataTable table = tester.widget<DataTable>(find.byType(DataTable));
-  return table.rows.map((DataRow row) => _cellText(row.cells[index])).toList();
+  final Finder texts = find.descendant(
+    of: table,
+    matching: find.byType(Text),
+  );
+  final List<(double, String)> cells = <(double, String)>[];
+  for (var index = 0; index < texts.evaluate().length; index += 1) {
+    final Rect cell = tester.getRect(texts.at(index));
+    final bool linedUp =
+        (cell.left - heading.left).abs() < 0.5 ||
+        (cell.right - heading.right).abs() < 0.5;
+    if (linedUp && cell.top >= heading.bottom) {
+      cells.add((cell.top, tester.widget<Text>(texts.at(index)).data!));
+    }
+  }
+  cells.sort(((double, String) a, (double, String) b) => a.$1.compareTo(b.$1));
+  return <String>[for (final (double _, String text) in cells) text];
 }
 
 /// The right-hand Total column of the Level-Learning matrix, top to bottom:
@@ -1168,6 +1321,19 @@ List<String> _matrixRowTotals(WidgetTester tester) {
 String _matrixLevelHeader(WidgetTester tester) {
   final DataTable table = tester.widget<DataTable>(find.byType(DataTable));
   return (table.columns.first.label as Text).data!;
+}
+
+/// [sampleDeck]'s mask with [count] units whose questions read Q1, Q2, ...
+LearningDeck longDeck(int count) {
+  final LearningUnit template = sampleDeck().units.first;
+  return sampleDeck().copyWith(
+    units: <LearningUnit>[
+      for (var index = 1; index <= count; index += 1)
+        template.copyWith(
+          fields: <int, FieldValue>{0: FieldValue.plain('Q$index')},
+        ),
+    ],
+  );
 }
 
 /// [sampleDeck]'s mask with four units: 1 unflagged, 2 manually flagged,
