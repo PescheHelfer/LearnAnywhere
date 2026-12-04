@@ -56,6 +56,12 @@ Also update the root `README.md` "Status" line, which names the current desktop
 version. Tagging and the two-product version split are covered in the root
 [`CLAUDE.md`](../../CLAUDE.md) under "Versions and tags".
 
+Every desktop release also ships to the **Microsoft Store**, not only as the ZIP. Build
+the Store upload package (`msix:create --store`, version `X.Y.Z.0`, see "Building the
+Store package (MSIX)" below) from the same clean release build as the ZIP. A release
+ticket lists that build in its acceptance criteria, and lists the upload to Partner
+Center as a step for the user, who is the only one who can do it.
+
 Grep for the **outgoing** version (the one being replaced), not the incoming one,
 when hunting for stragglers — searching for the new number finds nothing by
 definition, which is how the AppImage version silently sat a release behind.
