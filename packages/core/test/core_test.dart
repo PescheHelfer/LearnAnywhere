@@ -1248,20 +1248,31 @@ void main() {
 
     test('an empty query still honours the category filter', () {
       final LearningDeck deck = twoCategoryDeck();
+      List<int> hits(Set<int>? categoryIds) => searchDeck(
+        deck: deck,
+        query: '',
+        categoryIds: categoryIds,
+      ).results.map((SearchResult result) => result.unitIndex).toList();
 
-      expect(searchDeck(deck: deck, query: '').results, hasLength(3));
-      expect(
-        searchDeck(
-          deck: deck,
-          query: '',
-          categoryId: 2,
-        ).results.map((SearchResult result) => result.unitIndex),
-        <int>[2],
-      );
-      expect(
-        searchDeck(deck: deck, query: '', categoryId: 3).results,
-        isEmpty,
-      );
+      expect(hits(null), <int>[1, 2, 3]);
+      expect(hits(<int>{2}), <int>[2]);
+      expect(hits(<int>{1}), <int>[1, 3]);
+      expect(hits(<int>{1, 2}), <int>[1, 2, 3]);
+      expect(hits(<int>{3}), isEmpty);
+    });
+
+    test('a text search is narrowed to the ticked categories', () {
+      final LearningDeck deck = twoCategoryDeck();
+      List<int> hits(Set<int>? categoryIds) => searchDeck(
+        deck: deck,
+        query: 'ch',
+        categoryIds: categoryIds,
+      ).results.map((SearchResult result) => result.unitIndex).toList();
+
+      // 'chien' and 'chat' are Words; the Remark 'remarque' has no "ch".
+      expect(hits(null), <int>[1, 3]);
+      expect(hits(<int>{2}), isEmpty);
+      expect(hits(<int>{1, 2}), <int>[1, 3]);
     });
 
     test('the in-memory search stops at the result cap', () {

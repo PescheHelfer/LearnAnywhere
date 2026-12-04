@@ -14,15 +14,28 @@ The toggle **Current deck | Folder** at the top chooses what is searched:
   which deck it ended up in.
 
 Type the **Search text** and press **Search** — or simply `Enter` in the search text.
-Either searches whichever source the toggle shows. For **Current deck** you can
-optionally pick a single **Category** (or **Any category**); a **Folder** search offers
-a [Mask](#narrowing-a-folder-search-by-mask) selector in its place, because the decks in
-a folder can be on many different masks.
+Either searches whichever source the toggle shows.
+
+For **Current deck** the **Category** selector narrows the search. Click it to open a
+list with checkboxes: **Any category** first, then the categories of the open deck in
+the order its mask lists them. Tick as many as you like. The selector shows
+**Any category**, the name of the one ticked category, or how many are ticked, such as
+**2 categories**. Ticking works as for masks: ticking a category unticks
+**Any category**, and ticking **Any category**, or unticking the last ticked category,
+goes back to it.
+
+Like the masks, the ticked categories are kept in the program's settings, so they
+survive leaving the lexicon and restarting the program. They belong to the deck's mask:
+a deck on another mask starts at **Any category**, and once a deck on the first mask is
+open again, its ticked categories are back.
+
+A **Folder** search offers a [Mask](#narrowing-a-folder-search-by-mask) selector in
+place of **Category**, because the decks in a folder can be on many different masks.
 
 Leaving **Search text** empty (or typing nothing but spaces) means "everything": every
-unit is listed. Combined with a **Category**, that is how you review one category of the
-current deck — pick the category, leave the box empty, search. Such results name no
-matched fields, because no text was searched for.
+unit is listed. Combined with **Category**, that is how you review one or a few
+categories of the current deck — tick them, leave the box empty, search. Such results
+name no matched fields, because no text was searched for.
 
 Both sources respect the **Case sensitive** and **Accent sensitive** options from
 [Advanced Learning Options](11-settings.md#learning-options) — the same settings that

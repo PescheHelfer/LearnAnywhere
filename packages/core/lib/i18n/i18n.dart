@@ -1346,6 +1346,10 @@ enum LearnAnywhereMessage {
   /// Any category option.
   lexiconAnyCategory,
 
+  /// Category selector summary when several categories are ticked; `{count}`
+  /// is how many.
+  lexiconCategoryCount,
+
   /// Lexicon mask selector label, shown for a folder search.
   lexiconMaskScope,
 
@@ -2462,6 +2466,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.lexiconSearchText: 'Search text',
       LearnAnywhereMessage.lexiconCategoryScope: 'Category',
       LearnAnywhereMessage.lexiconAnyCategory: 'Any category',
+      LearnAnywhereMessage.lexiconCategoryCount: '{count} categories',
       LearnAnywhereMessage.lexiconMaskScope: 'Mask',
       LearnAnywhereMessage.lexiconAnyMask: 'Any mask',
       LearnAnywhereMessage.lexiconMaskCount: '{count} masks',
@@ -3402,6 +3407,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.lexiconSearchText: 'Suchtext',
       LearnAnywhereMessage.lexiconCategoryScope: 'Kategorie',
       LearnAnywhereMessage.lexiconAnyCategory: 'Alle Kategorien',
+      LearnAnywhereMessage.lexiconCategoryCount: '{count} Kategorien',
       LearnAnywhereMessage.lexiconMaskScope: 'Maske',
       LearnAnywhereMessage.lexiconAnyMask: 'Alle Masken',
       LearnAnywhereMessage.lexiconMaskCount: '{count} Masken',

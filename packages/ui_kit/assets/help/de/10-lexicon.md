@@ -16,16 +16,31 @@ Der Umschalter **Aktuelle Lern-Datei | Ordner** oben bestimmt, was durchsucht wi
   sie gelandet ist.
 
 Geben Sie den **Suchtext** ein und drücken Sie **Suchen** — oder einfach `Enter` im
-Suchtext. Beides durchsucht die Quelle, die der Umschalter anzeigt. Für
-**Aktuelle Lern-Datei** können Sie optional eine einzelne **Kategorie** (oder
-**Alle Kategorien**) wählen; eine Suche im **Ordner** bietet an ihrer Stelle die Auswahl
+Suchtext. Beides durchsucht die Quelle, die der Umschalter anzeigt.
+
+Für **Aktuelle Lern-Datei** grenzt die Auswahl **Kategorie** die Suche ein. Ein Klick
+darauf öffnet eine Liste mit Kontrollkästchen: zuerst **Alle Kategorien**, dann die
+Kategorien der geöffneten Lern-Datei in der Reihenfolge ihrer Maske. Haken Sie beliebig
+viele an. Die Auswahl zeigt **Alle Kategorien**, den Namen der einen angehakten
+Kategorie oder wie viele angehakt sind, zum Beispiel **2 Kategorien**. Das Anhaken
+funktioniert wie bei den Masken: Wer eine Kategorie anhakt, nimmt den Haken bei
+**Alle Kategorien** weg, und wer **Alle Kategorien** anhakt oder den Haken bei der
+letzten angehakten Kategorie wegnimmt, kehrt dorthin zurück.
+
+Wie die Masken werden die angehakten Kategorien in den Einstellungen des Programms
+gespeichert; sie bleiben also erhalten, wenn Sie das Lexikon verlassen oder das Programm
+neu starten. Sie gehören zur Maske der Lern-Datei: Eine Lern-Datei auf einer anderen
+Maske beginnt bei **Alle Kategorien**, und sobald wieder eine Lern-Datei auf der ersten
+Maske geöffnet ist, sind ihre angehakten Kategorien zurück.
+
+Eine Suche im **Ordner** bietet an Stelle der **Kategorie** die Auswahl
 [Maske](#eine-ordnersuche-nach-masken-eingrenzen), denn die Lern-Dateien eines Ordners
 können auf vielen verschiedenen Masken beruhen.
 
 Ein leerer **Suchtext** (oder einer, der nur aus Leerzeichen besteht) bedeutet „alles“:
-Es werden sämtliche Lerneinheiten aufgelistet. Zusammen mit einer **Kategorie** ist das
-der Weg, eine einzelne Kategorie der aktuellen Lern-Datei durchzusehen — Kategorie
-wählen, Feld leer lassen, suchen. Solche Treffer nennen keine Trefferfelder, denn es wurde nach
+Es werden sämtliche Lerneinheiten aufgelistet. Zusammen mit der **Kategorie** ist das
+der Weg, eine oder einige Kategorien der aktuellen Lern-Datei durchzusehen — anhaken,
+Feld leer lassen, suchen. Solche Treffer nennen keine Trefferfelder, denn es wurde nach
 keinem Text gesucht.
 
 Beide Quellen beachten die Optionen **Groß-/Kleinschreibung beachten** und

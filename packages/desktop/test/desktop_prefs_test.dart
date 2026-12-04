@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:learn_anywhere_desktop/src/lexicon/lexicon_category_selection.dart';
 import 'package:learn_anywhere_desktop/src/preferences/desktop_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,5 +25,44 @@ void main() {
     );
     expect(reopened.autoLoadStats, isFalse);
     expect(reopened.autoSaveStats, isFalse);
+  });
+
+  test("the lexicon's ticked categories are kept with their mask, and any "
+      'category clears them', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final DesktopPrefs prefs = DesktopPrefs(
+      await SharedPreferences.getInstance(),
+    );
+    expect(prefs.lexiconCategories, LexiconCategorySelection.none);
+
+    prefs.setLexiconCategories(
+      const LexiconCategorySelection(
+        maskId: 'm_new_french',
+        categoryIds: <int>{12, 3},
+      ),
+    );
+    final DesktopPrefs reopened = DesktopPrefs(
+      await SharedPreferences.getInstance(),
+    );
+    expect(
+      reopened.lexiconCategories,
+      const LexiconCategorySelection(
+        maskId: 'm_new_french',
+        categoryIds: <int>{3, 12},
+      ),
+    );
+
+    reopened.setLexiconCategories(
+      const LexiconCategorySelection(
+        maskId: 'm_new_french',
+        categoryIds: <int>{},
+      ),
+    );
+    final SharedPreferences raw = await SharedPreferences.getInstance();
+    expect(raw.getKeys().where((String key) => key.contains('categor')), isEmpty);
+    expect(
+      DesktopPrefs(raw).lexiconCategories,
+      LexiconCategorySelection.none,
+    );
   });
 }

@@ -1500,10 +1500,13 @@ List<LevelUnitStats> levelStatsAfterDelete(
 /// Searches the in-memory deck.
 ///
 /// A [query] that normalizes to nothing — empty, or only whitespace — matches
-/// every unit, so [categoryId] on its own lists one category. Such a hit names
-/// no matched fields: there was no text to match one with. A query with text
-/// matches the plain text of the named (non-hidden) fields of the unit's own
-/// category, under [options].
+/// every unit, so [categoryIds] on their own list those categories. Such a hit
+/// names no matched fields: there was no text to match one with. A query with
+/// text matches the plain text of the named (non-hidden) fields of the unit's
+/// own category, under [options].
+///
+/// [categoryIds] keeps only units in one of those categories; null keeps
+/// every category, while an empty set keeps none.
 ///
 /// [difficultOnly] keeps only units difficult in either direction: a search
 /// has no direction in view. The flags live in the deck, so this needs no
@@ -1514,7 +1517,7 @@ SearchOutcome searchDeck({
   required LearningDeck deck,
   required String query,
   TextMatchOptions options = const TextMatchOptions(),
-  int? categoryId,
+  Set<int>? categoryIds,
   bool difficultOnly = false,
   String? sourceFile,
   int maxResults = maxSearchResults,
@@ -1525,7 +1528,7 @@ SearchOutcome searchDeck({
   var isTruncated = false;
   for (var unitOffset = 0; unitOffset < deck.units.length; unitOffset += 1) {
     final LearningUnit unit = deck.units[unitOffset];
-    if (categoryId != null && unit.categoryId != categoryId) {
+    if (categoryIds != null && !categoryIds.contains(unit.categoryId)) {
       continue;
     }
     if (difficultOnly && !unit.isDifficultInEither) {

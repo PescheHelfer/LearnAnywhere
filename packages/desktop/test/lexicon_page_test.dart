@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_anywhere_core/core.dart';
 import 'package:learn_anywhere_desktop/src/file_operations/desktop_file_service.dart';
+import 'package:learn_anywhere_desktop/src/lexicon/lexicon_category_selection.dart';
 import 'package:learn_anywhere_desktop/src/lexicon/lexicon_page.dart';
 import 'package:learn_anywhere_desktop/src/widgets/difficult_pill_and_indicator.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
@@ -540,6 +541,174 @@ void main() {
     expect(paragraph.didExceedMaxLines, isFalse);
   });
 
+  group('the Category selector', () {
+    testWidgets('lists Any category first, then the categories in mask '
+        'order, follows the ticking rules and narrows the search', (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      await tester.pumpWidget(lexiconApp(deck: twoCategoryDeck()));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(categorySelectorKey),
+          matching: find.text('Category'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      final List<String> order = <String>['Any category', 'Word', 'Phrase'];
+      for (var i = 1; i < order.length; i += 1) {
+        expect(
+          tester.getTopLeft(tickEntry(order[i - 1])).dy,
+          lessThan(tester.getTopLeft(tickEntry(order[i])).dy),
+        );
+      }
+      expect(isTicked(tester, 'Any category'), isTrue);
+
+      // Ticking a category unticks Any category; the list stays open.
+      await tester.tap(tickEntry('Phrase'));
+      await tester.pumpAndSettle();
+      expect(isTicked(tester, 'Any category'), isFalse);
+      expect(categorySummary('Phrase'), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 1'), findsOneWidget);
+      expect(find.text('good morning'), findsOneWidget);
+
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Word'));
+      await tester.pumpAndSettle();
+      expect(categorySummary('2 categories'), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 3'), findsOneWidget);
+
+      // Unticking the last ticked category goes back to Any category, and so
+      // does ticking Any category.
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Word'));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Phrase'));
+      await tester.pumpAndSettle();
+      expect(categorySummary('Any category'), findsOneWidget);
+      expect(isTicked(tester, 'Any category'), isTrue);
+      await tester.tap(tickEntry('Word'));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Any category'));
+      await tester.pumpAndSettle();
+      expect(categorySummary('Any category'), findsOneWidget);
+      expect(isTicked(tester, 'Word'), isFalse);
+    });
+
+    testWidgets('a ticked category the newly loaded deck lacks drops out', (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      await tester.pumpWidget(lexiconApp(deck: twoCategoryDeck()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Phrase'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(categorySummary('Phrase'), findsOneWidget);
+
+      // The sample deck's mask has only category 1.
+      await tester.pumpWidget(lexiconApp(deck: sampleDeck()));
+      await tester.pumpAndSettle();
+      expect(categorySummary('Any category'), findsOneWidget);
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 2'), findsOneWidget);
+    });
+
+    testWidgets("restores the remembered categories of the deck's mask and "
+        'reports every tick', (WidgetTester tester) async {
+      desktopSurface(tester);
+      final LearningDeck deck = twoCategoryDeck();
+      final List<LexiconCategorySelection> changes =
+          <LexiconCategorySelection>[];
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: deck,
+          initialCategories: LexiconCategorySelection(
+            maskId: deck.mask.maskId,
+            categoryIds: const <int>{2},
+          ),
+          onCategoriesChanged: changes.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(categorySummary('Phrase'), findsOneWidget);
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 1'), findsOneWidget);
+
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Word'));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Any category'));
+      await tester.pumpAndSettle();
+      expect(changes, <LexiconCategorySelection>[
+        LexiconCategorySelection(
+          maskId: deck.mask.maskId,
+          categoryIds: const <int>{1, 2},
+        ),
+        LexiconCategorySelection(
+          maskId: deck.mask.maskId,
+          categoryIds: const <int>{},
+        ),
+      ]);
+    });
+
+    testWidgets('a deck on another mask shows Any category, and the first '
+        "mask's categories come back with its deck", (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      final List<LexiconCategorySelection> changes =
+          <LexiconCategorySelection>[];
+      final LearningDeck deck = twoCategoryDeck();
+      final LearningDeck other = deck.copyWith(
+        mask: deck.mask.copyWith(maskId: 'm_new_other-mask'),
+      );
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: other,
+          initialCategories: LexiconCategorySelection(
+            maskId: deck.mask.maskId,
+            categoryIds: const <int>{2},
+          ),
+          onCategoriesChanged: changes.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(categorySummary('Any category'), findsOneWidget);
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 3'), findsOneWidget);
+
+      await tester.pumpWidget(
+        lexiconApp(deck: deck, onCategoriesChanged: changes.add),
+      );
+      await tester.pumpAndSettle();
+      expect(categorySummary('Phrase'), findsOneWidget);
+      // Only ticking changes what is remembered.
+      expect(changes, isEmpty);
+    });
+  });
+
   group('the Mask selector', () {
     final LearningDeck english = maskDeck('m_en', 'Englisch', <String>[
       'house',
@@ -566,12 +735,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Any category'), findsOneWidget);
+      expect(categorySummary('Any category'), findsOneWidget);
       expect(find.byKey(maskSelectorKey), findsNothing);
 
       await tester.tap(find.text('Folder'));
       await tester.pumpAndSettle();
-      expect(find.text('Any category'), findsNothing);
+      expect(find.byKey(categorySelectorKey), findsNothing);
       expect(maskSummary('Any mask'), findsOneWidget);
       expect(
         find.descendant(
@@ -583,8 +752,36 @@ void main() {
 
       await tester.tap(find.text('Current deck'));
       await tester.pumpAndSettle();
-      expect(find.text('Any category'), findsOneWidget);
+      expect(categorySummary('Any category'), findsOneWidget);
       expect(find.byKey(maskSelectorKey), findsNothing);
+    });
+
+    testWidgets('the Category and Mask fields show their text in the search '
+        "field's font", (WidgetTester tester) async {
+      desktopSurface(tester);
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: twoMasks(),
+          initialSearchFolder: '/decks',
+        ),
+      );
+      await tester.pumpAndSettle();
+      final TextStyle search = tester
+          .widget<EditableText>(find.byType(EditableText))
+          .style;
+      void expectSearchFont(TextStyle style) {
+        expect(style.fontFamily, search.fontFamily);
+        expect(style.fontSize, search.fontSize);
+        expect(style.fontWeight, search.fontWeight);
+      }
+
+      expectSearchFont(
+        paintedStyle(tester, categorySummary('Any category')),
+      );
+      await tester.tap(find.text('Folder'));
+      await tester.pumpAndSettle();
+      expectSearchFont(paintedStyle(tester, maskSummary('Any mask')));
     });
 
     testWidgets('lists Any mask first, then the masks by name, and follows '
@@ -607,36 +804,36 @@ void main() {
       final List<String> order = <String>['Any mask', 'Englisch', 'Französisch'];
       for (var i = 1; i < order.length; i += 1) {
         expect(
-          tester.getTopLeft(maskEntry(order[i - 1])).dy,
-          lessThan(tester.getTopLeft(maskEntry(order[i])).dy),
+          tester.getTopLeft(tickEntry(order[i - 1])).dy,
+          lessThan(tester.getTopLeft(tickEntry(order[i])).dy),
         );
       }
       expect(isTicked(tester, 'Any mask'), isTrue);
 
       // Ticking a mask unticks Any mask; the list stays open for more.
-      await tester.tap(maskEntry('Englisch'));
+      await tester.tap(tickEntry('Englisch'));
       await tester.pumpAndSettle();
       expect(isTicked(tester, 'Any mask'), isFalse);
       expect(isTicked(tester, 'Englisch'), isTrue);
       expect(maskSummary('Englisch'), findsOneWidget);
 
-      await tester.tap(maskEntry('Französisch'));
+      await tester.tap(tickEntry('Französisch'));
       await tester.pumpAndSettle();
       expect(maskSummary('2 masks'), findsOneWidget);
 
       // Unticking the last ticked mask goes back to Any mask.
-      await tester.tap(maskEntry('Englisch'));
+      await tester.tap(tickEntry('Englisch'));
       await tester.pumpAndSettle();
       expect(maskSummary('Französisch'), findsOneWidget);
-      await tester.tap(maskEntry('Französisch'));
+      await tester.tap(tickEntry('Französisch'));
       await tester.pumpAndSettle();
       expect(maskSummary('Any mask'), findsOneWidget);
       expect(isTicked(tester, 'Any mask'), isTrue);
 
       // So does ticking Any mask.
-      await tester.tap(maskEntry('Englisch'));
+      await tester.tap(tickEntry('Englisch'));
       await tester.pumpAndSettle();
-      await tester.tap(maskEntry('Any mask'));
+      await tester.tap(tickEntry('Any mask'));
       await tester.pumpAndSettle();
       expect(maskSummary('Any mask'), findsOneWidget);
       expect(isTicked(tester, 'Englisch'), isFalse);
@@ -675,7 +872,7 @@ void main() {
 
       await tester.tap(find.byKey(maskSelectorKey));
       await tester.pumpAndSettle();
-      await tester.tap(maskEntry('Any mask'));
+      await tester.tap(tickEntry('Any mask'));
       await tester.pumpAndSettle();
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
@@ -755,8 +952,8 @@ void main() {
       expect(maskSummary('Any mask'), findsOneWidget);
       await tester.tap(find.byKey(maskSelectorKey));
       await tester.pumpAndSettle();
-      expect(maskEntry('Englisch'), findsNothing);
-      expect(maskEntry('Französisch'), findsOneWidget);
+      expect(tickEntry('Englisch'), findsNothing);
+      expect(tickEntry('Französisch'), findsOneWidget);
     });
 
     testWidgets('a failed read changes neither the list nor the selection', (
@@ -791,7 +988,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(maskSelectorKey));
       await tester.pumpAndSettle();
-      expect(maskEntry('Französisch'), findsOneWidget);
+      expect(tickEntry('Französisch'), findsOneWidget);
       expect(changes, isEmpty);
     });
 
@@ -821,8 +1018,8 @@ void main() {
       // The new folder's masks are listed.
       await tester.tap(find.byKey(maskSelectorKey));
       await tester.pumpAndSettle();
-      expect(maskEntry('Englisch'), findsOneWidget);
-      expect(maskEntry('Französisch'), findsNothing);
+      expect(tickEntry('Englisch'), findsOneWidget);
+      expect(tickEntry('Französisch'), findsNothing);
     });
 
     testWidgets('Load results works with one mask ticked', (
@@ -865,7 +1062,7 @@ void main() {
 
       await tester.tap(find.byKey(maskSelectorKey));
       await tester.pumpAndSettle();
-      await tester.tap(maskEntry('Englisch'));
+      await tester.tap(tickEntry('Englisch'));
       await tester.pumpAndSettle();
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
@@ -887,22 +1084,60 @@ const ValueKey<String> maskSelectorKey = ValueKey<String>(
   'lexiconMaskSelector',
 );
 
-/// The selector's field showing [text] as its summary. Scoped to the field,
-/// because the open list is built beneath the selector too.
-Finder maskSummary(String text) => find.descendant(
-  of: find.descendant(
-    of: find.byKey(maskSelectorKey),
-    matching: find.byType(InputDecorator),
-  ),
+const ValueKey<String> categorySelectorKey = ValueKey<String>(
+  'lexiconCategorySelector',
+);
+
+/// The field of the selector keyed [key] showing [text] as its summary.
+/// Scoped to the field, because the open list is built beneath the selector
+/// too.
+Finder selectorSummary(Key key, String text) => find.descendant(
+  of: find.descendant(of: find.byKey(key), matching: find.byType(InputDecorator)),
   matching: find.text(text),
 );
 
+Finder maskSummary(String text) => selectorSummary(maskSelectorKey, text);
+
+Finder categorySummary(String text) =>
+    selectorSummary(categorySelectorKey, text);
+
 /// The open selector's entry labelled [label].
-Finder maskEntry(String label) =>
+Finder tickEntry(String label) =>
     find.widgetWithText(CheckboxMenuButton, label);
 
 bool isTicked(WidgetTester tester, String label) =>
-    tester.widget<CheckboxMenuButton>(maskEntry(label)).value ?? false;
+    tester.widget<CheckboxMenuButton>(tickEntry(label)).value ?? false;
+
+/// The style [text] is painted in, as its paragraph resolved it.
+TextStyle paintedStyle(WidgetTester tester, Finder text) =>
+    tester.renderObject<RenderParagraph>(text).text.style!;
+
+/// A deck whose mask has the categories Word (id 1) and Phrase (id 2), in
+/// that order: two Words, "dog" and "cat", and one Phrase, "good morning".
+LearningDeck twoCategoryDeck() {
+  final LearningDeck base = sampleDeck();
+  final List<FieldDefinition> fields = base.mask.categories.single.fields;
+  LearningUnit unit(int categoryId, String question) => LearningUnit(
+    categoryId: categoryId,
+    fields: <int, FieldValue>{
+      0: FieldValue.plain(question),
+      1: FieldValue.plain('$question!'),
+    },
+  );
+  return LearningDeck(
+    mask: base.mask.copyWith(
+      categories: <CategoryDefinition>[
+        CategoryDefinition(id: 1, name: 'Word', fields: fields),
+        CategoryDefinition(id: 2, name: 'Phrase', fields: fields),
+      ],
+    ),
+    units: <LearningUnit>[
+      unit(1, 'dog'),
+      unit(2, 'good morning'),
+      unit(1, 'cat'),
+    ],
+  );
+}
 
 /// A deck on its own mask [maskId] named [name], one unit per question.
 LearningDeck maskDeck(String maskId, String name, List<String> questions) {
@@ -968,9 +1203,11 @@ Widget lexiconApp({
   LexiconSource initialSource = LexiconSource.currentDeck,
   String? initialSearchFolder,
   Set<String> initialMaskIds = const <String>{},
+  LexiconCategorySelection initialCategories = LexiconCategorySelection.none,
   ValueChanged<LexiconSource>? onSourceChanged,
   ValueChanged<String>? onSearchFolderChanged,
   ValueChanged<Set<String>>? onMaskIdsChanged,
+  ValueChanged<LexiconCategorySelection>? onCategoriesChanged,
   ValueChanged<LearningDeck>? onLoadFoundDeck,
 }) {
   final _FakeFolders fake = folders ?? _FakeFolders();
@@ -987,9 +1224,11 @@ Widget lexiconApp({
         initialSource: initialSource,
         initialSearchFolder: initialSearchFolder,
         initialMaskIds: initialMaskIds,
+        initialCategories: initialCategories,
         onSourceChanged: onSourceChanged ?? (_) {},
         onSearchFolderChanged: onSearchFolderChanged ?? (_) {},
         onMaskIdsChanged: onMaskIdsChanged ?? (_) {},
+        onCategoriesChanged: onCategoriesChanged ?? (_) {},
         onLoadFoundDeck: onLoadFoundDeck ?? (_) {},
         onClose: () {},
         maxResults: maxResults ?? maxSearchResults,

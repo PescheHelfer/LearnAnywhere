@@ -23,6 +23,7 @@ import 'src/home/recent_decks.dart';
 import 'src/learn/desktop_query_options.dart';
 import 'src/learn/learn_session_page.dart';
 import 'src/learn/query_options_page.dart';
+import 'src/lexicon/lexicon_category_selection.dart';
 import 'src/lexicon/lexicon_page.dart';
 import 'src/mask_editor/mask_editor_page.dart';
 import 'src/mask_editor/mask_sync_dialog.dart';
@@ -483,6 +484,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   String? _lexiconSearchFolder;
   LexiconSource _lexiconSource = LexiconSource.currentDeck;
   Set<String> _lexiconMaskIds = const <String>{};
+  LexiconCategorySelection _lexiconCategories = LexiconCategorySelection.none;
   // The learner's start folder (N2): when set it outranks every remembered
   // directory above, which keep being tracked so clearing it restores them.
   String? _startFolder;
@@ -782,6 +784,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
         ? LexiconSource.folder
         : LexiconSource.currentDeck;
     _lexiconMaskIds = widget.prefs.lexiconMaskIds;
+    _lexiconCategories = widget.prefs.lexiconCategories;
     _startFolder = widget.prefs.startFolder;
     // Re-seed the default deck's mask in the active UI language, and apply the
     // persisted auto-load/auto-save statistics toggles (C11; both default on).
@@ -3312,6 +3315,11 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
         onMaskIdsChanged: (Set<String> maskIds) {
           _lexiconMaskIds = maskIds;
           widget.prefs.setLexiconMaskIds(maskIds);
+        },
+        initialCategories: _lexiconCategories,
+        onCategoriesChanged: (LexiconCategorySelection categories) {
+          _lexiconCategories = categories;
+          widget.prefs.setLexiconCategories(categories);
         },
         onLoadFoundDeck: _loadFoundLexiconDeck,
         onClose: () => _selectRoute(_DesktopRoute.home),

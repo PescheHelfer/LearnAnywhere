@@ -11,11 +11,12 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A [DesktopFilePicker] whose folder dialog answers with [folder] and counts
-/// how often it was opened.
+/// how often it was opened; its open dialog answers with [openAnswer].
 final class _FolderPicker extends DesktopFilePicker {
-  _FolderPicker(this.folder);
+  _FolderPicker(this.folder, {this.openAnswer});
 
   final String folder;
+  final String? openAnswer;
   int folderDialogs = 0;
 
   @override
@@ -23,7 +24,7 @@ final class _FolderPicker extends DesktopFilePicker {
     required String extension,
     required String typeLabel,
     String? initialDirectory,
-  }) async => null;
+  }) async => openAnswer;
 
   @override
   Future<String?> pickDirectory({String? initialDirectory}) async {
@@ -203,6 +204,90 @@ void main() {
       expect(find.text('Results: 2'), findsOneWidget);
       expect(find.text('house'), findsOneWidget);
       expect(find.text('maison'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('the ticked category survives a restart and narrows the '
+      'restarted search of the same deck', (WidgetTester tester) async {
+    final String deckPath = p.join(temp.path, 'words.vok');
+    final CategoryDefinition word = _mask.categories.single;
+    // Field ids are unique across the whole mask, so the Phrase category
+    // numbers its fields on from the Word category's.
+    final CategoryDefinition phrase = CategoryDefinition(
+      id: 2,
+      name: 'Phrase',
+      fields: <FieldDefinition>[
+        for (final FieldDefinition field in word.fields)
+          field.copyWith(id: field.id + 2),
+      ],
+    );
+    File(deckPath).writeAsStringSync(
+      encodeDeckJson(
+        LearningDeck(
+          mask: _mask.copyWith(
+            categories: <CategoryDefinition>[word, phrase],
+          ),
+          units: <LearningUnit>[
+            _unit('house', 'Haus'),
+            LearningUnit(
+              categoryId: 2,
+              fields: <int, FieldValue>{
+                2: FieldValue.plain('good morning'),
+                3: FieldValue.plain('guten Morgen'),
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    const ValueKey<String> selector = ValueKey<String>(
+      'lexiconCategorySelector',
+    );
+    Finder summary(String text) => find.descendant(
+      of: find.descendant(
+        of: find.byKey(selector),
+        matching: find.byType(InputDecorator),
+      ),
+      matching: find.text(text),
+    );
+    Future<void> openLexiconOnDeck() async {
+      await startApp(tester, _FolderPicker(temp.path, openAnswer: deckPath));
+      await tester.tap(find.text('File').first);
+      await settle(tester);
+      await tester.tap(find.text('Load deck...').last);
+      await settleAfterIo(tester);
+      await tester.tap(find.text('Lexicon'));
+      await settle(tester);
+    }
+
+    await tester.runAsync(() async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await openLexiconOnDeck();
+      expect(summary('Any category'), findsOneWidget);
+      await tester.tap(find.byKey(selector));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(CheckboxMenuButton, 'Phrase'));
+      await settle(tester);
+      expect(summary('Phrase'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester);
+      await openLexiconOnDeck();
+      expect(summary('Phrase'), findsOneWidget);
+
+      // The load's snack bar sits over the buttons for a while.
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .clearSnackBars();
+      await settle(tester);
+      await tester.tap(find.text('Search'));
+      await settle(tester);
+      expect(find.text('Results: 1'), findsOneWidget);
+      expect(find.text('good morning'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

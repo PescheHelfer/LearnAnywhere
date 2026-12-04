@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../lexicon/lexicon_category_selection.dart';
+
 /// Typed wrapper around [SharedPreferences] for desktop-specific settings.
 ///
 /// Covers UI theme, UI language, the zoom level, the content frame, the start
 /// folder, whether the welcome dialog is still due, last-used file-dialog
-/// directories, and the lexicon's source, search folder and ticked masks.
+/// directories, and the lexicon's source, search folder, ticked masks and
+/// ticked categories.
 /// Window geometry is handled separately by `WindowGeometryService`.
 /// Pure learning-engine settings are stored in the JSON settings file
 /// managed by the core package.
@@ -27,6 +30,8 @@ final class DesktopPrefs {
   static const String _keyLexiconSearchFolder = 'last_dir_file_search';
   static const String _keyLexiconSearchesFolder = 'lexicon_searches_folder';
   static const String _keyLexiconMaskIds = 'lexicon_mask_ids';
+  static const String _keyLexiconCategoryMaskId = 'lexicon_category_mask_id';
+  static const String _keyLexiconCategoryIds = 'lexicon_category_ids';
   static const String _keyStartFolder = 'start_folder';
   static const String _keyZoomPercent = 'zoom_percent';
   static const String _keyContentFrame = 'content_frame';
@@ -187,6 +192,37 @@ final class DesktopPrefs {
     } else {
       unawaited(
         _prefs.setStringList(_keyLexiconMaskIds, value.toList()..sort()),
+      );
+    }
+  }
+
+  /// The categories the lexicon's search is narrowed to, with the mask they
+  /// belong to; [LexiconCategorySelection.none] for any category. A setting of
+  /// this program, never carried with a deck.
+  LexiconCategorySelection get lexiconCategories {
+    final String? maskId = _prefs.getString(_keyLexiconCategoryMaskId);
+    final Set<int> ids = <int>{
+      for (final String id
+          in _prefs.getStringList(_keyLexiconCategoryIds) ?? const <String>[])
+        ?int.tryParse(id),
+    };
+    if (maskId == null || ids.isEmpty) {
+      return LexiconCategorySelection.none;
+    }
+    return LexiconCategorySelection(maskId: maskId, categoryIds: ids);
+  }
+
+  /// Persists [value] as the ticked categories; none ticked clears them.
+  void setLexiconCategories(LexiconCategorySelection value) {
+    if (value.categoryIds.isEmpty) {
+      unawaited(_prefs.remove(_keyLexiconCategoryMaskId));
+      unawaited(_prefs.remove(_keyLexiconCategoryIds));
+    } else {
+      unawaited(_prefs.setString(_keyLexiconCategoryMaskId, value.maskId));
+      unawaited(
+        _prefs.setStringList(_keyLexiconCategoryIds, <String>[
+          for (final int id in value.categoryIds.toList()..sort()) '$id',
+        ]),
       );
     }
   }
