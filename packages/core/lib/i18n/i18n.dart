@@ -588,6 +588,9 @@ enum LearnAnywhereMessage {
   /// About page version history entry for 1.4.0.
   aboutVersion1400,
 
+  /// About page version history entry for 1.5.0.
+  aboutVersion1500,
+
   /// About page bundled-font credit.
   aboutFontCredit,
 
@@ -2117,6 +2120,12 @@ final class LearnAnywhereCatalog {
           '1.4.0 – Microsoft Store package; example deck built in: welcome '
           'dialog on first start and Copy examples... in Help; Start folder '
           'defaults to LearnAnywhere in Documents.',
+      LearnAnywhereMessage.aboutVersion1500:
+          '1.5.0 – Insert skips the category dialog when there is only '
+          'one; unit list and Lexicon keep header and buttons on screen; '
+          'Lexicon search folder, searched by mask and by the categories '
+          'of one mask; several ticked categories remembered per mask; '
+          'Ctrl+click on an isolated bucket shows all again.',
       LearnAnywhereMessage.aboutFontCredit:
           'Lab Mono font by Martin Wecke, licensed under OFL-1.1',
       LearnAnywhereMessage.editorEmptyTitle: 'No learning units',
@@ -3031,6 +3040,13 @@ final class LearnAnywhereCatalog {
           'eingebaut: Willkommensdialog beim ersten Start und Beispiele '
           'kopieren... unter Hilfe; Startordner standardmäßig LearnAnywhere '
           'in Dokumente.',
+      LearnAnywhereMessage.aboutVersion1500:
+          '1.5.0 – Einfügen ohne Kategorie-Dialog bei nur einer '
+          'Kategorie; Einheitenliste und Lexikon behalten Kopfzeile und '
+          'Schaltflächen im Bild; Suchordner im Lexikon, durchsucht nach '
+          'Maske und nach Kategorien einer Maske; mehrere angekreuzte '
+          'Kategorien je Maske gemerkt; Strg+Klick auf einen einzeln '
+          'angezeigten Bereich zeigt wieder alle.',
       LearnAnywhereMessage.aboutFontCredit:
           'Schriftart Lab Mono von Martin Wecke, lizenziert unter OFL-1.1',
       LearnAnywhereMessage.editorEmptyTitle: 'Keine Lerneinheiten',

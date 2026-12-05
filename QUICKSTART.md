@@ -34,10 +34,10 @@ you what you should see afterwards, so you always know you're on track.
 
 *Installed from the Microsoft Store? Skip to [step 6](#6-set-up-your-learning-folder).*
 
-Click here: **[Download Learn Anywhere 1.4.0 for Windows](https://github.com/PescheHelfer/LearnAnywhere/releases/download/desktop-v1.4.0/Learn_Anywhere-1.4.0-x86_64.zip)**
+Click here: **[Download Learn Anywhere 1.5.0 for Windows](https://github.com/PescheHelfer/LearnAnywhere/releases/download/desktop-v1.5.0/Learn_Anywhere-1.5.0-x86_64.zip)**
 (a ZIP file, about 13 MB).
 
-*Your browser saves `Learn_Anywhere-1.4.0-x86_64.zip`, usually in your `Downloads`
+*Your browser saves `Learn_Anywhere-1.5.0-x86_64.zip`, usually in your `Downloads`
 folder.*
 
 If the link doesn't work, open the

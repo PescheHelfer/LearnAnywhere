@@ -118,6 +118,7 @@ final class AboutPage extends StatelessWidget {
                     const SizedBox(height: LearnAnywhereTokens.gapSmall),
                     _VersionHistoryList(
                       labels: <String>[
+                        messages.message(LearnAnywhereMessage.aboutVersion1500),
                         messages.message(LearnAnywhereMessage.aboutVersion1400),
                         messages.message(LearnAnywhereMessage.aboutVersion1300),
                         messages.message(LearnAnywhereMessage.aboutVersion1200),
