@@ -77,8 +77,10 @@ final class LexiconPage extends StatefulWidget {
   /// for any mask.
   final Set<String> initialMaskIds;
 
-  /// The categories a current-deck search is narrowed to when the page opens,
-  /// with the mask they belong to. They apply only to a deck on that mask.
+  /// The categories a search is narrowed to when the page opens, with the
+  /// mask they belong to. They apply only while the mask in view is that one:
+  /// the open deck's for [LexiconSource.currentDeck], the single ticked mask
+  /// for [LexiconSource.folder].
   final LexiconCategorySelection initialCategories;
 
   /// Told whenever the learner selects another source, so it can be kept.
@@ -93,8 +95,8 @@ final class LexiconPage extends StatefulWidget {
   final ValueChanged<Set<String>> onMaskIdsChanged;
 
   /// Told whenever the learner ticks categories, so they can be kept with the
-  /// open deck's mask. Nothing else changes them: a deck on another mask only
-  /// leaves them out of view.
+  /// mask in view. Nothing else changes them: another mask in view only leaves
+  /// them out of view.
   final ValueChanged<LexiconCategorySelection> onCategoriesChanged;
 
   /// Replaces the in-memory deck with found units.
@@ -121,12 +123,43 @@ final class _LexiconPageState extends State<LexiconPage> {
   /// The categories ticked last, with the mask they belong to.
   late LexiconCategorySelection _categories;
 
-  /// The categories a current-deck search is narrowed to: those ticked for the
-  /// open deck's mask that it still has; empty for any category.
-  Set<int> get _deckCategoryIds => _categories.appliedTo(
-    widget.deck.mask.maskId,
-    widget.deck.mask.categories.map((CategoryDefinition c) => c.id),
-  );
+  /// The mask whose categories the *Category* field offers: the open deck's
+  /// for a current-deck search; for a folder search the single ticked mask
+  /// among the masks the folder was last read for ([_folderCategoryMaskIn]).
+  _CategoryMask? _categoryMask() {
+    if (_source == LexiconSource.currentDeck) {
+      return (
+        maskId: widget.deck.mask.maskId,
+        categories: widget.deck.mask.categories,
+      );
+    }
+    return _folderCategoryMaskIn(_maskChoices);
+  }
+
+  /// The single ticked mask among [choices], with its categories merged across
+  /// the revisions found. Null when no mask or several are ticked, since a
+  /// category id means something only within one mask, or when [choices]
+  /// lack it.
+  _CategoryMask? _folderCategoryMaskIn(List<FolderMaskChoice> choices) {
+    if (_maskIds.length != 1) {
+      return null;
+    }
+    for (final FolderMaskChoice choice in choices) {
+      if (choice.maskId == _maskIds.single) {
+        return (maskId: choice.maskId, categories: choice.categories);
+      }
+    }
+    return null;
+  }
+
+  /// The categories a search is narrowed to: those ticked for [mask] that it
+  /// still has; empty for any category.
+  Set<int> _categoryIdsFor(_CategoryMask? mask) => mask == null
+      ? const <int>{}
+      : _categories.appliedTo(
+          mask.maskId,
+          mask.categories.map((CategoryDefinition c) => c.id),
+        );
 
   late LexiconSource _source;
   late String? _searchFolder;
@@ -179,6 +212,7 @@ final class _LexiconPageState extends State<LexiconPage> {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
+    final _CategoryMask? categoryMask = _categoryMask();
     // The search controls above, the hits in between taking the height that
     // is left, the buttons below: only the hits scroll, so the header and
     // the actions stay in reach however many there are. Only when not even
@@ -262,52 +296,51 @@ final class _LexiconPageState extends State<LexiconPage> {
                       onSubmitted: (_) => _search(),
                     ),
                   ),
-                  // A category id means something only within one mask, and
-                  // a folder's decks may be on many: a folder search is
-                  // narrowed by mask instead.
+                  if (_source == LexiconSource.folder)
+                    SizedBox(
+                      width: LearnAnywhereZoom.scaleBox(context, 240),
+                      child: _TickListField<String>(
+                        key: const ValueKey<String>('lexiconMaskSelector'),
+                        label: messages.message(
+                          LearnAnywhereMessage.lexiconMaskScope,
+                        ),
+                        anyLabel: messages.message(
+                          LearnAnywhereMessage.lexiconAnyMask,
+                        ),
+                        countLabel: messages.message(
+                          LearnAnywhereMessage.lexiconMaskCount,
+                        ),
+                        choices: <(String, String)>[
+                          for (final FolderMaskChoice choice in _maskChoices)
+                            (choice.maskId, choice.label),
+                        ],
+                        selected: _maskIds,
+                        onChanged: _setMaskIds,
+                      ),
+                    ),
                   SizedBox(
                     width: LearnAnywhereZoom.scaleBox(context, 240),
-                    child: _source == LexiconSource.folder
-                        ? _TickListField<String>(
-                            key: const ValueKey<String>('lexiconMaskSelector'),
-                            label: messages.message(
-                              LearnAnywhereMessage.lexiconMaskScope,
-                            ),
-                            anyLabel: messages.message(
-                              LearnAnywhereMessage.lexiconAnyMask,
-                            ),
-                            countLabel: messages.message(
-                              LearnAnywhereMessage.lexiconMaskCount,
-                            ),
-                            choices: <(String, String)>[
-                              for (final FolderMaskChoice choice
-                                  in _maskChoices)
-                                (choice.maskId, choice.label),
-                            ],
-                            selected: _maskIds,
-                            onChanged: _setMaskIds,
-                          )
-                        : _TickListField<int>(
-                            key: const ValueKey<String>(
-                              'lexiconCategorySelector',
-                            ),
-                            label: messages.message(
-                              LearnAnywhereMessage.lexiconCategoryScope,
-                            ),
-                            anyLabel: messages.message(
-                              LearnAnywhereMessage.lexiconAnyCategory,
-                            ),
-                            countLabel: messages.message(
-                              LearnAnywhereMessage.lexiconCategoryCount,
-                            ),
-                            choices: <(int, String)>[
-                              for (final CategoryDefinition category
-                                  in widget.deck.mask.categories)
-                                (category.id, category.name),
-                            ],
-                            selected: _deckCategoryIds,
-                            onChanged: _setCategoryIds,
-                          ),
+                    child: _TickListField<int>(
+                      key: const ValueKey<String>('lexiconCategorySelector'),
+                      label: messages.message(
+                        LearnAnywhereMessage.lexiconCategoryScope,
+                      ),
+                      anyLabel: messages.message(
+                        LearnAnywhereMessage.lexiconAnyCategory,
+                      ),
+                      countLabel: messages.message(
+                        LearnAnywhereMessage.lexiconCategoryCount,
+                      ),
+                      choices: <(int, String)>[
+                        for (final CategoryDefinition category
+                            in categoryMask?.categories ??
+                                const <CategoryDefinition>[])
+                          (category.id, category.name),
+                      ],
+                      selected: _categoryIdsFor(categoryMask),
+                      enabled: categoryMask != null,
+                      onChanged: _setCategoryIds,
+                    ),
                   ),
                   // Like the category or the mask, it narrows the next search
                   // rather than the hits already shown.
@@ -479,11 +512,15 @@ final class _LexiconPageState extends State<LexiconPage> {
     widget.onMaskIdsChanged(kept);
   }
 
-  /// Ticks exactly [ids] (empty for any category) within the open deck's mask,
+  /// Ticks exactly [ids] (empty for any category) within the mask in view,
   /// and reports it.
   void _setCategoryIds(Set<int> ids) {
+    final _CategoryMask? mask = _categoryMask();
+    if (mask == null) {
+      return;
+    }
     final LexiconCategorySelection ticked = LexiconCategorySelection(
-      maskId: widget.deck.mask.maskId,
+      maskId: mask.maskId,
       categoryIds: Set<int>.unmodifiable(ids),
     );
     setState(() => _categories = ticked);
@@ -507,20 +544,12 @@ final class _LexiconPageState extends State<LexiconPage> {
     // A change of folder begins a read of its own, so this check also turns
     // away a read of the folder before.
     if (mounted && read == _folderReads) {
-      _listMasksAndDropMissing(folder, decks);
+      _listMasks(folderMaskChoices(decksBySource: decks, searchFolder: folder));
     }
   }
 
-  /// Lists the masks of [decks], read from [folder], and unticks any ticked
-  /// mask no longer among them.
-  void _listMasksAndDropMissing(
-    String folder,
-    Map<String, LearningDeck> decks,
-  ) {
-    final List<FolderMaskChoice> choices = folderMaskChoices(
-      decksBySource: decks,
-      searchFolder: folder,
-    );
+  /// Lists [choices] and unticks any ticked mask no longer among them.
+  void _listMasks(List<FolderMaskChoice> choices) {
     setState(() => _maskChoices = choices);
     final Set<String> found = <String>{
       for (final FolderMaskChoice choice in choices) choice.maskId,
@@ -543,7 +572,7 @@ final class _LexiconPageState extends State<LexiconPage> {
       deck: widget.deck,
       query: _queryController.text,
       options: widget.textOptions,
-      categoryIds: _deckCategoryIds.isEmpty ? null : _deckCategoryIds,
+      categoryIds: _nullIfEmpty(_categoryIdsFor(_categoryMask())),
       difficultOnly: _difficultOnly,
       maxResults: widget.maxResults,
     );
@@ -584,16 +613,27 @@ final class _LexiconPageState extends State<LexiconPage> {
     if (!mounted || folder != _searchFolder) {
       return;
     }
+    final List<FolderMaskChoice> choices = folderMaskChoices(
+      decksBySource: decks,
+      searchFolder: folder,
+    );
     // Unless a later read is under way, this one refreshes the mask list too,
     // and a ticked mask gone from the folder no longer narrows the search.
     if (read == _folderReads) {
-      _listMasksAndDropMissing(folder, decks);
+      _listMasks(choices);
     }
+    // The categories ticked apply as far as the decks just read still have
+    // them, whichever read lists the masks.
+    final Set<int> categoryIds = _categoryIdsFor(
+      _folderCategoryMaskIn(choices),
+    );
     final SearchOutcome outcome = searchDeckFiles(
       decksBySource: decks,
       query: _queryController.text,
       options: widget.textOptions,
-      maskIds: _maskIds.isEmpty ? null : _maskIds,
+      maskIds: _nullIfEmpty(_maskIds),
+      // Only ever for one mask: [_folderCategoryMaskIn] offers none otherwise.
+      categoryIds: _nullIfEmpty(categoryIds),
       difficultOnly: _difficultOnly,
       maxResults: widget.maxResults,
     );
@@ -755,6 +795,8 @@ final class _LexiconPageState extends State<LexiconPage> {
 ///
 /// The summary is painted in the text field's own style, so it matches the
 /// *Search text* beside it rather than the smaller default body text.
+///
+/// While not [enabled] it cannot be opened, and shows [anyLabel] greyed out.
 final class _TickListField<T> extends StatelessWidget {
   const _TickListField({
     required this.label,
@@ -763,6 +805,7 @@ final class _TickListField<T> extends StatelessWidget {
     required this.choices,
     required this.selected,
     required this.onChanged,
+    this.enabled = true,
     super.key,
   });
 
@@ -780,8 +823,17 @@ final class _TickListField<T> extends StatelessWidget {
 
   final ValueChanged<Set<T>> onChanged;
 
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final TextStyle? summaryStyle = enabled
+        ? theme.textTheme.bodyLarge
+        : theme.textTheme.bodyLarge?.copyWith(
+            // Material's disabled text, as a disabled TextField paints it.
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.38),
+          );
     return MenuAnchor(
       menuChildren: <Widget>[
         CheckboxMenuButton(
@@ -804,17 +856,19 @@ final class _TickListField<T> extends StatelessWidget {
       ],
       builder: (BuildContext context, MenuController controller, _) {
         return InkWell(
-          onTap: () =>
-              controller.isOpen ? controller.close() : controller.open(),
+          onTap: enabled
+              ? () => controller.isOpen ? controller.close() : controller.open()
+              : null,
           child: InputDecorator(
-            isFocused: controller.isOpen,
+            isFocused: enabled && controller.isOpen,
             decoration: InputDecoration(
               labelText: label,
+              enabled: enabled,
               suffixIcon: const Icon(Icons.arrow_drop_down),
             ),
             child: Text(
-              _summary(),
-              style: Theme.of(context).textTheme.bodyLarge,
+              enabled ? _summary() : anyLabel,
+              style: summaryStyle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -840,6 +894,12 @@ final class _TickListField<T> extends StatelessWidget {
     return countLabel.replaceAll('{count}', '${selected.length}');
   }
 }
+
+/// A mask whose categories the lexicon's *Category* field offers.
+typedef _CategoryMask = ({String maskId, List<CategoryDefinition> categories});
+
+/// [ids], or null for none: a search's "any" when nothing is ticked.
+Set<T>? _nullIfEmpty<T>(Set<T> ids) => ids.isEmpty ? null : ids;
 
 /// A localizable failure while loading found Lexicon units into memory.
 final class _LexiconLoadException implements Exception {

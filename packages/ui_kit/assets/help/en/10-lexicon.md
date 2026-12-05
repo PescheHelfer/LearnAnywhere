@@ -16,11 +16,11 @@ The toggle **Current deck | Folder** at the top chooses what is searched:
 Type the **Search text** and press **Search** — or simply `Enter` in the search text.
 Either searches whichever source the toggle shows.
 
-For **Current deck** the **Category** selector narrows the search. Click it to open a
-list with checkboxes: **Any category** first, then the categories of the open deck in
-the order its mask lists them. Tick as many as you like. The selector shows
-**Any category**, the name of the one ticked category, or how many are ticked, such as
-**2 categories**. Ticking works as for masks: ticking a category unticks
+The **Category** selector narrows the search. Click it to open a list with
+checkboxes: **Any category** first, then the categories in the order the mask lists
+them — for **Current deck**, those of the open deck. Tick as many as you like. The
+selector shows **Any category**, the name of the one ticked category, or how many are
+ticked, such as **2 categories**. Ticking works as for masks: ticking a category unticks
 **Any category**, and ticking **Any category**, or unticking the last ticked category,
 goes back to it.
 
@@ -29,8 +29,9 @@ survive leaving the lexicon and restarting the program. They belong to the deck'
 a deck on another mask starts at **Any category**, and once a deck on the first mask is
 open again, its ticked categories are back.
 
-A **Folder** search offers a [Mask](#narrowing-a-folder-search-by-mask) selector in
-place of **Category**, because the decks in a folder can be on many different masks.
+A **Folder** search adds a [Mask](#narrowing-a-folder-search-by-mask) selector beside
+**Category**, because the decks in a folder can be on many different masks. There
+**Category** works only while exactly one mask is ticked.
 
 Leaving **Search text** empty (or typing nothing but spaces) means "everything": every
 unit is listed. Combined with **Category**, that is how you review one or a few
@@ -69,7 +70,7 @@ set, like every other file dialog; otherwise it opens at the search folder.
 
 ## Narrowing a folder search by mask
 
-With **Folder** selected, the **Mask** selector takes the place of **Category**. Click
+With **Folder** selected, the **Mask** selector appears beside **Category**. Click
 it to open a list with checkboxes: **Any mask** first, then every mask found in the
 decks under the search folder, sorted by name. Tick as many as you like — for example
 all the mask versions you have for one language, to search that whole language. The
@@ -100,6 +101,29 @@ search folder goes back to **Any mask**.
 With exactly one mask ticked, **Load results** can never meet hits from different
 masks.
 
+**Category** is available only while exactly one mask is ticked. With **Any mask** or
+several masks ticked it is greyed out and shows **Any category**: a category means
+something only within its own mask. With one mask ticked, it lists that mask's
+categories across every revision found under the search folder, one entry per category.
+Each entry is named, and placed, as in the newest revision that has it; categories found
+only in older revisions follow after those, so a category deleted in the newest revision
+but still used by an older deck can still be ticked. Ticking works as for
+**Current deck**, and a search keeps only the units in the ticked categories, in every
+deck on that mask.
+
+These are the same ticked categories as for **Current deck**. With one mask ticked here
+and a deck on the same mask open, switching between **Folder** and **Current deck**
+keeps them, and ticking in either replaces them. A different mask shows
+**Any category** and leaves them alone. A ticked category no longer found in any deck
+simply stops applying. Separate masks are never matched by category name, not even two
+mask files you made for the same language.
+
+That is how you gather, for example, all French verbs from a whole folder of French
+decks into one new deck: select **Load found units**, tick the French mask under
+**Mask** and the verbs under **Category**, leave **Search text** empty and press
+**Search**, then **Load results**, and finally **File ▸ Save deck**. As with any
+**Load results**, the units are brought onto the newest revision of the mask.
+
 ## Search results
 
 The line above the table counts the hits. Each hit shows its **Unit** number, the
@@ -122,14 +146,14 @@ Searching stops at 2000 hits, so that a broad search over a large folder cannot 
 the program building a table for minutes. When that happens the line above the table
 reads **Results: showing the first 2000 — there are more. Narrow the search.** instead of
 the usual count — a capped search is never reported as if nothing was found. Narrow it
-with search text, a **Category** for the current deck, or a **Mask** for a folder.
+with search text, a **Category**, or a **Mask** for a folder.
 
 ## Finding difficult units
 
 Switch on **Difficult only** to find just the units flagged as
 [difficult](06-learning-sessions.md#marking-a-unit-difficult), by you or by the program,
-in either direction. It works with both sources and combines with **Search text** and
-**Category** (or **Mask**): a hit has to match all three. Like **Category**, it applies
+in either direction. It works with both sources and combines with **Search text**,
+**Category** and, for a folder, **Mask**: a hit has to match all of them. Like **Category**, it applies
 to the next search, not to the results already on screen. With **Search text** left empty it lists every difficult
 unit.
 

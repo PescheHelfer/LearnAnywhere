@@ -87,7 +87,8 @@ with several steps. Learn Anywhere was made for this kind of material.
   Windows, Linux (through Speech Dispatcher) and the Android companion.
 - **A lexicon.** Search the deck you have open, narrowed to one or several categories, or
   a whole folder tree of decks on disk — choose the search folder once and search it as
-  often as you like, narrowed to one or several masks.
+  often as you like, narrowed to one or several masks, or to categories of one mask
+  across all of its decks.
 - **Rich text in fields.** Bold, italic, underline, colour and highlight, stored portably.
 - **English and German** interface and user guide, five themes, a zoom level from 75 % to 200 %, optional centring of the content on a wide screen, and full keyboard operation including ALT menu mnemonics.
 - **Finds your decks.** Up to three recently opened decks are one click away from the

@@ -1581,8 +1581,12 @@ SearchOutcome searchDeck({
 /// [maskIds] narrows the search to the decks whose embedded mask carries one
 /// of those mask IDs, whatever copy or revision; null searches every deck,
 /// while an empty set searches none.
-/// A category is not offered here: its id means something only within one
-/// mask, and the decks of a folder may be on many.
+///
+/// [categoryIds] keeps only units in one of those categories, as in
+/// [searchDeck]. A category id means something only within one mask, and the
+/// decks of a folder may be on many, so it takes [maskIds] holding exactly one
+/// mask ID: its decks share the ids whatever their revision. Anything else
+/// throws an [ArgumentError].
 ///
 /// [maxResults] caps the whole set, not each file: the walk stops at the first
 /// hit past the cap, wherever in the map it falls.
@@ -1591,9 +1595,17 @@ SearchOutcome searchDeckFiles({
   required String query,
   TextMatchOptions options = const TextMatchOptions(),
   Set<String>? maskIds,
+  Set<int>? categoryIds,
   bool difficultOnly = false,
   int maxResults = maxSearchResults,
 }) {
+  if (categoryIds != null && maskIds?.length != 1) {
+    throw ArgumentError.value(
+      maskIds,
+      'maskIds',
+      'A category filter needs exactly one mask ID',
+    );
+  }
   final List<SearchResult> results = <SearchResult>[];
   var isTruncated = false;
   for (final MapEntry<String, LearningDeck> entry in decksBySource.entries) {
@@ -1604,6 +1616,7 @@ SearchOutcome searchDeckFiles({
       deck: entry.value,
       query: query,
       options: options,
+      categoryIds: categoryIds,
       difficultOnly: difficultOnly,
       sourceFile: entry.key,
       maxResults: maxResults - results.length,

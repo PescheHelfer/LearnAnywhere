@@ -1430,6 +1430,129 @@ void main() {
         );
       });
     });
+
+    group('the file search narrowed to categories of one mask', () {
+      LearningDeck onMask(String maskId, {int revision = 0}) {
+        final LearningDeck deck = twoCategoryDeck();
+        return deck.copyWith(
+          mask: deck.mask.copyWith(maskId: maskId, revision: revision),
+        );
+      }
+
+      // Units 1 and 3 are Words (category 1), unit 2 a Remark (category 2).
+      final Map<String, LearningDeck> decks = <String, LearningDeck>{
+        'a.vok': onMask('m_a', revision: 2),
+        'b.vok': onMask('m_b'),
+        'a2.vok': onMask('m_a', revision: 5),
+      };
+
+      List<String> hitsOf(SearchOutcome outcome) => <String>[
+        for (final SearchResult result in outcome.results)
+          '${result.sourceFile}#${result.unitIndex}',
+      ];
+
+      test('keeps only units in the ticked categories, across every deck of '
+          'the mask', () {
+        expect(
+          hitsOf(
+            searchDeckFiles(
+              decksBySource: decks,
+              query: '',
+              maskIds: <String>{'m_a'},
+              categoryIds: <int>{2},
+            ),
+          ),
+          <String>['a.vok#2', 'a2.vok#2'],
+        );
+        expect(
+          hitsOf(
+            searchDeckFiles(
+              decksBySource: decks,
+              query: '',
+              maskIds: <String>{'m_a'},
+              categoryIds: <int>{1, 2},
+            ),
+          ),
+          <String>[
+            'a.vok#1',
+            'a.vok#2',
+            'a.vok#3',
+            'a2.vok#1',
+            'a2.vok#2',
+            'a2.vok#3',
+          ],
+        );
+      });
+
+      test('the cap and Difficult only still apply', () {
+        final LearningDeck flagged = onMask('m_a', revision: 5);
+        final Map<String, LearningDeck> withFlags = <String, LearningDeck>{
+          ...decks,
+          'a2.vok': flagged.copyWith(
+            units: <LearningUnit>[
+              flagged.units[0],
+              flagged.units[1].copyWith(
+                direction1Flags: const DifficultFlags(manual: true),
+              ),
+              flagged.units[2].copyWith(
+                direction2Flags: const DifficultFlags(manual: true),
+              ),
+            ],
+          ),
+        };
+        expect(
+          hitsOf(
+            searchDeckFiles(
+              decksBySource: withFlags,
+              query: '',
+              maskIds: <String>{'m_a'},
+              categoryIds: <int>{1},
+              difficultOnly: true,
+            ),
+          ),
+          <String>['a2.vok#3'],
+        );
+
+        final SearchOutcome capped = searchDeckFiles(
+          decksBySource: decks,
+          query: '',
+          maskIds: <String>{'m_a'},
+          categoryIds: <int>{1},
+          maxResults: 3,
+        );
+        expect(hitsOf(capped), <String>['a.vok#1', 'a.vok#3', 'a2.vok#1']);
+        expect(capped.isTruncated, isTrue);
+
+        final SearchOutcome exact = searchDeckFiles(
+          decksBySource: decks,
+          query: '',
+          maskIds: <String>{'m_a'},
+          categoryIds: <int>{1},
+          maxResults: 4,
+        );
+        expect(exact.results, hasLength(4));
+        expect(exact.isTruncated, isFalse);
+      });
+
+      test('refuses categories unless exactly one mask ID is given', () {
+        for (final Set<String>? maskIds in <Set<String>?>[
+          null,
+          <String>{},
+          <String>{'m_a', 'm_b'},
+        ]) {
+          expect(
+            () => searchDeckFiles(
+              decksBySource: decks,
+              query: '',
+              maskIds: maskIds,
+              categoryIds: <int>{1},
+            ),
+            throwsArgumentError,
+            reason: 'maskIds: $maskIds',
+          );
+        }
+      });
+    });
   });
 
   group('statistics remapping', () {

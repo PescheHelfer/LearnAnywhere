@@ -724,8 +724,9 @@ void main() {
             '/decks/en/a.vok': english,
           };
 
-    testWidgets('appears only for Folder, and Category only for Current '
-        'deck', (WidgetTester tester) async {
+    testWidgets('appears only for Folder, and Category for both', (
+      WidgetTester tester,
+    ) async {
       desktopSurface(tester);
       await tester.pumpWidget(
         lexiconApp(
@@ -740,7 +741,7 @@ void main() {
 
       await tester.tap(find.text('Folder'));
       await tester.pumpAndSettle();
-      expect(find.byKey(categorySelectorKey), findsNothing);
+      expect(categorySummary('Any category'), findsOneWidget);
       expect(maskSummary('Any mask'), findsOneWidget);
       expect(
         find.descendant(
@@ -782,6 +783,11 @@ void main() {
       await tester.tap(find.text('Folder'));
       await tester.pumpAndSettle();
       expectSearchFont(paintedStyle(tester, maskSummary('Any mask')));
+      // Disabled, the Category field keeps the font.
+      expect(categoryFieldEnabled(tester), isFalse);
+      expectSearchFont(
+        paintedStyle(tester, categorySummary('Any category')),
+      );
     });
 
     testWidgets('lists Any mask first, then the masks by name, and follows '
@@ -1078,6 +1084,273 @@ void main() {
       expect(loadedDeck!.units, hasLength(2));
     });
   });
+
+  group('the Category field in Folder mode', () {
+    // Two revisions of one French mask, whose category 1 was renamed and
+    // category 3 deleted in the newer one, and an English mask.
+    final LearningDeck frenchNew = revisionDeck(
+      'm_fr',
+      'Französisch',
+      revision: 3,
+      categories: <(int, String)>[(1, 'Verben'), (2, 'Nomen')],
+      units: <(int, String)>[(1, 'aller'), (2, 'maison')],
+    );
+    final LearningDeck frenchOld = revisionDeck(
+      'm_fr',
+      'Französisch',
+      revision: 1,
+      categories: <(int, String)>[
+        (1, 'Verb'),
+        (2, 'Nomen'),
+        (3, 'Redewendungen'),
+      ],
+      units: <(int, String)>[(1, 'être'), (2, 'chat'), (3, 'ça va')],
+    );
+    final LearningDeck english = revisionDeck(
+      'm_en',
+      'Englisch',
+      categories: <(int, String)>[(1, 'Word'), (2, 'Phrase')],
+      units: <(int, String)>[(1, 'go'), (2, 'good morning')],
+    );
+    _FakeFolders folder() => _FakeFolders()
+      ..decks['/decks'] = <String, LearningDeck>{
+        '/decks/fr/neu.vok': frenchNew,
+        '/decks/en/a.vok': english,
+        '/decks/fr/alt.vok': frenchOld,
+      };
+
+    Future<void> tickMasks(WidgetTester tester, List<String> labels) async {
+      await tester.tap(find.byKey(maskSelectorKey));
+      await tester.pumpAndSettle();
+      for (final String label in labels) {
+        await tester.tap(tickEntry(label));
+        await tester.pumpAndSettle();
+      }
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is enabled only while exactly one mask is ticked, and shows '
+        'Any category otherwise', (WidgetTester tester) async {
+      desktopSurface(tester);
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: folder(),
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialCategories: const LexiconCategorySelection(
+            maskId: 'm_fr',
+            categoryIds: <int>{2},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(categoryFieldEnabled(tester), isFalse);
+      expect(categorySummary('Any category'), findsOneWidget);
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      expect(tickEntry('Any category'), findsNothing);
+
+      await tickMasks(tester, <String>['Französisch']);
+      expect(categoryFieldEnabled(tester), isTrue);
+      expect(categorySummary('Nomen'), findsOneWidget);
+
+      await tickMasks(tester, <String>['Englisch']);
+      expect(categoryFieldEnabled(tester), isFalse);
+      expect(categorySummary('Any category'), findsOneWidget);
+    });
+
+    testWidgets('lists the categories merged across the revisions, each named '
+        'and placed as in the newest revision that has it', (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: folder(),
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_fr'},
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+
+      final List<String> order = <String>[
+        'Any category',
+        'Verben',
+        'Nomen',
+        'Redewendungen',
+      ];
+      for (var i = 1; i < order.length; i += 1) {
+        expect(
+          tester.getTopLeft(tickEntry(order[i - 1])).dy,
+          lessThan(tester.getTopLeft(tickEntry(order[i])).dy),
+        );
+      }
+      expect(tickEntry('Verb'), findsNothing);
+      expect(tickEntry('Word'), findsNothing);
+    });
+
+    testWidgets('a search keeps only the ticked categories, across every deck '
+        'of the mask, and Load results makes a deck of just those units', (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      final List<LexiconCategorySelection> changes =
+          <LexiconCategorySelection>[];
+      LearningDeck? loadedDeck;
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: folder(),
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_fr'},
+          onCategoriesChanged: changes.add,
+          onLoadFoundDeck: (LearningDeck deck) => loadedDeck = deck,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Verben'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(categorySummary('Verben'), findsOneWidget);
+      expect(changes, <LexiconCategorySelection>[
+        const LexiconCategorySelection(maskId: 'm_fr', categoryIds: <int>{1}),
+      ]);
+
+      await tester.tap(find.text('Load found units'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 2'), findsOneWidget);
+      expect(find.text('aller'), findsOneWidget);
+      expect(find.text('être'), findsOneWidget);
+      expect(find.text('maison'), findsNothing);
+      expect(find.text('go'), findsNothing);
+
+      await tester.tap(find.text('Load results'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(loadedDeck, isNotNull);
+      // Re-keyed onto the newest revision.
+      expect(loadedDeck!.mask.maskId, 'm_fr');
+      expect(loadedDeck!.mask.revision, 3);
+      expect(
+        <String>[
+          for (final LearningUnit unit in loadedDeck!.units)
+            '${unit.categoryId} ${unit.valueForFieldId(0).plainText}',
+        ],
+        <String>['1 aller', '1 être'],
+      );
+    });
+
+    testWidgets('the ticked categories are kept across a switch to Current '
+        'deck on the same mask, and a different mask shows Any category', (
+      WidgetTester tester,
+    ) async {
+      desktopSurface(tester);
+      final List<LexiconCategorySelection> changes =
+          <LexiconCategorySelection>[];
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: frenchNew,
+          folders: folder(),
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_fr'},
+          onCategoriesChanged: changes.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Verben'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Current deck'));
+      await tester.pumpAndSettle();
+      expect(categorySummary('Verben'), findsOneWidget);
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 1'), findsOneWidget);
+      expect(find.text('aller'), findsOneWidget);
+
+      // Ticked in Current deck, it applies back in Folder.
+      await tester.tap(find.byKey(categorySelectorKey));
+      await tester.pumpAndSettle();
+      await tester.tap(tickEntry('Nomen'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Folder'));
+      await tester.pumpAndSettle();
+      expect(categorySummary('2 categories'), findsOneWidget);
+
+      // Another single mask: enabled, but none of its categories ticked.
+      await tickMasks(tester, <String>['Englisch', 'Französisch']);
+      expect(maskSummary('Englisch'), findsOneWidget);
+      expect(categoryFieldEnabled(tester), isTrue);
+      expect(categorySummary('Any category'), findsOneWidget);
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Results: 2'), findsOneWidget);
+
+      // Only ticking changed what is remembered.
+      expect(changes, <LexiconCategorySelection>[
+        const LexiconCategorySelection(maskId: 'm_fr', categoryIds: <int>{1}),
+        const LexiconCategorySelection(
+          maskId: 'm_fr',
+          categoryIds: <int>{1, 2},
+        ),
+      ]);
+    });
+
+    testWidgets('a ticked category gone from every deck stops applying, and '
+        'nothing is reset', (WidgetTester tester) async {
+      desktopSurface(tester);
+      final List<LexiconCategorySelection> changes =
+          <LexiconCategorySelection>[];
+      final _FakeFolders folders = folder();
+      await tester.pumpWidget(
+        lexiconApp(
+          deck: sampleDeck(),
+          folders: folders,
+          initialSource: LexiconSource.folder,
+          initialSearchFolder: '/decks',
+          initialMaskIds: <String>{'m_fr'},
+          initialCategories: const LexiconCategorySelection(
+            maskId: 'm_fr',
+            categoryIds: <int>{3},
+          ),
+          onCategoriesChanged: changes.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(categorySummary('Redewendungen'), findsOneWidget);
+
+      // Only the older deck had Redewendungen.
+      folders.decks['/decks'] = <String, LearningDeck>{
+        '/decks/fr/neu.vok': frenchNew,
+        '/decks/en/a.vok': english,
+      };
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(categorySummary('Any category'), findsOneWidget);
+      expect(find.text('Results: 2'), findsOneWidget);
+      expect(changes, isEmpty);
+    });
+  });
 }
 
 const ValueKey<String> maskSelectorKey = ValueKey<String>(
@@ -1100,6 +1373,17 @@ Finder maskSummary(String text) => selectorSummary(maskSelectorKey, text);
 
 Finder categorySummary(String text) =>
     selectorSummary(categorySelectorKey, text);
+
+/// Whether the Category field can be opened.
+bool categoryFieldEnabled(WidgetTester tester) => tester
+    .widget<InputDecorator>(
+      find.descendant(
+        of: find.byKey(categorySelectorKey),
+        matching: find.byType(InputDecorator),
+      ),
+    )
+    .decoration
+    .enabled;
 
 /// The open selector's entry labelled [label].
 Finder tickEntry(String label) =>
@@ -1148,6 +1432,41 @@ LearningDeck maskDeck(String maskId, String name, List<String> questions) {
       for (final String question in questions)
         LearningUnit(
           categoryId: 1,
+          fields: <int, FieldValue>{
+            0: FieldValue.plain(question),
+            1: FieldValue.plain('$question!'),
+          },
+        ),
+    ],
+  );
+}
+
+/// A deck on the mask [maskId] named [name] in [revision], with the
+/// [categories] given as id and name, and one unit per category id and
+/// question in [units].
+LearningDeck revisionDeck(
+  String maskId,
+  String name, {
+  int revision = 0,
+  required List<(int, String)> categories,
+  required List<(int, String)> units,
+}) {
+  final LearningDeck base = sampleDeck();
+  final List<FieldDefinition> fields = base.mask.categories.single.fields;
+  return LearningDeck(
+    mask: base.mask.copyWith(
+      maskId: maskId,
+      name: name,
+      revision: revision,
+      categories: <CategoryDefinition>[
+        for (final (int id, String categoryName) in categories)
+          CategoryDefinition(id: id, name: categoryName, fields: fields),
+      ],
+    ),
+    units: <LearningUnit>[
+      for (final (int categoryId, String question) in units)
+        LearningUnit(
+          categoryId: categoryId,
           fields: <int, FieldValue>{
             0: FieldValue.plain(question),
             1: FieldValue.plain('$question!'),

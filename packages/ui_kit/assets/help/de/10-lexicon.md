@@ -18,10 +18,10 @@ Der Umschalter **Aktuelle Lern-Datei | Ordner** oben bestimmt, was durchsucht wi
 Geben Sie den **Suchtext** ein und drücken Sie **Suchen** — oder einfach `Enter` im
 Suchtext. Beides durchsucht die Quelle, die der Umschalter anzeigt.
 
-Für **Aktuelle Lern-Datei** grenzt die Auswahl **Kategorie** die Suche ein. Ein Klick
-darauf öffnet eine Liste mit Kontrollkästchen: zuerst **Alle Kategorien**, dann die
-Kategorien der geöffneten Lern-Datei in der Reihenfolge ihrer Maske. Haken Sie beliebig
-viele an. Die Auswahl zeigt **Alle Kategorien**, den Namen der einen angehakten
+Die Auswahl **Kategorie** grenzt die Suche ein. Ein Klick darauf öffnet eine Liste
+mit Kontrollkästchen: zuerst **Alle Kategorien**, dann die Kategorien in der
+Reihenfolge der Maske — für **Aktuelle Lern-Datei** die der geöffneten Lern-Datei.
+Haken Sie beliebig viele an. Die Auswahl zeigt **Alle Kategorien**, den Namen der einen angehakten
 Kategorie oder wie viele angehakt sind, zum Beispiel **2 Kategorien**. Das Anhaken
 funktioniert wie bei den Masken: Wer eine Kategorie anhakt, nimmt den Haken bei
 **Alle Kategorien** weg, und wer **Alle Kategorien** anhakt oder den Haken bei der
@@ -33,9 +33,10 @@ neu starten. Sie gehören zur Maske der Lern-Datei: Eine Lern-Datei auf einer an
 Maske beginnt bei **Alle Kategorien**, und sobald wieder eine Lern-Datei auf der ersten
 Maske geöffnet ist, sind ihre angehakten Kategorien zurück.
 
-Eine Suche im **Ordner** bietet an Stelle der **Kategorie** die Auswahl
+Eine Suche im **Ordner** bietet neben der **Kategorie** zusätzlich die Auswahl
 [Maske](#eine-ordnersuche-nach-masken-eingrenzen), denn die Lern-Dateien eines Ordners
-können auf vielen verschiedenen Masken beruhen.
+können auf vielen verschiedenen Masken beruhen. Dort wirkt die **Kategorie** nur,
+solange genau eine Maske angehakt ist.
 
 Ein leerer **Suchtext** (oder einer, der nur aus Leerzeichen besteht) bedeutet „alles“:
 Es werden sämtliche Lerneinheiten aufgelistet. Zusammen mit der **Kategorie** ist das
@@ -78,7 +79,7 @@ einer gesetzt ist, wie jeder andere Dateidialog; sonst im Suchordner.
 
 ## Eine Ordnersuche nach Masken eingrenzen
 
-Ist **Ordner** gewählt, tritt die Auswahl **Maske** an die Stelle der **Kategorie**.
+Ist **Ordner** gewählt, erscheint die Auswahl **Maske** neben der **Kategorie**.
 Ein Klick darauf öffnet eine Liste mit Kontrollkästchen: zuerst **Alle Masken**, dann
 jede Maske, die in den Lern-Dateien unterhalb des Suchordners vorkommt, nach Namen
 sortiert. Haken Sie beliebig viele an — etwa alle Maskenversionen, die Sie für eine
@@ -113,6 +114,35 @@ auf **Alle Masken**.
 Ist genau eine Maske angehakt, kann **Treffer laden** nie auf Treffer aus verschiedenen
 Masken stoßen.
 
+Die **Kategorie** steht nur zur Verfügung, solange genau eine Maske angehakt ist. Sind
+**Alle Masken** oder mehrere Masken angehakt, ist sie ausgegraut und zeigt
+**Alle Kategorien**: Eine Kategorie bedeutet nur innerhalb ihrer eigenen Maske etwas.
+Ist eine Maske angehakt, listet sie die Kategorien dieser Maske über alle Revisionen
+hinweg, die unterhalb des Suchordners vorkommen, einen Eintrag pro Kategorie. Jeder
+Eintrag heißt und steht so wie in der neuesten Revision, die ihn hat; Kategorien, die
+nur in älteren Revisionen vorkommen, folgen danach. Eine Kategorie, die in der neuesten
+Revision gelöscht wurde, die eine ältere Lern-Datei aber noch verwendet, lässt sich also
+weiterhin anhaken. Das Anhaken funktioniert wie bei **Aktuelle Lern-Datei**, und eine
+Suche behält nur die Einheiten der angehakten Kategorien, in jeder Lern-Datei auf dieser
+Maske.
+
+Es sind dieselben angehakten Kategorien wie bei **Aktuelle Lern-Datei**. Ist hier eine
+Maske angehakt und eine Lern-Datei auf derselben Maske geöffnet, bleiben sie beim
+Wechsel zwischen **Ordner** und **Aktuelle Lern-Datei** erhalten, und Anhaken in einem
+der beiden ersetzt sie. Eine andere Maske zeigt **Alle Kategorien** und lässt sie
+unberührt. Eine angehakte Kategorie, die in keiner Lern-Datei mehr vorkommt, wirkt
+einfach nicht mehr. Verschiedene Masken werden nie über den Namen einer Kategorie
+zusammengeführt, auch nicht zwei Masken-Dateien, die Sie für dieselbe Sprache angelegt
+haben.
+
+So sammeln Sie zum Beispiel alle französischen Verben aus einem ganzen Ordner
+französischer Lern-Dateien in einer neuen Lern-Datei: Wählen Sie
+**Gefundene Einheiten laden**, haken Sie unter **Maske** die französische Maske und
+unter **Kategorie** die Verben an, lassen Sie den **Suchtext** leer und drücken Sie
+**Suchen**, dann **Treffer laden** und zuletzt **Datei ▸ Lerneinheiten speichern**. Wie
+bei jedem **Treffer laden** werden die Einheiten an die neueste Revision der Maske
+angeglichen.
+
 ## Suchergebnisse
 
 Die Zeile über der Tabelle zählt die Treffer. Jeder Treffer zeigt die Nummer der
@@ -140,16 +170,15 @@ Ordner das Programm nicht minutenlang eine Tabelle aufbauen lässt. In diesem Fa
 über der Tabelle statt der gewohnten Anzahl **Ergebnisse: die ersten 2000 werden
 angezeigt — es gibt weitere. Bitte Suche eingrenzen.** — eine gekappte Suche wird also
 nie so gemeldet, als wäre nichts gefunden worden. Grenzen Sie sie mit Suchtext ein,
-mit einer **Kategorie** für die aktuelle Lern-Datei oder mit einer **Maske** für einen
-Ordner.
+mit einer **Kategorie** oder mit einer **Maske** für einen Ordner.
 
 ## Schwierige Einheiten finden
 
 Schalten Sie **Nur schwierige** ein, um nur die Einheiten zu finden, die als
 [schwierig](06-learning-sessions.md#eine-einheit-als-schwierig-kennzeichnen)
 gekennzeichnet sind — von Ihnen oder vom Programm, in einer der beiden
-Abfragerichtungen. Das wirkt mit beiden Quellen und zusammen mit **Suchtext** und
-**Kategorie** (oder **Maske**): Ein Treffer muss alle drei erfüllen. Wie die **Kategorie** gilt es für
+Abfragerichtungen. Das wirkt mit beiden Quellen und zusammen mit **Suchtext**,
+**Kategorie** und, für einen Ordner, **Maske**: Ein Treffer muss alles erfüllen. Wie die **Kategorie** gilt es für
 die nächste Suche, nicht für die schon angezeigten Treffer. Bleibt der **Suchtext** leer, werden alle schwierigen Einheiten aufgelistet.
 
 Die Kennzeichnungen stehen in den Lern-Dateien selbst. Eine Suche im **Ordner** findet

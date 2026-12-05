@@ -11,6 +11,7 @@ final class FolderMaskChoice {
     required this.maskId,
     required this.mask,
     required this.label,
+    required this.categories,
   });
 
   /// The mask ID every deck of this choice shares.
@@ -22,6 +23,15 @@ final class FolderMaskChoice {
   /// What the choice shows: the [mask]'s name, followed by a deck's folder
   /// in brackets when another choice has the same name.
   final String label;
+
+  /// The categories of the mask across every revision among those decks, one
+  /// per category id. Each is the category as the newest revision that has it
+  /// defines it, and stands where that revision places it: the newest
+  /// revision's categories first, then those found only in older ones.
+  ///
+  /// A category id keeps its meaning across the revisions of one mask, so
+  /// these may narrow a search of all of its decks.
+  final List<CategoryDefinition> categories;
 }
 
 /// The masks found in [decksBySource] (decks read from [searchFolder], keyed
@@ -87,10 +97,27 @@ List<FolderMaskChoice> folderMaskChoices({
         maskId: entry.key,
         mask: entry.value,
         label: labelFor(entry.key, entry.value),
+        categories: _mergedCategories(masksById[entry.key]!),
       ),
   ];
   choices.sort(_compareChoices);
   return List<FolderMaskChoice>.unmodifiable(choices);
+}
+
+/// The categories of [revisions], all of one mask ID, one per category id:
+/// taken from the revisions newest first ([newestMask]), so each comes from
+/// the newest revision that has it, and those of older revisions follow.
+List<CategoryDefinition> _mergedCategories(List<LearningMask> revisions) {
+  final List<LearningMask> remaining = List<LearningMask>.of(revisions);
+  final Map<int, CategoryDefinition> byId = <int, CategoryDefinition>{};
+  while (remaining.isNotEmpty) {
+    final LearningMask newest = newestMask(remaining);
+    remaining.remove(newest);
+    for (final CategoryDefinition category in newest.categories) {
+      byId.putIfAbsent(category.id, () => category);
+    }
+  }
+  return List<CategoryDefinition>.unmodifiable(byId.values);
 }
 
 /// [folder] relative to [searchFolder]; for [searchFolder] itself, its own
