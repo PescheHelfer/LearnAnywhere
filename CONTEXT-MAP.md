@@ -29,7 +29,7 @@ counter moves.
 
 | File | |
 |---|---|
-| [`packages/core/CONTEXT.md`](packages/core/CONTEXT.md) | Statistics vocabulary — the two records, session files, the statistics folder, learning sessions — difficult units (manual and automatic flags, new version, last edited, last learned), learning time (unit, sitting, statistics and total time), and speech vocabulary: spoken language, voice, speech engine. |
+| [`packages/core/CONTEXT.md`](packages/core/CONTEXT.md) | Statistics vocabulary — the two records, session files, the statistics folder, learning sessions — difficult units (manual and automatic flags, new version, last edited, last learned), learning time (unit, session, statistics and total time), speech vocabulary (spoken language, voice, speech engine), questions and ratings, and games (game, round). |
 | [`docs/adr/0001-all-time-statistics-accumulate-live-deltas.md`](docs/adr/0001-all-time-statistics-accumulate-live-deltas.md) | Why the lifetime record is accumulated live and never derived. |
 | [`docs/adr/0002-zoom-scales-the-theme-not-the-text-scaler.md`](docs/adr/0002-zoom-scales-the-theme-not-the-text-scaler.md) | Why zoom scales the theme's font sizes and never the text scaler. |
 | [`docs/adr/0003-spoken-language-belongs-to-the-field.md`](docs/adr/0003-spoken-language-belongs-to-the-field.md) | Why a spoken language is a property of a field and never of a direction or a deck. |
@@ -38,10 +38,12 @@ counter moves.
 | [`docs/adr/0006-learning-time-is-a-capped-deck-wide-total.md`](docs/adr/0006-learning-time-is-a-capped-deck-wide-total.md) | Why learning time counts only rated units, each capped at 5 minutes, as one deck-wide total in both records — and why total time is the one lifetime figure shown during a sitting. |
 | [`docs/adr/0007-statistics-live-in-a-statistics-folder.md`](docs/adr/0007-statistics-live-in-a-statistics-folder.md) | Why a deck's session files and all-time statistics live only in a `statistics` folder beside it, with no fallback or migration, and why Android's sidecar is exempt. |
 | [`docs/adr/0008-linux-speaks-through-speech-dispatcher.md`](docs/adr/0008-linux-speaks-through-speech-dispatcher.md) | Why Linux speaks through Speech Dispatcher over SSIP instead of waiting for a successor engine, and why a Linux machine without the service shows speech that says what is missing rather than no speech. |
-| [`packages/desktop/CONTEXT.md`](packages/desktop/CONTEXT.md) | Desktop shell vocabulary — start folder, content frame, zoom level, recent decks, search folder. |
+| [`docs/adr/0009-games-see-only-committed-ratings.md`](docs/adr/0009-games-see-only-committed-ratings.md) | Why games observe only the learner's committed rating, through pure rules in core held by the session page, with no adapter, coordinator, event bus or correction event. |
+| [`packages/desktop/CONTEXT.md`](packages/desktop/CONTEXT.md) | Desktop shell vocabulary — start folder, content frame, zoom level, recent decks, search folder, suspended session. |
+| [`packages/desktop/docs/adr/0001-leaving-learn-suspends-the-session.md`](packages/desktop/docs/adr/0001-leaving-learn-suspends-the-session.md) | Why Esc and every detour off the Learn screen suspend a learning session instead of ending it, what still ends one, and why difficult-unit detection waits for the real end. |
 | [`packages/mobile/CONTEXT.md`](packages/mobile/CONTEXT.md) | Android companion vocabulary — the Library, and the deck title (a file's base name, never its mask's). |
 | [`packages/mobile/docs/adr/0001-library-recency-from-the-session-file.md`](packages/mobile/docs/adr/0001-library-recency-from-the-session-file.md) | Why the Library's order is derived from the session file's modification time and no timestamp is stored. |
 
 Anything not listed above does not exist yet — `packages/ui_kit` has no `CONTEXT.md`, and
-only `packages/mobile` has a context-scoped `docs/adr/`. That is not a gap to fill
+only `packages/desktop` and `packages/mobile` have a context-scoped `docs/adr/`. That is not a gap to fill
 upfront — they get written when a term or a decision actually needs pinning down.

@@ -37,6 +37,15 @@ change the others. German: **Zoomstufe**.
 Distinct from *last deck*, the single most recent entry it supersedes. German:
 **Zuletzt verwendete Lern-Dateien**.
 
+**Suspended session** — a learning session the learner has stepped away from without
+ending it, by pressing Esc or by going to another screen. It is still the same learning
+session: **Continue** takes the learner back to the card they left, with its game and its
+session time. Only something that really ends a session ends it: running out of
+questions, starting a new session, another deck, clearing or loading the current
+statistics, or closing the program. It does not survive the program closing. Not a
+finished session: nothing that waits for a session's end has happened yet. German:
+**unterbrochene Sitzung**.
+
 **Search folder** — the folder whose decks the lexicon searches, every deck below it
 included, when the learner searches a folder rather than the current deck. Chosen once
 and kept until the learner chooses another; searching again does not ask for it again.

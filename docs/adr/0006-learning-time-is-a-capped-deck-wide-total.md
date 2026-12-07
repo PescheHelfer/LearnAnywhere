@@ -1,6 +1,10 @@
 # ADR-0006 — Learning time is a capped, deck-wide total in both records
 
 **Status:** accepted (2026-10-13)
+**Terminology (2026-12-07):** the English interface's *sitting time* is now *session
+time*, and *sitting* is a retired synonym for *learning session* (see
+[desktop ADR-0001](../../packages/desktop/docs/adr/0001-leaving-learn-suspends-the-session.md)).
+The decision below is unchanged; read "sitting" in it as "learning session".
 **Scope:** system-wide — `packages/core` owns the two records and the `.sta` format that
 gains the totals; `packages/desktop` is the only shell that shows them. Android keeps no
 learning time: the phone and the computer never exchange statistics, so there is no

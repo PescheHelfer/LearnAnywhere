@@ -30,8 +30,11 @@ about a unit, and that is a fact about the domain rather than an inconsistency.
 Four things nearby carry the word, and only two of them are domain terms:
 
 **Learning session** — one run of practice: the learner starts it, answers questions,
-and ends it. A thing that happens, bounded in time. Where a message needs the learner's
-own word for it, the English catalogue says *sitting*.
+and ends it. A thing that happens, bounded in time. Stepping away from it is not ending
+it: a session the learner leaves to do something else and comes back to is still the
+same learning session (on the desktop, a *suspended session*). The learner-facing word is
+*session* in English and **Sitzung** in German. Never *sitting*, a retired synonym the
+English interface once used for the same thing.
 
 **Session file** — a `.sta` file holding a snapshot of the **current statistics**,
 written in the deck's **statistics folder** and named after the deck and the moment the
@@ -51,22 +54,26 @@ Two further uses are *not* domain terms and should never be introduced into pros
 
 **Unit time** — how long the unit now in front of the learner has been there. It
 starts afresh with every unit and belongs to nothing else; it is what a time limit is
-measured against. In German **Einheitszeit**.
+measured against. It stands still while the learner is away from the session. In German
+**Einheitszeit**.
 
-**Sitting time** — the learning time of one learning session: the sum of the unit
+**Session time** — the learning time of one learning session: the sum of the unit
 times of the units the learner rated, each counted only up to a cap, beyond which the
-learner is taken to have been away. A unit left unrated when the sitting ends adds
-nothing. Learning time belongs to the deck, not to a direction. In German
-**Sitzungszeit**.
+learner is taken to have been away. A unit left unrated when the session ends adds
+nothing, and time spent away from a suspended session adds nothing either. Learning time
+belongs to the deck, not to a direction. In German **Sitzungszeit**. Formerly called
+*sitting time* in English; never use that name.
 
 **Statistics time** — the learning time held by the **current statistics**: every
-sitting's time since that record was last cleared. It grows by exactly a sitting's time,
+learning session's time since that record was last cleared. It grows by exactly a
+session's time,
 travels with the working record into each session file, and goes back to zero only
 when the working record is cleared. In German **Statistikzeit**. Not the time of one
 learning session, and not a lifetime figure.
 
-**Total time** — the learning time held by the **all-time statistics**: every sitting's
-time since that record began, never reset. It only counts sittings since the record
+**Total time** — the learning time held by the **all-time statistics**: every learning
+session's time since that record began, never reset. It only counts sessions since the
+record
 learned to keep time, so it can fall short of the deck's true history. In German
 **Allzeit** — never *Gesamtzeit*, for the same reason the record is never
 *Gesamt-Statistik*.
@@ -90,8 +97,20 @@ judged against the stored value it best matches. The stored value a given value 
 judged against is its **paired** value. An equal group changes how an answer is judged,
 never how the deck stores it: the solution keeps its own order.
 
+**Question** — one unit in one direction: the thing a learning session asks. A unit
+asked in both directions is two questions. In German **Frage**. Prefer it to "item" or
+"scope item".
+
+**Rating** — the learner's final say on a card they have answered or revealed:
+**correct**, **wrong** or **no count**. It is fixed the moment the learner moves on, and
+nothing changes it afterwards. It is not the program's own judgement of a typed answer:
+*Almost* is a judgement and never a rating, because the learner turns it into one of the
+three. In German **Bewertung**.
+
 **Attempt** — one rated answer to one unit in one direction. Attempts are what move a
-record's counters; nothing else does.
+record's counters; nothing else does. A *no count* rating is therefore not an attempt.
+A *wrong* rating stays a wrong rating even when a statistics setting stops it from
+moving a counter.
 
 **Mastery** — a unit having met the criteria that take it out of the practice pool.
 Decided from the current statistics only.
@@ -169,3 +188,19 @@ that is the policy's business, and the engine keeps no state between two utteran
 
 Speech is **presentation only**. Hearing a field is not an *attempt*: it moves no counter
 in either record, and touches neither mastery nor the Level-Learning ladder.
+
+## Games
+
+**Game** — optional play that reacts to the **ratings** of a learning session and to
+nothing else. It never changes what is asked, what is recorded, or when the session
+ends: winning or losing decides nothing about learning. A learning session has at most
+one game, chosen before it starts. The game lives exactly as long as that session and is
+never stored. Choosing no game is simply the absence of one, not a mode of its own. In
+German **Spiel**. Avoid "game session", "campaign" and "Classic".
+
+**Round** — the unit of play in Tug of War: it ends in a win, a loss or a draw, and the
+next one starts at once. A round says nothing about how many questions remain. Other
+games name their own chunks of play; "round" is not a shared term. In German **Runde**.
+
+A game is presentation, like speech: a game result is not a measure of mastery, and no
+figure of a game is a statistic.
