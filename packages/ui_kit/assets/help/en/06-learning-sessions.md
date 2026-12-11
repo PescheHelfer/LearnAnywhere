@@ -198,6 +198,23 @@ the **Lexicon**, the options screens. **Learn ▸ Continue** brings you back to 
 you left, and so does **Continue** on **Practice setup**. **Once through** goes on with
 the next question in its order, not with the first.
 
+If you change the deck while you are away, in the unit editor for example, the session
+takes in the changes when you come back:
+
+- The card you left keeps its place, even when units were added or deleted before it.
+  If you edited its unit, it starts again from its question with the new content, and
+  nothing is recorded for the answer you had begun. If you deleted it, the session goes
+  on with the next question.
+- **Once through** keeps its order. It skips questions whose unit you deleted, and units
+  you added wait for your next session.
+- **Drill mode** and **Level learning** ask from the deck as it now stands, so added and
+  edited units take part as they would in a new session. A unit range that reached the
+  last unit still does, so units added at the end of the deck fall inside it.
+  **Endless mode** takes in added units once it has been through its range.
+
+A changed field or category counts as an edit. Marking a unit difficult, or unmarking
+it, does not.
+
 While you are away the session's keys do nothing, nothing is read aloud, and **Unit
 time** stands still; it carries on from where it stopped when you come back. It also
 stands still while a dialog is open over the card, the **User guide** (`F1`) included.

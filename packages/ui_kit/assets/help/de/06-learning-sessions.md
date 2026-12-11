@@ -224,6 +224,24 @@ wenn Sie mitten in einer Sitzung zu einem anderen Bildschirm wechseln: zur
 **Fortsetzen** auf **Übung einrichten**. **Einmal durchgehen** macht mit der nächsten
 Frage in seiner Reihenfolge weiter, nicht mit der ersten.
 
+Ändern Sie die Lern-Datei, während Sie weg sind, etwa in der **Eingabe-Maske**, übernimmt
+die Sitzung die Änderungen, wenn Sie zurückkommen:
+
+- Die Karte, bei der Sie waren, behält ihren Platz, auch wenn davor Einheiten eingefügt
+  oder gelöscht wurden. Haben Sie ihre Einheit geändert, beginnt sie mit dem neuen
+  Inhalt wieder bei ihrer Frage, und für die begonnene Antwort wird nichts verzeichnet.
+  Haben Sie sie gelöscht, geht die Sitzung mit der nächsten Frage weiter.
+- **Einmal durchgehen** behält seine Reihenfolge. Fragen, deren Einheit Sie gelöscht
+  haben, überspringt es, und neu hinzugefügte Einheiten warten auf Ihre nächste Sitzung.
+- **Drill-Modus** und **Stufenlernen** fragen aus der Lern-Datei, wie sie jetzt ist;
+  neue und geänderte Einheiten sind also dabei wie in einer neuen Sitzung. Ein
+  Einheitenbereich, der bis zur letzten Einheit reichte, tut das weiterhin, sodass am
+  Ende angefügte Einheiten dazugehören. **Endlos-Modus** nimmt neue Einheiten auf,
+  sobald er seinen Bereich einmal durchlaufen hat.
+
+Als Änderung zählt ein geändertes Feld oder eine andere Kategorie. Eine Einheit als
+schwierig zu kennzeichnen oder die Kennzeichnung zu entfernen, zählt nicht.
+
 Solange Sie weg sind, tun die Tasten der Sitzung nichts, nichts wird vorgelesen, und die
 **Einheitszeit** steht still; wenn Sie zurückkommen, läuft sie dort weiter, wo sie
 stehen geblieben ist. Sie steht auch still, solange ein Dialog über der Karte offen ist,

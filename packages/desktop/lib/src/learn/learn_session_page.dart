@@ -516,9 +516,23 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   // Last session-active state pushed to the shell; see [_notifySessionActive].
   bool _sessionActiveNotified = false;
 
+  // The deck's units as the session's unit positions refer to them. In step
+  // with the deck while the page is in front; while it is away the deck may
+  // be edited, and the session catches up in one step on return, so an edit
+  // the editor's Cancel took back again is no edit at all.
+  late List<LearningUnit> _sessionUnits;
+  // Whether the card's unit was removed while the page was away. The next
+  // question is drawn as soon as a card would be shown again.
+  bool _currentUnitRemoved = false;
+  // The card as last built. Shown unchanged while the page is away and the
+  // deck no longer matches the session's positions, so nothing reads the
+  // deck at a position that has moved.
+  Widget? _lastCard;
+
   @override
   void initState() {
     super.initState();
+    _sessionUnits = widget.deck.units;
     _levelStats = widget.levelStatistics;
     _draftParameters = _optionsApplied(widget.parameters);
     _startIndex = _draftParameters.startIndex ?? 1;
@@ -651,12 +665,10 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       _levelStats = widget.levelStatistics;
     }
     _draftParameters = _optionsApplied(_draftParameters);
-    // The card's unit is gone from the deck, so the session cannot go on
-    // with it: it ends.
-    if (_currentItem != null &&
-        _currentItem!.unitIndex > widget.deck.units.length) {
-      _endSession();
-      _completed = false;
+    // Edits made to the deck while the page was away are caught up with as
+    // soon as it is in front again, before it resumes.
+    if (!widget.hidden) {
+      _catchUpWithDeck();
     }
     if (widget.hidden != oldWidget.hidden) {
       if (widget.hidden) {
@@ -707,6 +719,103 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     );
   }
 
+  /// Carries the session over the edits made to the deck since its unit
+  /// positions were taken.
+  ///
+  /// Units are followed by their content, not their position, so a unit
+  /// inserted or deleted ahead of a question only moves it. The order keeps
+  /// its questions and drops the removed ones; units added since are not in
+  /// it (Once through leaves them for the next session). The session's unit
+  /// range follows its end units. The card itself:
+  /// - its unit unchanged: stays exactly as it was;
+  /// - edited: is dropped unrated and asked again from its question;
+  /// - removed: gives way to the next question, drawn once a card would be
+  ///   shown again.
+  void _catchUpWithDeck() {
+    final List<LearningUnit> before = _sessionUnits;
+    final List<LearningUnit> after = widget.deck.units;
+    if (identical(before, after)) {
+      _drawPastRemovedUnit();
+      return;
+    }
+    _sessionUnits = after;
+    final SessionItem? item = _currentItem;
+    if (item == null) {
+      return;
+    }
+    final UnitsChange change = UnitsChange.between(before, after);
+    if (change.changesNothing) {
+      return;
+    }
+    final ({List<SessionItem> order, int position}) followedOrder = change
+        .orderAfter(_order, _orderPosition);
+    _order = followedOrder.order;
+    _orderPosition = followedOrder.position;
+    final _SessionSetup? setup = _sessionSetup;
+    if (_setupShown && setup != null) {
+      _sessionSetup = (
+        parameters: change.parametersAfter(setup.parameters),
+        startIndex: setup.startIndex,
+        endIndex: setup.endIndex,
+        thresholdPercent: setup.thresholdPercent,
+        entryLevelCap: setup.entryLevelCap,
+      );
+    } else {
+      _draftParameters = change.parametersAfter(_draftParameters);
+    }
+    if (!_currentUnitRemoved) {
+      final SessionItem? followed = change.itemAfter(item);
+      if (followed == null) {
+        _currentUnitRemoved = true;
+      } else {
+        _currentItem = followed;
+        if (change.editedAt(item.unitIndex)) {
+          _restartCard(followed);
+        }
+      }
+    }
+    _drawPastRemovedUnit();
+  }
+
+  /// Shows the card from its question again, unrated: nothing is recorded
+  /// for the presentation it replaces, and its unit time starts over.
+  void _restartCard(SessionItem item) {
+    _resetAnswerControllers(item);
+    _evaluation = null;
+    _selectedRating = AttemptRating.noCount;
+    _unitSeconds = 0;
+    _timeTonePlayed = false;
+    _level3Memorized = false;
+    _serveNonce += 1;
+  }
+
+  /// Whether a card whose unit was removed is waiting for the next question,
+  /// with a card due in front of the learner.
+  bool get _mayDrawPastRemovedUnit =>
+      _currentUnitRemoved &&
+      _currentItem != null &&
+      !_setupShown &&
+      !widget.hidden;
+
+  /// Draws the question after a card whose unit was removed, once a card
+  /// would be in front of the learner: not while the page is away or the
+  /// setup is shown over the session. Deferred a frame, because this is
+  /// reached from the shell's build.
+  void _drawPastRemovedUnit() {
+    if (!_mayDrawPastRemovedUnit) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_mayDrawPastRemovedUnit) {
+        return;
+      }
+      _currentUnitRemoved = false;
+      // Its question is gone, so there is no repeat of it to avoid.
+      _currentItem = null;
+      _selectNextItem();
+    });
+  }
+
   /// Goes back to the card of the session that exists: Continue on the setup
   /// screen, and Learn ▸ Continue.
   ///
@@ -747,6 +856,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         }
       });
     }
+    // A card whose unit was removed while the setup was shown gives way now.
+    _drawPastRemovedUnit();
     _reclaimFocus();
   }
 
@@ -754,6 +865,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   /// session's end. The page is left without a card, ready for a new one.
   void _endSession() {
     _currentItem = null;
+    _currentUnitRemoved = false;
     _evaluation = null;
     _setupShown = false;
     _sessionSetup = null;
@@ -1034,6 +1146,16 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         onCancel: _stepAway,
       );
     }
+    // The card's unit is gone; the next question is drawn after this frame.
+    if (_currentUnitRemoved) {
+      return const SizedBox.shrink();
+    }
+    // Away from the screen, after the deck was edited, the card stands as it
+    // was left: its positions are caught up with only on return.
+    final Widget? lastCard = _lastCard;
+    if (lastCard != null && !identical(_sessionUnits, widget.deck.units)) {
+      return lastCard;
+    }
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
@@ -1046,7 +1168,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     // so rating it moves its seconds into the stored figures without the
     // pills moving.
     final int runningSeconds = unitLearningSeconds(_unitSeconds);
-    return _SessionView(
+    return _lastCard = _SessionView(
       deck: widget.deck,
       statistics: widget.statistics,
       speechPlan: speechPlan,
