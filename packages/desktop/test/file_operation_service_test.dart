@@ -328,7 +328,7 @@ void main() {
 
       await temp.delete(recursive: true);
     });
-    test('clearing flushes the sitting to its file, then releases it', () async {
+    test('clearing flushes the statistics to their file, then releases it', () async {
       final Directory temp = await Directory.systemTemp.createTemp(
         'learn_anywhere_clear_flush',
       );
@@ -357,7 +357,7 @@ void main() {
         document,
       );
 
-      // The sitting the student just finished survives on disk, holding the
+      // The session the student just finished survives on disk, holding the
       // numbers as they stood at the moment of the clear.
       final StatisticsFile onDisk = decodeStatisticsJson(
         await File(targetPath).readAsString(),
@@ -371,7 +371,7 @@ void main() {
       expect(cleared.statistics.single.direction1.attempts, 0);
 
       // The next answer lands in a new file stamped with the new session's
-      // start time, leaving the previous sitting's file byte for byte intact.
+      // start time, leaving the previous session's file byte for byte intact.
       final String nextTarget = service.timestampedStatisticsPath(
         deckPath,
         startedAt.add(const Duration(minutes: 20)),
@@ -404,9 +404,9 @@ void main() {
         deckPath,
         DateTime(2026, 8, 23, 9, 15, 0),
       );
-      // A file left over from an earlier sitting, with auto-saving since
+      // A file left over from an earlier session, with auto-saving since
       // switched off: clearing must not touch it.
-      await fixtureFile(targetPath).writeAsString('earlier sitting');
+      await fixtureFile(targetPath).writeAsString('earlier session');
       final DesktopDocument document = DesktopDocument(
         deck: singleUnitDeck(),
         statistics: const <UnitStats>[
@@ -423,7 +423,7 @@ void main() {
         document,
       );
 
-      expect(await File(targetPath).readAsString(), 'earlier sitting');
+      expect(await File(targetPath).readAsString(), 'earlier session');
       expect(Directory(p.dirname(targetPath)).listSync(), hasLength(1));
       expect(cleared.statistics.single.direction1.attempts, 0);
 
@@ -518,7 +518,7 @@ void main() {
       // Hashed on every write, exactly like a working `.sta`, so the record
       // can follow its units when the deck is edited elsewhere.
       expect(onDisk.perUnit.single.hash, isNotNull);
-      // The lifetime record is not a sitting, so it names no session mode.
+      // The lifetime record is not a session, so it names no session mode.
       expect(onDisk.lastSessionMode, isNull);
 
       await temp.delete(recursive: true);
@@ -800,7 +800,7 @@ void main() {
       // That path held no record to protect, so the write lands...
       expect(result.allTime, AllTimeWriteOutcome.written);
       // ...and having written it, the record now speaks for that file, so the
-      // rest of the sitting keeps flowing into it.
+      // rest of the session keeps flowing into it.
       expect(result.document.allTime.speaksFor(deckPath), isTrue);
 
       final StatisticsFile onDisk = decodeStatisticsJson(
@@ -1119,7 +1119,7 @@ void main() {
       // The record still speaks only for the deck it came from, so the writes
       // that follow are refused too rather than drifting into the wrong file.
       expect(result.document.allTime.speaksFor(targetPath), isFalse);
-      // ...and the refusal is remembered, so the rest of the sitting is not
+      // ...and the refusal is remembered, so the rest of the session is not
       // counted into nothing without the learner ever being told.
       expect(result.document.allTime.isRefused, isTrue);
 
@@ -1199,7 +1199,7 @@ void main() {
         await service.writeAllTimeStatistics(answered),
         AllTimeWriteOutcome.refused,
       );
-      // What the sitting is entitled to instead is being told, and the refusal
+      // What the session is entitled to instead is being told, and the refusal
       // survives everything the session goes on doing to the record.
       expect(answered.allTime.isRefused, isTrue);
       expect(answered.allTime.resized(deck.units.length).isRefused, isTrue);
@@ -1559,7 +1559,7 @@ void main() {
         0,
       );
 
-      // Clearing writes the sitting out with its time, then starts at zero.
+      // Clearing writes the session out with its time, then starts at zero.
       final DesktopDocument cleared = await service.clearCurrentStatistics(
         loaded.copyWith(autoSaveTargetPath: statsPath, autoSaveStatistics: true),
       );

@@ -231,7 +231,7 @@ three:
 
 `learningSeconds` is the learning time the record holds, as one whole number of
 seconds for the **whole deck** — there is no per-unit or per-direction split
-(ADR-0006). In a working file it is the **statistics time**: every sitting since
+(ADR-0006). In a working file it is the **statistics time**: every session since
 the current statistics were last cleared. In a lifetime file it is the **total
 time**.
 
@@ -250,7 +250,7 @@ time**.
   answer moves no counter but still adds its time, so it alone can create the
   file. Clearing the current statistics leaves it alone; only the
   learner-confirmed clear of the all-time record zeroes it. Lifetime files
-  written before the key read as `0`, so total time covers only sittings since
+  written before the key read as `0`, so total time covers only sessions since
   then.
 - **Loading a lifetime file by hand as the current statistics** takes its
   `learningSeconds` as the statistics time, along with its counters; the

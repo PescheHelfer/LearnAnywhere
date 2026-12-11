@@ -33,7 +33,7 @@ LearnAnywhereSettings nextSettingsForSave({
     almostEnabled: queryOptions.almostEnabled,
     almostThreshold: queryOptions.almostThreshold,
     showUnitTime: queryOptions.showUnitTime,
-    showSittingTime: queryOptions.showSittingTime,
+    showSessionTime: queryOptions.showSessionTime,
     showStatisticsTime: queryOptions.showStatisticsTime,
     showTotalTime: queryOptions.showTotalTime,
     timeLimitSeconds: queryOptions.timeLimitSeconds,

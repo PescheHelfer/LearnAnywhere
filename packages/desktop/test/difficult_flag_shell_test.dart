@@ -422,7 +422,7 @@ void main() {
     });
   });
 
-  testWidgets('a flag write also saves unit edits pending from the sitting, '
+  testWidgets('a flag write also saves unit edits pending from the session, '
       'and those date the deck', (WidgetTester tester) async {
     final String deckPath = p.join(temp.path, 'pending.vok');
     File(deckPath).writeAsStringSync(

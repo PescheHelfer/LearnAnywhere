@@ -4,7 +4,7 @@ library;
 /// Formats [elapsed] as `m:ss` below an hour and `h:mm:ss` from an hour on,
 /// dropping any part second.
 ///
-/// Every time pill — unit, sitting, statistics and total time — shows its
+/// Every time pill — unit, session, statistics and total time — shows its
 /// figure this way, so a learner reads all clocks alike.
 String formatElapsedTime(Duration elapsed) {
   final int seconds = elapsed.inSeconds % 60;

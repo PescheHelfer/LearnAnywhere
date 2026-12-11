@@ -871,7 +871,7 @@ void main() {
 
       // A fresh deck seeds level 3 (Beginner): full solution shown, no input,
       // and the primary action is "Hide & type". Attempts here is the ladder's
-      // own deck-wide total, not a counter for this sitting.
+      // own deck-wide total, not a counter for this session.
       //
       // The session is restricted to unit 1, but the level pills count the whole
       // deck in the session's direction, so both units show — 2 of 2 items.
@@ -1293,7 +1293,7 @@ void main() {
       await tester.tap(find.text('Start session'));
       await tester.pumpAndSettle();
 
-      // Nothing has been answered in this sitting, yet the pills already carry
+      // Nothing has been answered in this session, yet the pills already carry
       // the deck's totals instead of starting from zero.
       expect(find.text('Attempts: 6'), findsOneWidget);
       expect(find.text('Accuracy: 4/6 (67%)'), findsOneWidget);
@@ -2054,7 +2054,7 @@ class _LevelLearningHarnessState extends State<_LevelLearningHarness> {
 
 /// Minimal shell for the non-ladder readout tests: it holds the statistics the
 /// page pushes back, exactly as the desktop shell's document does, so the live
-/// pills can be read against a deck total rather than a sitting's counter.
+/// pills can be read against a deck total rather than a session's counter.
 class _DrillHarness extends StatefulWidget {
   const _DrillHarness({
     required this.deck,

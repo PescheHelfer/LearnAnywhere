@@ -876,7 +876,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       almostEnabled: settings.almostEnabled,
       almostThreshold: settings.almostThreshold,
       showUnitTime: settings.showUnitTime,
-      showSittingTime: settings.showSittingTime,
+      showSessionTime: settings.showSessionTime,
       showStatisticsTime: settings.showStatisticsTime,
       showTotalTime: settings.showTotalTime,
       timeLimitSeconds: settings.timeLimitSeconds,
@@ -3425,7 +3425,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   ///
   /// The write goes through [DesktopFileService.writeDeck] like every other
   /// write of the open deck, so a flag alone leaves the last-edited date as it
-  /// is, while unit edits still pending from this sitting land with it and are
+  /// is, while unit edits still pending from this session land with it and are
   /// dated. A write that fails says so without interrupting the session; the
   /// flag stays in memory only, and goes out with the next write of the deck.
   /// A deck that has never been saved has no file yet: its flags ride along
@@ -3890,7 +3890,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       _endLearnSessionBeforeDeckChange();
       final LearnAnywhereMessage? maskStatus = await _readDeckIntoMemory(path);
       // A lifetime file that is there but unreadable outranks the mask note:
-      // it is the one that says this whole sitting will not reach the record,
+      // it is the one that says this whole session will not reach the record,
       // and the record refuses to be written over a file it never read.
       _setFileStatus(
         _document.allTime.isUnreadableAt(path)
@@ -4335,7 +4335,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       return;
     }
     // ...except for a deck's lifetime record, which is never offered: a stray
-    // keypress must not start writing a sitting's counters over the record.
+    // keypress must not start writing a session's counters over the record.
     // The load has already let go of the auto-save target, so answers from
     // here on go to a fresh timestamped file and the record stays a record.
     if (isAllTime) {
@@ -4358,7 +4358,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   }
 
   /// Warns before the `.sta` at [path] is loaded, when it turns out to hold a
-  /// deck's all-time record rather than an ordinary sitting.
+  /// deck's all-time record rather than an ordinary session.
   ///
   /// Returns whether loading should go ahead: true for any ordinary file, and
   /// for a lifetime file the learner accepted; false when they declined, or
@@ -4443,7 +4443,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     }
     // The live Attempts/Accuracy readouts are derived from these statistics,
     // so clearing them takes the pills back to zero with no counter to reset.
-    // The clear writes the sitting out to its auto-save target first, so a
+    // The clear writes the session out to its auto-save target first, so a
     // failed write reports and leaves the numbers alone rather than losing both.
     await _guardedFileOperation(() async {
       _document = await _clearCurrentStatistics();

@@ -212,7 +212,7 @@ _AnswerViewMode _nextAnswerViewMode(
 ///
 /// Sampled rather than measured, because the real figures do not exist when
 /// the content frame is computed — and because a frame that changed width as
-/// the counters ticked would move the mask under the learner mid-sitting.
+/// the counters ticked would move the mask under the learner mid-session.
 ///
 /// Only the widest single entry matters: the pills sit in a [Wrap] and are
 /// free to run onto a second line.
@@ -223,8 +223,8 @@ const List<(LearnAnywhereMessage, String)> _widestStatPills =
       (LearnAnywhereMessage.learnLiveRemaining, '9999 (9999)'),
       (LearnAnywhereMessage.learnLiveAccuracy, '9999/9999 (100%)'),
       (LearnAnywhereMessage.learnLiveUnitTime, '99:59:59'),
-      (LearnAnywhereMessage.learnLiveSittingTime, '99:59:59'),
-      // Accumulates over every sitting until the statistics are cleared.
+      (LearnAnywhereMessage.learnLiveSessionTime, '99:59:59'),
+      // Accumulates over every session until the statistics are cleared.
       (LearnAnywhereMessage.learnLiveStatisticsTime, '999:59:59'),
       // Accumulates over the deck's whole recorded life.
       (LearnAnywhereMessage.learnLiveTotalTime, '9999:59:59'),
@@ -450,13 +450,13 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   AnswerOutcome _outcome = AnswerOutcome.correct;
   AttemptRating _selectedRating = AttemptRating.noCount;
   // Runs for the page's whole life, whether or not a pill shows it: the unit
-  // time is what the sitting's learning time is made of.
+  // time is what the session's learning time is made of.
   late final Timer _unitTimer;
   int _unitSeconds = 0;
-  // The learning time of the units rated in this sitting — each one's unit
+  // The learning time of the units rated in this session — each one's unit
   // time, capped. Never stored. Extend session keeps it; Practice setup and
-  // Learn with last settings begin a new sitting at zero.
-  int _sittingSeconds = 0;
+  // Learn with last settings begin a new session at zero.
+  int _sessionSeconds = 0;
   // Whether the time-limit warning tone has already sounded for the current
   // unit; reset when a new unit is shown so the tone fires once per unit.
   bool _timeTonePlayed = false;
@@ -629,8 +629,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     if (widget.resetToSetupSignal != oldWidget.resetToSetupSignal) {
       _completed = false;
       _currentItem = null;
-      // It also ends the sitting; Extend session is the way to keep one going.
-      _sittingSeconds = 0;
+      // It also ends the session; Extend session is the way to keep one going.
+      _sessionSeconds = 0;
       _notifySessionActive(false);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _rootFocusNode.requestFocus();
@@ -653,8 +653,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       return;
     }
     _completed = false;
-    // A new sitting, even straight from the completion view.
-    _sittingSeconds = 0;
+    // A new session, even straight from the completion view.
+    _sessionSeconds = 0;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _currentItem == null) {
         unawaited(_startSession());
@@ -928,7 +928,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       answerFocusNodes: _answerFocusNodes,
       enteredAnswers: _lastEntered,
       unitSeconds: _unitSeconds,
-      sittingSeconds: _sittingSeconds + runningSeconds,
+      sessionSeconds: _sessionSeconds + runningSeconds,
       statisticsSeconds: widget.statisticsSeconds + runningSeconds,
       totalSeconds: widget.totalSeconds + runningSeconds,
       viewMode: _viewMode,
@@ -1648,7 +1648,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     // and its time; the shell queues the write asynchronously so it never
     // stalls the cycle.
     widget.onPersistStatistics?.call();
-    _sittingSeconds += learningSeconds;
+    _sessionSeconds += learningSeconds;
     _selectNextItem(statistics: recorded);
   }
 
@@ -1730,7 +1730,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   /// Whether a pill on screen reads the clock, so a tick must repaint.
   bool get _timePillShown =>
       widget.options.showUnitTime ||
-      widget.options.showSittingTime ||
+      widget.options.showSessionTime ||
       widget.options.showStatisticsTime ||
       widget.options.showTotalTime;
 
@@ -2207,7 +2207,7 @@ final class _SessionView extends StatelessWidget {
     required this.answerFocusNodes,
     required this.enteredAnswers,
     required this.unitSeconds,
-    required this.sittingSeconds,
+    required this.sessionSeconds,
     required this.statisticsSeconds,
     required this.totalSeconds,
     required this.viewMode,
@@ -2272,8 +2272,8 @@ final class _SessionView extends StatelessWidget {
   /// How long the unit on screen has been there, uncapped.
   final int unitSeconds;
 
-  /// The sitting's learning time so far, the unit on screen included.
-  final int sittingSeconds;
+  /// The session's learning time so far, the unit on screen included.
+  final int sessionSeconds;
 
   /// The current statistics' learning time, the unit on screen included.
   final int statisticsSeconds;
@@ -2361,7 +2361,7 @@ final class _SessionView extends StatelessWidget {
   /// Every pill is a **deck total in the session's direction** ([deckWideScope],
   /// [directionViewFor]): restricting the unit range narrows what is asked, not
   /// what is counted, so no two pills describe different populations. They are
-  /// also **derived from the statistics**, never counted per sitting, so they
+  /// also **derived from the statistics**, never counted per session, so they
   /// agree with the statistics screen for the same deck — its **View** on
   /// **Combined** for a Both session, on that direction otherwise — and survive
   /// leaving a session or restarting the app. Level Learning reads the ladder
@@ -2495,13 +2495,13 @@ final class _SessionView extends StatelessWidget {
         ),
       );
     }
-    if (options.showSittingTime) {
+    if (options.showSessionTime) {
       timePills.add(
         _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveSittingTime),
-          value: formatElapsedTime(Duration(seconds: sittingSeconds)),
+          label: messages.message(LearnAnywhereMessage.learnLiveSessionTime),
+          value: formatElapsedTime(Duration(seconds: sessionSeconds)),
           tooltip: messages.message(
-            LearnAnywhereMessage.learnLiveSittingTimeTooltip,
+            LearnAnywhereMessage.learnLiveSessionTimeTooltip,
           ),
         ),
       );

@@ -116,7 +116,7 @@ void main() {
   // The pill's value ticks while the test settles, so only its label is
   // matched.
   final Finder unitTimePill = find.textContaining('Unit time: ');
-  final Finder sittingTimePill = find.textContaining('Sitting time: ');
+  final Finder sessionTimePill = find.textContaining('Session time: ');
   final Finder statisticsTimePill = find.textContaining('Statistics time: ');
   final Finder totalTimePill = find.textContaining('Total time: ');
 
@@ -156,29 +156,29 @@ void main() {
     });
   });
 
-  testWidgets('the Sitting time option shows and hides the Sitting time pill', (
+  testWidgets('the Session time option shows and hides the Session time pill', (
     WidgetTester tester,
   ) async {
     await tester.runAsync(() async {
       await openDeck(tester);
       await startSession(tester);
-      expect(sittingTimePill, findsNothing);
+      expect(sessionTimePill, findsNothing);
 
-      await toggleOption(tester, 'Sitting time');
+      await toggleOption(tester, 'Session time');
       await startSession(tester);
-      expect(sittingTimePill, findsOneWidget);
+      expect(sessionTimePill, findsOneWidget);
       // Each option shows its own pill only.
       expect(unitTimePill, findsNothing);
       expect(
         decodeSettingsJson(
           File(settingsPath).readAsStringSync(),
-        ).showSittingTime,
+        ).showSessionTime,
         isTrue,
       );
 
-      await toggleOption(tester, 'Sitting time');
+      await toggleOption(tester, 'Session time');
       await startSession(tester);
-      expect(sittingTimePill, findsNothing);
+      expect(sessionTimePill, findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
@@ -195,7 +195,7 @@ void main() {
         await startSession(tester);
         expect(statisticsTimePill, findsOneWidget);
         expect(unitTimePill, findsNothing);
-        expect(sittingTimePill, findsNothing);
+        expect(sessionTimePill, findsNothing);
         expect(
           decodeSettingsJson(
             File(settingsPath).readAsStringSync(),
@@ -223,7 +223,7 @@ void main() {
       await startSession(tester);
       expect(totalTimePill, findsOneWidget);
       expect(unitTimePill, findsNothing);
-      expect(sittingTimePill, findsNothing);
+      expect(sessionTimePill, findsNothing);
       expect(statisticsTimePill, findsNothing);
       expect(
         decodeSettingsJson(File(settingsPath).readAsStringSync()).showTotalTime,
@@ -296,7 +296,7 @@ void main() {
 
   testWidgets(
     'each answer saves its time into the session file, and a unit left '
-    'unrated when the sitting ends adds nothing',
+    'unrated when the session ends adds nothing',
     (WidgetTester tester) async {
       prefs.setAutoSaveStats(true);
       File(settingsPath).writeAsStringSync(
@@ -305,7 +305,7 @@ void main() {
         ),
       );
 
-      /// The one timestamped session file the sitting writes to.
+      /// The one timestamped session file the session writes to.
       File sessionFile() {
         final RegExp pattern = DeckPaths.timestampedStatisticsPattern(
           deckPath,
@@ -337,7 +337,7 @@ void main() {
         final int saved = savedSeconds();
         expect(saved, greaterThanOrEqualTo(2));
 
-        // The second unit runs as long again, is never rated, and the sitting
+        // The second unit runs as long again, is never rated, and the session
         // ends.
         expect(find.text('Check'), findsOneWidget);
         await Future<void>.delayed(const Duration(milliseconds: 2200));

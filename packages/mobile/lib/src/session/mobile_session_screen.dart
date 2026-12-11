@@ -378,7 +378,7 @@ final class _MobileSessionHeader extends StatelessWidget {
     );
     // Deck total in the session's direction, matching desktop's live pills and
     // the statistics screen for this deck — never a narrower, range-restricted
-    // slice and never a per-sitting counter. See deckWideScope/directionViewFor
+    // slice and never a per-session counter. See deckWideScope/directionViewFor
     // in engine.dart. Remaining's session figure is the one exception, and
     // the readout keeps it apart.
     final StatisticsDirectionView view = directionViewFor(
@@ -1242,7 +1242,7 @@ String _learnUnitHeader(
 /// a whole-number percentage.
 ///
 /// The **working record** — the deck's `.sta` counters, which persist across
-/// sittings and app restarts — never a per-sitting tally and never the
+/// sessions and app restarts — never a per-session tally and never the
 /// lifetime record. Read through the core helpers so the phone and the
 /// desktop cannot drift apart on the lookup or the rounding.
 String _unitAccuracyLabel(

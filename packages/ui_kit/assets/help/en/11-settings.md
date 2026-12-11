@@ -23,7 +23,7 @@ check an answer; changing one mid-session takes effect immediately.
 | Wrong-answer ceiling | Off | See below |
 | Wrong-answer ceiling value | 10 | Value for the ceiling above |
 | Unit time | Off | Shows the **Unit time** pill: how long the current unit has been on screen |
-| Sitting time | Off | Shows the **Sitting time** pill: this sitting's learning time, each rated unit counted at most five minutes |
+| Session time | Off | Shows the **Session time** pill: this session's learning time, each rated unit counted at most five minutes |
 | Statistics time | Off | Shows the **Statistics time** pill: the learning time the current statistics hold since they were last cleared, counted the same way |
 | Total time | Off | Shows the **Total time** pill: the learning time the all-time statistics hold, counted the same way; it counts only from the program version that began keeping it |
 | Time limit (seconds) | 0 (no limit) | When one unit's time reaches it, a tone sounds and the **Unit time** pill is highlighted; the session goes on. Needs **Unit time** on |
@@ -92,7 +92,7 @@ interface smaller.
 **Options ▸ Centred content frame** puts each screen's content into a *content frame* — a
 box of its own, sitting in the middle of the window — instead of pinning it to the top-left
 corner. On a maximised window on a large monitor that is the difference between reading from
-the middle of the screen and holding your gaze on one corner for a whole sitting. It is off
+the middle of the screen and holding your gaze on one corner for a whole session. It is off
 from the start, so content spans the full width until you tick it.
 
 Centring is sideways only. The content still starts at the top of the window, deliberately:

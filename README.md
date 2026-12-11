@@ -73,7 +73,7 @@ with several steps. Learn Anywhere was made for this kind of material.
 - **Statistics that mean something.** Per-unit, per-direction accuracy grouped into
   seven buckets, with a unit list you can filter and then save as a new deck of
   exactly the items you keep getting wrong. They also keep your learning time: time
-  pills in a session show the unit, the sitting, the current statistics and the deck's
+  pills in a session show the unit, the session, the current statistics and the deck's
   all-time total, each one optional.
 - **Difficult units.** Mark a unit difficult per direction with F12 (in a session or in
   the unit editor) or in bulk from the unit list, or let the program detect them from

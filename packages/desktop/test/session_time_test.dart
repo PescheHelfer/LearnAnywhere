@@ -6,13 +6,13 @@ import 'package:learn_anywhere_desktop/src/learn/desktop_query_options.dart';
 import 'package:learn_anywhere_desktop/src/learn/learn_session_page.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 
-// The Sitting and Statistics time pills, driven by the fake clock: every step
+// The Session and Statistics time pills, driven by the fake clock: every step
 // below pumps without advancing time unless a test says how long the learner
 // took, so a pill's reading is exactly the seconds the test let pass.
 
 const DesktopQueryOptions _bothClocks = DesktopQueryOptions(
   showUnitTime: true,
-  showSittingTime: true,
+  showSessionTime: true,
 );
 
 const SessionParameters _thinkOnly = SessionParameters(
@@ -75,21 +75,21 @@ void main() {
     await step(tester);
   }
 
-  testWidgets('the Sitting time pill appears exactly when its option is on', (
+  testWidgets('the Session time pill appears exactly when its option is on', (
     WidgetTester tester,
   ) async {
     await open(tester, options: const DesktopQueryOptions());
     await start(tester);
-    expect(find.textContaining('Sitting time'), findsNothing);
+    expect(find.textContaining('Session time'), findsNothing);
 
-    await open(tester, options: const DesktopQueryOptions(showSittingTime: true));
+    await open(tester, options: const DesktopQueryOptions(showSessionTime: true));
     await start(tester);
-    expect(find.text('Sitting time: 0:00'), findsOneWidget);
+    expect(find.text('Session time: 0:00'), findsOneWidget);
     // Shown on its own: the unit clock is a separate option.
     expect(find.textContaining('Unit time'), findsNothing);
     expect(
       find.byTooltip(
-        "This sitting's learning time: the time of every unit you rated, "
+        "This session's learning time: the time of every unit you rated, "
         'each counted at most five minutes.',
       ),
       findsOneWidget,
@@ -97,32 +97,32 @@ void main() {
   });
 
   testWidgets(
-    'the Sitting time pill ticks with the unit clock and does not jump when '
+    'the Session time pill ticks with the unit clock and does not jump when '
     'the unit is rated',
     (WidgetTester tester) async {
       await open(tester);
       await start(tester);
-      expect(find.text('Sitting time: 0:00'), findsOneWidget);
+      expect(find.text('Session time: 0:00'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 7));
       expect(find.text('Unit time: 0:07'), findsOneWidget);
-      expect(find.text('Sitting time: 0:07'), findsOneWidget);
+      expect(find.text('Session time: 0:07'), findsOneWidget);
 
       await rateThinkOnly(tester, 'Knew it');
       await continueToNext(tester);
       expect(find.textContaining('Unit 2/2'), findsOneWidget);
-      // The unit clock starts afresh; the sitting keeps what it showed.
+      // The unit clock starts afresh; the session keeps what it showed.
       expect(find.text('Unit time: 0:00'), findsOneWidget);
-      expect(find.text('Sitting time: 0:07'), findsOneWidget);
+      expect(find.text('Session time: 0:07'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 3));
       expect(find.text('Unit time: 0:03'), findsOneWidget);
-      expect(find.text('Sitting time: 0:10'), findsOneWidget);
+      expect(find.text('Session time: 0:10'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'a unit rated after six minutes adds five to the sitting time, while the '
+    'a unit rated after six minutes adds five to the session time, while the '
     'Unit time pill still shows six',
     (WidgetTester tester) async {
       await open(tester);
@@ -131,14 +131,14 @@ void main() {
       await tester.pump(const Duration(minutes: 6));
       expect(find.text('Unit time: 6:00'), findsOneWidget);
       // Capped live as well, so rating it cannot make the pill jump back.
-      expect(find.text('Sitting time: 5:00'), findsOneWidget);
+      expect(find.text('Session time: 5:00'), findsOneWidget);
 
       await rateThinkOnly(tester, 'Knew it');
       await continueToNext(tester);
-      expect(find.text('Sitting time: 5:00'), findsOneWidget);
+      expect(find.text('Session time: 5:00'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 10));
-      expect(find.text('Sitting time: 5:10'), findsOneWidget);
+      expect(find.text('Session time: 5:10'), findsOneWidget);
     },
   );
 
@@ -151,10 +151,10 @@ void main() {
     await tester.pump(const Duration(seconds: 20));
     await rateThinkOnly(tester, 'No count');
     await continueToNext(tester);
-    expect(find.text('Sitting time: 0:20'), findsOneWidget);
+    expect(find.text('Session time: 0:20'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('Sitting time: 0:25'), findsOneWidget);
+    expect(find.text('Session time: 0:25'), findsOneWidget);
   });
 
   testWidgets('a typed answer adds its time', (WidgetTester tester) async {
@@ -173,10 +173,10 @@ void main() {
     await tester.tap(find.text('Check'));
     await step(tester);
     await continueToNext(tester);
-    expect(find.text('Sitting time: 0:12'), findsOneWidget);
+    expect(find.text('Session time: 0:12'), findsOneWidget);
   });
 
-  testWidgets('a Level-Learning sitting counts as well', (
+  testWidgets('a Level-Learning session counts as well', (
     WidgetTester tester,
   ) async {
     await open(
@@ -200,11 +200,11 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.f10);
     await step(tester);
     await continueToNext(tester);
-    expect(find.text('Sitting time: 0:09'), findsOneWidget);
+    expect(find.text('Session time: 0:09'), findsOneWidget);
   });
 
   /// Answers both units, 30 and 15 seconds, so the once-through session
-  /// reaches its completion view with 0:45 of sitting time.
+  /// reaches its completion view with 0:45 of session time.
   Future<void> finishSession(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 30));
     await rateThinkOnly(tester, 'Knew it');
@@ -218,7 +218,7 @@ void main() {
   _HarnessState harness(WidgetTester tester) =>
       tester.state<_HarnessState>(find.byType(_Harness));
 
-  testWidgets('Extend session continues the sitting', (
+  testWidgets('Extend session continues the session', (
     WidgetTester tester,
   ) async {
     await open(tester);
@@ -228,13 +228,13 @@ void main() {
     await tester.tap(find.text('Extend session'));
     await step(tester);
     await start(tester);
-    expect(find.text('Sitting time: 0:45'), findsOneWidget);
+    expect(find.text('Session time: 0:45'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('Sitting time: 0:50'), findsOneWidget);
+    expect(find.text('Session time: 0:50'), findsOneWidget);
   });
 
-  testWidgets('Practice setup starts a new sitting at zero', (
+  testWidgets('Practice setup starts a new session at zero', (
     WidgetTester tester,
   ) async {
     await open(tester);
@@ -247,7 +247,7 @@ void main() {
     harness(tester).choosePracticeSetup();
     await step(tester);
     await start(tester);
-    expect(find.text('Sitting time: 0:00'), findsOneWidget);
+    expect(find.text('Session time: 0:00'), findsOneWidget);
 
     // And after Extend session, which it overrides.
     await finishSession(tester);
@@ -256,10 +256,10 @@ void main() {
     harness(tester).choosePracticeSetup();
     await step(tester);
     await start(tester);
-    expect(find.text('Sitting time: 0:00'), findsOneWidget);
+    expect(find.text('Session time: 0:00'), findsOneWidget);
   });
 
-  testWidgets('Learn with last settings starts a new sitting at zero', (
+  testWidgets('Learn with last settings starts a new session at zero', (
     WidgetTester tester,
   ) async {
     await open(tester);
@@ -269,7 +269,7 @@ void main() {
     harness(tester).learnWithLastSettings();
     await step(tester);
     expect(find.textContaining('Unit 1/2'), findsOneWidget);
-    expect(find.text('Sitting time: 0:00'), findsOneWidget);
+    expect(find.text('Session time: 0:00'), findsOneWidget);
   });
 
   group('Statistics time', () {
@@ -297,7 +297,7 @@ void main() {
       expect(find.text('Statistics time: 1:01:05'), findsOneWidget);
       // Shown on its own: the other clocks are separate options.
       expect(find.textContaining('Unit time'), findsNothing);
-      expect(find.textContaining('Sitting time'), findsNothing);
+      expect(find.textContaining('Session time'), findsNothing);
       expect(
         find.byTooltip(
           'The learning time held by the current statistics since they were '
@@ -347,7 +347,7 @@ void main() {
       expect(harness(tester).statisticsSeconds, 320);
     });
 
-    testWidgets('ending the sitting with the unit unrated keeps none of the '
+    testWidgets('ending the session with the unit unrated keeps none of the '
         'seconds the pill showed for it', (WidgetTester tester) async {
       await open(tester, options: statisticsClock, statisticsSeconds: 100);
       await start(tester);
@@ -363,7 +363,7 @@ void main() {
       await step(tester);
       expect(harness(tester).statisticsSeconds, 120);
 
-      // Unlike the sitting, the statistics time outlives the sitting.
+      // Unlike the session time, the statistics time outlives the session.
       await start(tester);
       expect(find.text('Statistics time: 2:00'), findsOneWidget);
     });
@@ -372,13 +372,13 @@ void main() {
   group('the time pills break as one group', () {
     const DesktopQueryOptions allClocks = DesktopQueryOptions(
       showUnitTime: true,
-      showSittingTime: true,
+      showSessionTime: true,
       showStatisticsTime: true,
       showTotalTime: true,
     );
     const List<String> timeLabels = <String>[
       'Unit time',
-      'Sitting time',
+      'Session time',
       'Statistics time',
       'Total time',
     ];
@@ -436,7 +436,7 @@ void main() {
       expect(find.text('Total time: 12:34:56'), findsOneWidget);
       // Shown on its own: the other clocks are separate options.
       expect(find.textContaining('Unit time'), findsNothing);
-      expect(find.textContaining('Sitting time'), findsNothing);
+      expect(find.textContaining('Session time'), findsNothing);
       expect(find.textContaining('Statistics time'), findsNothing);
       expect(
         find.byTooltip(
@@ -555,7 +555,7 @@ class _HarnessState extends State<_Harness> {
 
 const LearningDeck _deck = LearningDeck(
   mask: LearningMask(
-    maskId: 'm_new_sitting-time-fixture',
+    maskId: 'm_new_session-time-fixture',
     name: 'Fixture',
     direction1Label: 'A',
     direction2Label: 'B',

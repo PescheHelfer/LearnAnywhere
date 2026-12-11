@@ -50,7 +50,7 @@ current position on the ladder.
 Occasionally the screen shows a standing warning in the all-time scope: **These all-time
 statistics are no longer being saved: the file in the deck's statistics folder belongs
 to another deck, or could not be read.** The program never overwrites a lifetime file it did not manage
-to read, so from that point on this sitting is counted on screen only. Opening the deck
+to read, so from that point on this session is counted on screen only. Opening the deck
 again from where it now sits is what restores the recording.
 
 ## Clearing a record

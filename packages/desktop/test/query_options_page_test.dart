@@ -49,7 +49,7 @@ void main() {
       'Wrong-answer ceiling value',
       'Time display',
       'Unit time',
-      'Sitting time',
+      'Session time',
       'Statistics time',
       'Total time',
       'Time limit (seconds)',
@@ -117,7 +117,7 @@ void main() {
     for (final String tooltip in <String>[
       ('Shows how long the current unit has been on screen: the real time, '
           'with no cap. The time limit below applies to it.'),
-      ("Shows this sitting's learning time: the time of every unit you rate, "
+      ("Shows this session's learning time: the time of every unit you rate, "
           'each counted at most five minutes.'),
       ('Shows the learning time held by the current statistics since they '
           'were last cleared: the time of every unit you rate, each counted at '

@@ -160,7 +160,7 @@ final class DesktopFileService {
   ///
   /// The returned document carries what became of the record, both ways: a
   /// write that landed earns it authority over the target, and one that was
-  /// refused is remembered on it, so the sitting that carries on afterwards is
+  /// refused is remembered on it, so the session that carries on afterwards is
   /// not silently accumulating into nothing.
   Future<DeckSaveResult> saveDeck(
     DesktopDocument current, {
@@ -721,18 +721,18 @@ final class DesktopFileService {
     );
   }
 
-  /// Clears all current statistics, writing the sitting being cleared out to
+  /// Clears all current statistics, writing the statistics being cleared out to
   /// its auto-save target first and then letting go of that target.
   ///
   /// Both halves matter. Without the flush the target still points at the
-  /// finished sitting's timestamped file and the very next answer overwrites it
+  /// finished session's timestamped file and the very next answer overwrites it
   /// with counters starting from zero — the one action for starting fresh would
   /// also be the action that destroys the history. Releasing the target is what
   /// sends the next session down the "no target yet" path in
   /// `_ensureAutoSaveTargetForSession`, which mints a file stamped with the time
   /// that session started rather than reusing the old stamp. The statistics path
   /// goes with it: the cleared numbers live in no file, so a plain "Save stats"
-  /// must ask rather than silently overwrite the sitting just preserved.
+  /// must ask rather than silently overwrite the statistics just preserved.
   ///
   /// Nothing is written when auto-saving is off, when no target is set, or when
   /// no deck is open — the option governs whether a session file exists at all,
@@ -1102,7 +1102,7 @@ LocalTimestamp? _lastEditedEvidence(String text, DateTime modified) {
 /// happens; a per-answer write cannot interrupt a live session, so it marks
 /// the record instead ([AllTimeRecord.refusedAt]) and the all-time statistics
 /// say so for as long as the state lasts. What must never happen again is the
-/// third option: nobody reading it, and the rest of the sitting accumulating
+/// third option: nobody reading it, and the rest of the session accumulating
 /// into a record that will never be written.
 enum AllTimeWriteOutcome {
   /// The record was written to `<deck>_alltime.sta`.

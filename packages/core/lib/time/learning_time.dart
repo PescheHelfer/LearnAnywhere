@@ -14,7 +14,7 @@ const int kUnitLearningSecondsCap = 300;
 /// The learning time a unit adds when it is rated, from its unit time
 /// [unitSeconds]: that time, but never more than [kUnitLearningSecondsCap].
 ///
-/// Sitting, statistics and total time all grow by exactly this, so the three
+/// Session, statistics and total time all grow by exactly this, so the three
 /// can never disagree about one unit.
 int unitLearningSeconds(int unitSeconds) =>
     min(unitSeconds, kUnitLearningSecondsCap);

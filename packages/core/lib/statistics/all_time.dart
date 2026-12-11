@@ -341,7 +341,7 @@ enum AllTimeOrigin {
   /// path: writing there creates the file rather than replacing one.
   ///
   /// The observation is made once, when the deck opens, and holds for the
-  /// sitting. A lifetime file appearing for an already-open deck — a second
+  /// session. A lifetime file appearing for an already-open deck — a second
   /// instance of the app, a sync client restoring one — is therefore written
   /// over rather than noticed. Catching that would mean re-reading before every
   /// answer, or tracking each write back into the record, and the file this
@@ -388,7 +388,7 @@ enum AllTimeOrigin {
 /// A refusal is not the end of the matter, because the learner keeps answering
 /// afterwards and those answers now reach nothing. So a refusal is remembered
 /// ([refusedPath], [isRefused]) rather than merely returned: the policy is
-/// unchanged, but the state it puts the sitting in is visible, and
+/// unchanged, but the state it puts the session in is visible, and
 /// [isUnreadableAt] separates its two causes so neither is reported as the
 /// other.
 final class AllTimeRecord {

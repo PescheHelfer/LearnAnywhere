@@ -113,21 +113,21 @@ accuracy** — the current unit's own figure — and, if enabled in
 been on screen. With a **Time limit (seconds)** set, a tone sounds and the pill is
 highlighted once a unit reaches it; the session goes on.
 
-**Sitting time**, also switched on in [Settings](11-settings.md#learning-options), is how
-long this sitting has been learning. Every unit you rate adds its unit time — a **No
+**Session time**, also switched on in [Settings](11-settings.md#learning-options), is how
+long you have been learning in this session. Every unit you rate adds its unit time — a **No
 count** rating too, and a card you rate yourself without typing — but one unit adds at
 most five minutes: beyond that you are taken to have been away, while **Unit time** keeps
 showing the real figure. The pill ticks every second while a unit is on screen — whether
 or not **Unit time** is shown — and rating the unit does not make it jump. A unit you leave unrated when you end
-the sitting adds nothing, even though the pill was already counting it. **Extend session**
-carries on with the same sitting; **Learn ▸ Practice setup** and **Learn ▸ Learn with last
+the session adds nothing, even though the pill was already counting it. **Extend session**
+carries on with the same session; **Learn ▸ Practice setup** and **Learn ▸ Learn with last
 settings** begin a new one at zero, in any mode. Nothing is kept once you leave.
 
 **Statistics time**, switched on in [Settings](11-settings.md#learning-options) as well,
-is the learning time the current statistics hold: every sitting since they were last
-cleared, counted exactly like **Sitting time** — it grows by just what the sitting adds,
+is the learning time the current statistics hold: every session since they were last
+cleared, counted exactly like **Session time** — it grows by just what the session adds,
 ticks along with it, does not jump when you rate, and a unit you leave unrated adds nothing
-to it either. Unlike the sitting, it is kept. Each answer saves it together with the
+to it either. Unlike the session, it is kept. Each answer saves it together with the
 statistics, so it is still there after you close and reopen the program; loading a session
 file brings back the time that file holds; and it goes back to zero only when the current
 statistics are cleared, as **Clear current stats...** does. It is one figure for the whole deck, whichever direction you are asked. The
@@ -136,7 +136,7 @@ Attempts**.
 
 **Total time**, the last of these options in [Settings](11-settings.md#learning-options),
 is the learning time the deck's [all-time statistics](09-statistics.md#the-two-records)
-hold: every sitting since that record began keeping time, counted exactly like **Sitting
+hold: every session since that record began keeping time, counted exactly like **Session
 time** and ticking along with it. It is the one figure of the all-time statistics shown
 during a session. Each answer saves it into the deck's all-time file, a **No count**
 rating too; clearing the current statistics leaves it alone, and only **Clear all-time
@@ -148,10 +148,10 @@ it misses the time exactly as it misses the answers, and the session goes on. Th
 **All-time** scope.
 
 **Attempts**, **Mastered**, **Remaining** and **Accuracy** each describe **the whole deck,
-in the direction this session asks** — not the sitting, and not the unit range. (The
+in the direction this session asks** — not only what you answered in this session, and not the unit range. (The
 readouts after them are deliberately narrower: **Unit accuracy** is about that one unit,
-**Unit time** times that one unit, starting afresh with each, and **Sitting time** covers
-this sitting alone. **Statistics time** and **Total time** are the ones that go wider: the
+**Unit time** times that one unit, starting afresh with each, and **Session time** covers
+this session alone. **Statistics time** and **Total time** are the ones that go wider: the
 whole deck, in both directions together.) Restricting the range
 narrows what you are asked, never what is counted, so the four figures standing side by
 side always describe
@@ -171,7 +171,7 @@ with **Both** a unit counts once per direction. Level Learning has no **Remainin
 Hover over any of these readouts to read what it counts.
 
 **Attempts** and **Accuracy** are read from the deck's statistics — they are not counters
-for this sitting. They open on whatever the deck has already recorded, keep their value
+for this session. They open on whatever the deck has already recorded, keep their value
 when you leave a session and start another, and are still there after you close and reopen
 the program. That makes them the same figures the [Statistics](09-statistics.md) screen
 reports as **Total Attempts** and **Correct Attempts** when its **Direction** switch matches the
@@ -228,7 +228,7 @@ that:
 - Marking a unit is not an edit: the deck's **Last edited** date on the workspace does
   not change.
 - The whole deck file is written, so any change you made in the unit editor during the
-  same sitting is saved along with the flag — and that change does move **Last edited**.
+  same session is saved along with the flag — and that change does move **Last edited**.
 
 If the file cannot be written — it is read-only, or its folder is gone — a message names
 the file and the session carries on. The flag is kept in memory only: use **File ▸ Save

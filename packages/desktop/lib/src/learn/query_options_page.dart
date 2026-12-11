@@ -238,14 +238,14 @@ final class QueryOptionsPage extends StatelessWidget {
       ),
       _SwitchOption(
         title: messages.message(
-          LearnAnywhereMessage.queryOptionShowSittingTime,
+          LearnAnywhereMessage.queryOptionShowSessionTime,
         ),
         tooltip: messages.message(
-          LearnAnywhereMessage.queryOptionShowSittingTimeTooltip,
+          LearnAnywhereMessage.queryOptionShowSessionTimeTooltip,
         ),
-        value: options.showSittingTime,
+        value: options.showSessionTime,
         onChanged: (bool value) {
-          onChanged(options.copyWith(showSittingTime: value));
+          onChanged(options.copyWith(showSessionTime: value));
         },
       ),
       _SwitchOption(

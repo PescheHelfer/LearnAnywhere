@@ -2870,7 +2870,7 @@ void main() {
         caseSensitive: true,
         accentSensitive: true,
         showUnitTime: true,
-        showSittingTime: false,
+        showSessionTime: false,
         showStatisticsTime: true,
         showTotalTime: true,
         timeLimitSeconds: 90,
@@ -2897,12 +2897,26 @@ void main() {
     test('each time pill flag round-trips on its own', () {
       for (final LearnAnywhereSettings settings in const <LearnAnywhereSettings>[
         LearnAnywhereSettings(showUnitTime: true),
-        LearnAnywhereSettings(showSittingTime: true),
+        LearnAnywhereSettings(showSessionTime: true),
         LearnAnywhereSettings(showStatisticsTime: true),
         LearnAnywhereSettings(showTotalTime: true),
       ]) {
         expect(decodeSettingsJson(encodeSettingsJson(settings)), settings);
       }
+    });
+
+    test('the session-time pill keeps its showSittingTime key on disk', () {
+      // The English name changed from Sitting time to Session time, but the
+      // settings file key stays, so a learner who shows the pill keeps it.
+      final LearnAnywhereSettings shown = decodeSettingsJson(
+        '{"format": "learn-anywhere/settings", "version": 1, '
+        '"showSittingTime": true}',
+      );
+      expect(shown.showSessionTime, isTrue);
+
+      final Map<String, Object?> encoded = encodeSettings(shown);
+      expect(encoded['showSittingTime'], isTrue);
+      expect(encoded.containsKey('showSessionTime'), isFalse);
     });
 
     test('a settings file from before the time pills keeps its clock as '
@@ -2912,7 +2926,7 @@ void main() {
         '"showClock": true}',
       );
       expect(clockOn.showUnitTime, isTrue);
-      expect(clockOn.showSittingTime, isFalse);
+      expect(clockOn.showSessionTime, isFalse);
       expect(clockOn.showStatisticsTime, isFalse);
       expect(clockOn.showTotalTime, isFalse);
 
@@ -2921,7 +2935,7 @@ void main() {
         '"showClock": false}',
       );
       expect(clockOff.showUnitTime, isFalse);
-      expect(clockOff.showSittingTime, isFalse);
+      expect(clockOff.showSessionTime, isFalse);
       expect(clockOff.showStatisticsTime, isFalse);
       expect(clockOff.showTotalTime, isFalse);
     });

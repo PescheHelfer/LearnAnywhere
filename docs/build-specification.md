@@ -583,7 +583,7 @@ Session flow:
 - **Case sensitive** — on/off.
 - **Accent sensitive** — on/off.
 - **Unit time** — running timer of the current unit, restarting with each (formerly
-  **Show clock**). Sitting, statistics and total time each have their own toggle too; see
+  **Show clock**). Session, statistics and total time each have their own toggle too; see
   [ADR-0006](adr/0006-learning-time-is-a-capped-deck-wide-total.md).
 - **Time limit** — warning tone after N seconds on one unit (0 = off).
 - **With answer input** — when off, the user cannot type; reveal + self-rate flow is used.

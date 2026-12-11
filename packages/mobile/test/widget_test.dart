@@ -405,7 +405,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Rating updates it at once, because it is read back from the working
-      // record rather than held in a per-sitting counter.
+      // record rather than held in a per-session counter.
       expect(find.text('Unit 1/1 - Unit accuracy: 3/4 (75%)'), findsOneWidget);
     },
   );
@@ -710,7 +710,7 @@ void main() {
       expect(find.text('Accuracy: 1/2 (50%)'), findsOneWidget);
 
       // Rating updates the figure immediately, because it is read from the
-      // statistics after every save rather than held in a per-sitting
+      // statistics after every save rather than held in a per-session
       // counter — whichever item was drawn, the deck total gains one
       // attempt and one correct.
       await tester.tap(find.text('Show answer'));

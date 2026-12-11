@@ -903,8 +903,8 @@ enum LearnAnywhereMessage {
   /// Tooltip of the Unit time pill.
   learnLiveUnitTimeTooltip,
 
-  /// Tooltip of the Sitting time pill.
-  learnLiveSittingTimeTooltip,
+  /// Tooltip of the Session time pill.
+  learnLiveSessionTimeTooltip,
 
   /// Tooltip of the Statistics time pill.
   learnLiveStatisticsTimeTooltip,
@@ -971,15 +971,15 @@ enum LearnAnywhereMessage {
   /// Label of the Unit time pill: how long the current unit has been shown.
   learnLiveUnitTime,
 
-  /// Label of the Sitting time pill: this learning session's learning time.
-  learnLiveSittingTime,
+  /// Label of the Session time pill: this learning session's learning time.
+  learnLiveSessionTime,
 
   /// Label of the Statistics time pill: the learning time the current
   /// statistics hold.
   learnLiveStatisticsTime,
 
   /// Label of the Total time pill: the learning time the all-time statistics
-  /// hold — the one lifetime figure shown during a sitting.
+  /// hold — the one lifetime figure shown during a session.
   learnLiveTotalTime,
 
   /// Current unit header.
@@ -1042,8 +1042,8 @@ enum LearnAnywhereMessage {
   /// Option showing the Unit time pill while learning.
   queryOptionShowUnitTime,
 
-  /// Option showing the Sitting time pill while learning.
-  queryOptionShowSittingTime,
+  /// Option showing the Session time pill while learning.
+  queryOptionShowSessionTime,
 
   /// Option showing the Statistics time pill while learning.
   queryOptionShowStatisticsTime,
@@ -1067,8 +1067,8 @@ enum LearnAnywhereMessage {
   /// Tooltip of the Unit time option.
   queryOptionShowUnitTimeTooltip,
 
-  /// Tooltip of the Sitting time option.
-  queryOptionShowSittingTimeTooltip,
+  /// Tooltip of the Session time option.
+  queryOptionShowSessionTimeTooltip,
 
   /// Tooltip of the Statistics time option.
   queryOptionShowStatisticsTimeTooltip,
@@ -1723,7 +1723,7 @@ enum LearnAnywhereMessage {
   fileSaveDeckAllTimeKept,
 
   /// Warning on open: the deck's all-time statistics file is there but could
-  /// not be read, so it is left untouched and this sitting will not reach it.
+  /// not be read, so it is left untouched and this session will not reach it.
   fileAllTimeUnreadable,
 
   /// Clear units success message.
@@ -2274,8 +2274,8 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnLiveUnitTimeTooltip:
           'Time spent on this unit. At the time limit a tone sounds and the '
           'clock is highlighted.',
-      LearnAnywhereMessage.learnLiveSittingTimeTooltip:
-          "This sitting's learning time: the time of every unit you rated, "
+      LearnAnywhereMessage.learnLiveSessionTimeTooltip:
+          "This session's learning time: the time of every unit you rated, "
           'each counted at most five minutes.',
       LearnAnywhereMessage.learnLiveStatisticsTimeTooltip:
           'The learning time held by the current statistics since they were '
@@ -2308,10 +2308,10 @@ final class LearnAnywhereCatalog {
           'is lost when you close the program. ({detail})',
       LearnAnywhereMessage.learnDetectedWriteFailed:
           'Could not write "{file}", so the automatic flags found when the '
-          'sitting ended are not saved. Your statistics are not affected. Use '
+          'session ended are not saved. Your statistics are not affected. Use '
           'File ▸ Save deck once the file can be written again. ({detail})',
       LearnAnywhereMessage.learnLiveUnitTime: 'Unit time',
-      LearnAnywhereMessage.learnLiveSittingTime: 'Sitting time',
+      LearnAnywhereMessage.learnLiveSessionTime: 'Session time',
       LearnAnywhereMessage.learnLiveStatisticsTime: 'Statistics time',
       LearnAnywhereMessage.learnLiveTotalTime: 'Total time',
       LearnAnywhereMessage.learnUnitHeader: 'Unit {index}/{total}',
@@ -2340,7 +2340,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.queryOptionAlmostThreshold:
           "'Almost' similarity threshold (%)",
       LearnAnywhereMessage.queryOptionShowUnitTime: 'Unit time',
-      LearnAnywhereMessage.queryOptionShowSittingTime: 'Sitting time',
+      LearnAnywhereMessage.queryOptionShowSessionTime: 'Session time',
       LearnAnywhereMessage.queryOptionShowStatisticsTime: 'Statistics time',
       LearnAnywhereMessage.queryOptionShowTotalTime: 'Total time',
       LearnAnywhereMessage.queryOptionTimeLimit: 'Time limit (seconds)',
@@ -2350,8 +2350,8 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.queryOptionShowUnitTimeTooltip:
           'Shows how long the current unit has been on screen: the real time, '
           'with no cap. The time limit below applies to it.',
-      LearnAnywhereMessage.queryOptionShowSittingTimeTooltip:
-          "Shows this sitting's learning time: the time of every unit you "
+      LearnAnywhereMessage.queryOptionShowSessionTimeTooltip:
+          "Shows this session's learning time: the time of every unit you "
           'rate, each counted at most five minutes.',
       LearnAnywhereMessage.queryOptionShowStatisticsTimeTooltip:
           'Shows the learning time held by the current statistics since they '
@@ -2653,7 +2653,7 @@ final class LearnAnywhereCatalog {
           'new location to carry on recording them.',
       LearnAnywhereMessage.fileAllTimeUnreadable:
           'The all-time statistics could not be read. The file is left '
-          'untouched, and this sitting is not added to it.',
+          'untouched, and this session is not added to it.',
       LearnAnywhereMessage.fileLoadMaskDone: 'Mask loaded.',
       LearnAnywhereMessage.fileSaveMaskDone: 'Mask saved.',
       LearnAnywhereMessage.filePickerDeckType: 'Vocabulary decks (*.vok)',
@@ -3201,7 +3201,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnLiveUnitTimeTooltip:
           'Zeit für diese Einheit. Beim Zeitlimit ertönt ein Signal und die '
           'Uhr wird hervorgehoben.',
-      LearnAnywhereMessage.learnLiveSittingTimeTooltip:
+      LearnAnywhereMessage.learnLiveSessionTimeTooltip:
           'Lernzeit dieser Sitzung: die Zeit jeder bewerteten Einheit, jede '
           'höchstens fünf Minuten gezählt.',
       LearnAnywhereMessage.learnLiveStatisticsTimeTooltip:
@@ -3246,7 +3246,7 @@ final class LearnAnywhereCatalog {
           'Datei ▸ Lerneinheiten speichern, sobald die Datei wieder '
           'beschreibbar ist. ({detail})',
       LearnAnywhereMessage.learnLiveUnitTime: 'Einheitszeit',
-      LearnAnywhereMessage.learnLiveSittingTime: 'Sitzungszeit',
+      LearnAnywhereMessage.learnLiveSessionTime: 'Sitzungszeit',
       LearnAnywhereMessage.learnLiveStatisticsTime: 'Statistikzeit',
       LearnAnywhereMessage.learnLiveTotalTime: 'Allzeit',
       LearnAnywhereMessage.learnUnitHeader: 'Einheit {index}/{total}',
@@ -3276,7 +3276,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.queryOptionAlmostThreshold:
           'Ähnlichkeitsschwelle für „Fast“ (%)',
       LearnAnywhereMessage.queryOptionShowUnitTime: 'Einheitszeit',
-      LearnAnywhereMessage.queryOptionShowSittingTime: 'Sitzungszeit',
+      LearnAnywhereMessage.queryOptionShowSessionTime: 'Sitzungszeit',
       LearnAnywhereMessage.queryOptionShowStatisticsTime: 'Statistikzeit',
       LearnAnywhereMessage.queryOptionShowTotalTime: 'Allzeit',
       LearnAnywhereMessage.queryOptionTimeLimit: 'Zeitlimit (Sekunden)',
@@ -3287,7 +3287,7 @@ final class LearnAnywhereCatalog {
           'Zeigt, wie lange die aktuelle Einheit schon auf dem Bildschirm '
           'steht: die tatsächliche Zeit, ohne Obergrenze. Das Zeitlimit unten '
           'gilt für sie.',
-      LearnAnywhereMessage.queryOptionShowSittingTimeTooltip:
+      LearnAnywhereMessage.queryOptionShowSessionTimeTooltip:
           'Zeigt die Lernzeit dieser Sitzung: die Zeit jeder bewerteten '
           'Einheit, jede höchstens fünf Minuten gezählt.',
       LearnAnywhereMessage.queryOptionShowStatisticsTimeTooltip:

@@ -11,7 +11,7 @@ final class DesktopQueryOptions {
     this.almostEnabled = false,
     this.almostThreshold = kDefaultAlmostThreshold,
     this.showUnitTime = false,
-    this.showSittingTime = false,
+    this.showSessionTime = false,
     this.showStatisticsTime = false,
     this.showTotalTime = false,
     this.timeLimitSeconds = 0,
@@ -45,8 +45,8 @@ final class DesktopQueryOptions {
   /// limit measures.
   final bool showUnitTime;
 
-  /// Whether the learning screen shows the Sitting time pill.
-  final bool showSittingTime;
+  /// Whether the learning screen shows the Session time pill.
+  final bool showSessionTime;
 
   /// Whether the learning screen shows the Statistics time pill.
   final bool showStatisticsTime;
@@ -102,7 +102,7 @@ final class DesktopQueryOptions {
     bool? almostEnabled,
     double? almostThreshold,
     bool? showUnitTime,
-    bool? showSittingTime,
+    bool? showSessionTime,
     bool? showStatisticsTime,
     bool? showTotalTime,
     int? timeLimitSeconds,
@@ -121,7 +121,7 @@ final class DesktopQueryOptions {
       almostEnabled: almostEnabled ?? this.almostEnabled,
       almostThreshold: almostThreshold ?? this.almostThreshold,
       showUnitTime: showUnitTime ?? this.showUnitTime,
-      showSittingTime: showSittingTime ?? this.showSittingTime,
+      showSessionTime: showSessionTime ?? this.showSessionTime,
       showStatisticsTime: showStatisticsTime ?? this.showStatisticsTime,
       showTotalTime: showTotalTime ?? this.showTotalTime,
       timeLimitSeconds: timeLimitSeconds ?? this.timeLimitSeconds,

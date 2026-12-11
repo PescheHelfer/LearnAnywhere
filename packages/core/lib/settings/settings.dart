@@ -189,7 +189,7 @@ final class LearnAnywhereSettings {
     this.almostEnabled = true,
     this.almostThreshold = kDefaultAlmostThreshold,
     this.showUnitTime = false,
-    this.showSittingTime = false,
+    this.showSessionTime = false,
     this.showStatisticsTime = false,
     this.showTotalTime = false,
     this.timeLimitSeconds = 0,
@@ -240,8 +240,8 @@ final class LearnAnywhereSettings {
   /// measures.
   final bool showUnitTime;
 
-  /// Whether the learning screen shows the **sitting time** pill.
-  final bool showSittingTime;
+  /// Whether the learning screen shows the **session time** pill.
+  final bool showSessionTime;
 
   /// Whether the learning screen shows the **statistics time** pill.
   final bool showStatisticsTime;
@@ -354,7 +354,7 @@ final class LearnAnywhereSettings {
     bool? almostEnabled,
     double? almostThreshold,
     bool? showUnitTime,
-    bool? showSittingTime,
+    bool? showSessionTime,
     bool? showStatisticsTime,
     bool? showTotalTime,
     int? timeLimitSeconds,
@@ -390,7 +390,7 @@ final class LearnAnywhereSettings {
       almostEnabled: almostEnabled ?? this.almostEnabled,
       almostThreshold: almostThreshold ?? this.almostThreshold,
       showUnitTime: showUnitTime ?? this.showUnitTime,
-      showSittingTime: showSittingTime ?? this.showSittingTime,
+      showSessionTime: showSessionTime ?? this.showSessionTime,
       showStatisticsTime: showStatisticsTime ?? this.showStatisticsTime,
       showTotalTime: showTotalTime ?? this.showTotalTime,
       timeLimitSeconds: timeLimitSeconds ?? this.timeLimitSeconds,
@@ -430,7 +430,7 @@ final class LearnAnywhereSettings {
         other.almostEnabled == almostEnabled &&
         other.almostThreshold == almostThreshold &&
         other.showUnitTime == showUnitTime &&
-        other.showSittingTime == showSittingTime &&
+        other.showSessionTime == showSessionTime &&
         other.showStatisticsTime == showStatisticsTime &&
         other.showTotalTime == showTotalTime &&
         other.timeLimitSeconds == timeLimitSeconds &&
@@ -465,7 +465,7 @@ final class LearnAnywhereSettings {
     almostEnabled,
     almostThreshold,
     showUnitTime,
-    showSittingTime,
+    showSessionTime,
     showStatisticsTime,
     showTotalTime,
     timeLimitSeconds,
@@ -546,7 +546,9 @@ Map<String, Object?> encodeSettings(LearnAnywhereSettings settings) {
     'almostEnabled': settings.almostEnabled,
     'almostThreshold': settings.almostThreshold,
     'showUnitTime': settings.showUnitTime,
-    'showSittingTime': settings.showSittingTime,
+    // The key keeps the pill's former English name, Sitting time, so settings
+    // files written before the rename still show the pill.
+    'showSittingTime': settings.showSessionTime,
     'showStatisticsTime': settings.showStatisticsTime,
     'showTotalTime': settings.showTotalTime,
     'timeLimitSeconds': settings.timeLimitSeconds,
@@ -623,7 +625,8 @@ LearnAnywhereSettings decodeSettings(Object? value) {
       json['showUnitTime'],
       _bool(json['showClock'], defaults.showUnitTime),
     ),
-    showSittingTime: _bool(json['showSittingTime'], defaults.showSittingTime),
+    // Read under its former name; see encodeSettings.
+    showSessionTime: _bool(json['showSittingTime'], defaults.showSessionTime),
     showStatisticsTime: _bool(
       json['showStatisticsTime'],
       defaults.showStatisticsTime,

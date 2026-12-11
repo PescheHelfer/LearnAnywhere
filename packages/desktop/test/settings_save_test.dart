@@ -49,7 +49,7 @@ void main() {
   test('each time pill option is saved on its own', () {
     for (final DesktopQueryOptions options in const <DesktopQueryOptions>[
       DesktopQueryOptions(showUnitTime: true),
-      DesktopQueryOptions(showSittingTime: true),
+      DesktopQueryOptions(showSessionTime: true),
       DesktopQueryOptions(showStatisticsTime: true),
       DesktopQueryOptions(showTotalTime: true),
     ]) {
@@ -68,13 +68,13 @@ void main() {
       expect(
         <bool>[
           saved.showUnitTime,
-          saved.showSittingTime,
+          saved.showSessionTime,
           saved.showStatisticsTime,
           saved.showTotalTime,
         ],
         <bool>[
           options.showUnitTime,
-          options.showSittingTime,
+          options.showSessionTime,
           options.showStatisticsTime,
           options.showTotalTime,
         ],
@@ -93,7 +93,7 @@ void main() {
         previous: previous,
         queryOptions: DesktopQueryOptions(
           showUnitTime: previous.showUnitTime,
-          showSittingTime: previous.showSittingTime,
+          showSessionTime: previous.showSessionTime,
           showStatisticsTime: previous.showStatisticsTime,
           showTotalTime: previous.showTotalTime,
         ),
@@ -107,7 +107,7 @@ void main() {
     expect(written, isNot(contains('showClock')));
     final LearnAnywhereSettings reloaded = decodeSettingsJson(written);
     expect(reloaded.showUnitTime, isTrue);
-    expect(reloaded.showSittingTime, isFalse);
+    expect(reloaded.showSessionTime, isFalse);
     expect(reloaded.showStatisticsTime, isFalse);
     expect(reloaded.showTotalTime, isFalse);
   });
