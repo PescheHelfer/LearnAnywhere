@@ -29,7 +29,8 @@ counter moves.
 
 | File | |
 |---|---|
-| [`packages/core/CONTEXT.md`](packages/core/CONTEXT.md) | Statistics vocabulary — the two records, session files, the statistics folder, learning sessions — difficult units (manual and automatic flags, new version, last edited, last learned), learning time (unit, session, statistics and total time), speech vocabulary (spoken language, voice, speech engine), questions and ratings, and games (game, round). |
+| [`packages/core/CONTEXT.md`](packages/core/CONTEXT.md) | Statistics vocabulary — the two records, session files, the statistics folder, learning sessions — difficult units (manual and automatic flags, new version, last edited, last learned), learning time (unit, session, statistics and total time), speech vocabulary (spoken language, voice, speech engine), questions and ratings, and games (game, round, win line, round limit). |
+| [`packages/ui_kit/CONTEXT.md`](packages/ui_kit/CONTEXT.md) | Shared presentation vocabulary — the game strip and the compact strip. |
 | [`docs/adr/0001-all-time-statistics-accumulate-live-deltas.md`](docs/adr/0001-all-time-statistics-accumulate-live-deltas.md) | Why the lifetime record is accumulated live and never derived. |
 | [`docs/adr/0002-zoom-scales-the-theme-not-the-text-scaler.md`](docs/adr/0002-zoom-scales-the-theme-not-the-text-scaler.md) | Why zoom scales the theme's font sizes and never the text scaler. |
 | [`docs/adr/0003-spoken-language-belongs-to-the-field.md`](docs/adr/0003-spoken-language-belongs-to-the-field.md) | Why a spoken language is a property of a field and never of a direction or a deck. |
@@ -44,6 +45,6 @@ counter moves.
 | [`packages/mobile/CONTEXT.md`](packages/mobile/CONTEXT.md) | Android companion vocabulary — the Library, and the deck title (a file's base name, never its mask's). |
 | [`packages/mobile/docs/adr/0001-library-recency-from-the-session-file.md`](packages/mobile/docs/adr/0001-library-recency-from-the-session-file.md) | Why the Library's order is derived from the session file's modification time and no timestamp is stored. |
 
-Anything not listed above does not exist yet — `packages/ui_kit` has no `CONTEXT.md`, and
+Anything not listed above does not exist yet —
 only `packages/desktop` and `packages/mobile` have a context-scoped `docs/adr/`. That is not a gap to fill
 upfront — they get written when a term or a decision actually needs pinning down.

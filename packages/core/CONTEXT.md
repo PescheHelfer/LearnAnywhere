@@ -198,9 +198,18 @@ one game, chosen before it starts. The game lives exactly as long as that sessio
 never stored. Choosing no game is simply the absence of one, not a mode of its own. In
 German **Spiel**. Avoid "game session", "campaign" and "Classic".
 
-**Round** — the unit of play in Tug of War: it ends in a win, a loss or a draw, and the
-next one starts at once. A round says nothing about how many questions remain. Other
-games name their own chunks of play; "round" is not a shared term. In German **Runde**.
+**Round** — the unit of play in Tug of War: it ends in a win or a loss when the rope
+reaches a **win line**, or at the **round limit**, and the next one starts at once. A
+round says nothing about how many questions remain. Other games name their own chunks of
+play; "round" is not a shared term. In German **Runde**.
+
+**Win line** — the rope position, on either side, that ends a round at once: on the
+learner's side a win, on the opponent's side a loss. In German **Siegeslinie**.
+
+**Round limit** — the most ratings that count toward one round. When a round reaches it
+without touching a win line, the side the rope stands on decides, and the middle is a
+draw. A *no count* rating does not count toward it. Never call it a "cap": the cap is
+learning time's. In German **Rundenlimit**.
 
 A game is presentation, like speech: a game result is not a measure of mastery, and no
 figure of a game is a statistic.
