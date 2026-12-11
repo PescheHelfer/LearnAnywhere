@@ -56,6 +56,10 @@ irgendwo gespeichert werden können.
   Datei geschrieben und bleibt so erhalten; die nächste Sitzung legt eine eigene neue
   Sitzungsdatei an, statt sie zu überschreiben.
 
+**Statistik laden...** und **Aktuelle Statistik löschen...** beenden eine Sitzung, die
+läuft oder unterbrochen ist; beide sagen es und fragen vorher (siehe
+[Statistik](09-statistics.md)).
+
 Diese vier Befehle finden sich auch auf dem Bildschirm [Statistik](09-statistics.md)
 selbst wieder, sodass Sie ihn zum Sichern Ihrer Ergebnisse nie verlassen müssen. Sie
 alle wirken auf die Arbeitsstatistik; die Allzeit-Statistik der Lern-Datei ist eine

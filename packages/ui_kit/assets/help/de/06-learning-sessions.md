@@ -235,6 +235,8 @@ Wirklich zu Ende ist eine Sitzung nur, wenn:
 - nichts mehr zu fragen übrig ist (siehe [Abschluss](#abschluss));
 - Sie auf **Übung einrichten** **Neue Sitzung starten** drücken;
 - eine andere Lern-Datei die geöffnete ersetzt;
+- Sie **Aktuelle Statistik löschen...** oder **Statistik laden...** bestätigen (siehe
+  [Statistik](09-statistics.md)). **Allzeit-Statistik löschen...** beendet sie nicht;
 - Sie das Programm schließen. Eine unterbrochene Sitzung übersteht das Schließen des
   Programms nicht.
 

@@ -13,7 +13,11 @@ three-dot overflow button, **All-time actions**, joins them. The second holds th
 commands, which follow the scope: in **Current** they are **Load stats... / Save stats /
 Save stats as... / Clear current stats...**, the same commands found on the
 [File menu](03-managing-files.md#statistics); in **All-time** it holds nothing but
-**Cancel**, because none of those commands acts on the record you are looking at. What
+**Cancel**, because none of those commands acts on the record you are looking at.
+**Load stats...** and **Clear current stats...** end a learning session that is running
+or [suspended](06-learning-sessions.md#stepping-away-and-coming-back), because it must not
+go on over numbers that vanished or were swapped for others. Both say so and ask first;
+with no session, **Load stats...** asks nothing. What
 happens to these counters when the deck itself
 changes is covered under
 [When the deck was edited elsewhere](03-managing-files.md#when-the-deck-was-edited-elsewhere).
@@ -62,7 +66,8 @@ other.
   the working record after confirming, and sets its **Statistics time** back to zero.
   The all-time statistics are not affected, their **Total time** included — the
   dialog says so. This is the everyday reset: start the deck over without losing its
-  history.
+  history. With a learning session running or suspended, the dialog adds that the
+  session ends; confirming ends it first and then clears.
 - **Clear all-time stats...**, in the **All-time** scope, erases the deck's complete
   learning history. It is deliberately kept out of sight, because it is the one command
   in the program that destroys something you cannot rebuild by practising. It exists

@@ -3548,10 +3548,11 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     );
   }
 
-  /// Ends a learning session, running or suspended, before the open deck is
-  /// replaced, so its end is judged on the deck that was practised, not the
-  /// one arriving. The page holding it is discarded with it.
-  void _endLearnSessionBeforeDeckChange() {
+  /// Ends a learning session, running or suspended, from outside its page:
+  /// before the open deck is replaced, so its end is judged on the deck that
+  /// was practised, not the one arriving, and before the current statistics
+  /// are cleared or loaded. The page holding it is discarded with it.
+  void _endLearnSession() {
     setState(() => _learnPageGeneration += 1);
     _setLearnSessionActive(false);
   }
@@ -3844,7 +3845,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       }
       await _guardedFileOperation(() async {
         final LearningMask loadedMask = await _fileService.readMask(path);
-        _endLearnSessionBeforeDeckChange();
+        _endLearnSession();
         _document = await _fileService.newDeck(_document, mask: loadedMask);
         _lastMaskPath = path;
         _resetRangeForDeck();
@@ -3859,7 +3860,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     // Editor so the user can shape it before saving.
     await _guardedFileOperation(() async {
       final LearningMask freshMask = _defaultMask(widget.locale.languageCode);
-      _endLearnSessionBeforeDeckChange();
+      _endLearnSession();
       _document = await _fileService.newDeck(_document, mask: freshMask);
       _resetRangeForDeck();
       setState(() {
@@ -3940,7 +3941,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       return;
     }
     await _guardedFileOperation(() async {
-      _endLearnSessionBeforeDeckChange();
+      _endLearnSession();
       final LearnAnywhereMessage? maskStatus = await _readDeckIntoMemory(path);
       // A lifetime file that is there but unreadable outranks the mask note:
       // it is the one that says this whole session will not reach the record,
@@ -3998,7 +3999,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       // Ending a session queues detection's write of THIS deck; it must land
       // before the new version does, not on top of it — and the flags it adds
       // are the learner's to carry over.
-      _endLearnSessionBeforeDeckChange();
+      _endLearnSession();
       await _difficultWriteChain;
       final String deckPath = _document.deckPath!;
       final ({int carried, int dropped}) taken;
@@ -4354,6 +4355,17 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   }
 
   Future<void> _loadStatistics() async {
+    // Loaded statistics are another record, and a session must never go on
+    // over numbers swapped from under it: with one running or suspended, the
+    // load asks first and ends it.
+    final bool endsSession = _learnSessionActive;
+    if (endsSession &&
+        !await _confirm(LearnAnywhereMessage.confirmLoadStatisticsEndsSession)) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
     final String? path = await _pickOpenPath(
       extension: 'sta',
       typeLabel: LearnAnywhereMessage.filePickerStatsType,
@@ -4368,6 +4380,11 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     // was.
     if (!await _confirmLoadAllTimeStatistics(path)) {
       return;
+    }
+    // Ended only now that the load really goes ahead, so a cancelled picker
+    // or a declined lifetime warning leaves the session alone.
+    if (endsSession && _learnSessionActive) {
+      _endLearnSession();
     }
     bool loaded = false;
     bool isAllTime = false;
@@ -4467,16 +4484,22 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
+    // Clearing the record a session runs on ends that session, running or
+    // suspended, and the dialog says so in the same breath.
+    final bool endsSession = _learnSessionActive;
+    final String body = <String>[
+      messages.message(LearnAnywhereMessage.confirmClearCurrentStatistics),
+      if (endsSession)
+        messages.message(
+          LearnAnywhereMessage.confirmClearCurrentStatisticsEndsSession,
+        ),
+    ].join(' ');
     final bool? result = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(messages.message(LearnAnywhereMessage.confirmTitle)),
-          content: Text(
-            messages.message(
-              LearnAnywhereMessage.confirmClearCurrentStatistics,
-            ),
-          ),
+          content: Text(body),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -4491,23 +4514,18 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
         );
       },
     );
-    if (result != true) {
+    if (result != true || !mounted) {
       return;
     }
-    // The live Attempts/Accuracy readouts are derived from these statistics,
-    // so clearing them takes the pills back to zero with no counter to reset.
-    // The clear writes the session out to its auto-save target first, so a
-    // failed write reports and leaves the numbers alone rather than losing both.
+    // The session ends first, so its end is judged before the numbers go.
+    if (_learnSessionActive) {
+      _endLearnSession();
+    }
+    // The clear writes the statistics out to their auto-save target first, so
+    // a failed write reports and leaves the numbers alone rather than losing
+    // both. It releases the target; the next session start mints a new one.
     await _guardedFileOperation(() async {
       _document = await _clearCurrentStatistics();
-      // Clearing mid-session releases the target, and only a session *start*
-      // mints one — so without this the rest of the session would go
-      // unrecorded. Skipped when no session is running, so the next one gets a
-      // file stamped with its own beginning rather than with the clear.
-      if (_learnSessionActive) {
-        _ensureAutoSaveTargetForSession();
-      }
-      // _showStatus does the rebuild that takes the pills back to zero.
       _showStatus(LearnAnywhereMessage.statisticsCleared);
     });
   }

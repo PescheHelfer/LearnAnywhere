@@ -1677,6 +1677,14 @@ enum LearnAnywhereMessage {
   /// breath that the all-time record survives it.
   confirmClearCurrentStatistics,
 
+  /// Added to [confirmClearCurrentStatistics] while a learning session
+  /// exists, running or suspended: the clear ends it.
+  confirmClearCurrentStatisticsEndsSession,
+
+  /// Asked before a statistics file is picked while a learning session
+  /// exists, running or suspended: the load ends it.
+  confirmLoadStatisticsEndsSession,
+
   /// Confirmation for the destructive clear of the all-time record. Carries a
   /// `{really}` placeholder, which the shell replaces with
   /// [LearnAnywhereMessage.confirmReallyWord] shown in the destructive colour —
@@ -2637,6 +2645,10 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.confirmClearCurrentStatistics:
           'Clear the current statistics for this deck? '
           'The all-time statistics are not affected.',
+      LearnAnywhereMessage.confirmClearCurrentStatisticsEndsSession:
+          'This also ends the current learning session.',
+      LearnAnywhereMessage.confirmLoadStatisticsEndsSession:
+          'Loading statistics ends the current learning session.',
       LearnAnywhereMessage.confirmClearAllTimeStatistics:
           "Do you {really} want to clear the all-time statistics for "
           "'{deck}'? The complete learning history of this deck is erased. "
@@ -3603,6 +3615,10 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.confirmClearCurrentStatistics:
           'Die aktuelle Statistik dieser Lern-Datei löschen? '
           'Die Allzeit-Statistik bleibt davon unberührt.',
+      LearnAnywhereMessage.confirmClearCurrentStatisticsEndsSession:
+          'Damit endet auch die aktuelle Sitzung.',
+      LearnAnywhereMessage.confirmLoadStatisticsEndsSession:
+          'Das Laden einer Statistik beendet die aktuelle Sitzung.',
       LearnAnywhereMessage.confirmClearAllTimeStatistics:
           'Möchten Sie die Allzeit-Statistik von „{deck}“ {really} löschen? '
           'Der gesamte bisherige Lernverlauf dieser Lern-Datei wird gelöscht. '

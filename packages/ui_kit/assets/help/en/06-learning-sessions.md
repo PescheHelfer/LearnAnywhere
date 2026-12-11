@@ -208,6 +208,8 @@ A session really ends only when:
 - nothing is left to ask (see [Finishing](#finishing));
 - you press **Start new session** on **Practice setup**;
 - another deck replaces the open one;
+- you confirm **Clear current stats...** or **Load stats...** (see
+  [Statistics](09-statistics.md)). **Clear all-time stats...** does not end it;
 - you close the program. A suspended session does not survive closing the program.
 
 Everything that waits for the end of a session waits for this real end, among them

@@ -46,6 +46,9 @@ embedded copy, so future edits have somewhere to be saved.
   clearing is written to its file first, so it survives on disk; the next session you
   start creates a new session file of its own rather than overwriting it.
 
+**Load stats...** and **Clear current stats...** end a learning session that is running
+or suspended; both say so and ask first (see [Statistics](09-statistics.md)).
+
 These four are duplicated on the [Statistics](09-statistics.md) screen itself, so you
 never have to leave it to save your results. They all act on the working record; the
 deck's lifetime record is a second file kept automatically, described under

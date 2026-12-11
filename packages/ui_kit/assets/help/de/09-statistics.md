@@ -17,7 +17,11 @@ die Dateibefehle, die dem gewählten Bereich folgen: unter **Aktuell** sind das
 Statistik löschen...**, dieselben Befehle wie im
 [Menü Datei](03-managing-files.md#statistik); unter **Allzeit** steht dort nichts als
 **Abbruch**, denn keiner dieser Befehle wirkt auf die Statistik, die Sie gerade
-ansehen. Was mit diesen Zählern
+ansehen. **Statistik laden...** und **Aktuelle Statistik löschen...** beenden eine
+Sitzung, die läuft oder [unterbrochen](06-learning-sessions.md#unterbrechen-und-weitermachen)
+ist, denn sie darf nicht auf Zahlen weiterlaufen, die verschwunden oder gegen andere
+getauscht sind. Beide sagen es und fragen vorher; ohne Sitzung fragt **Statistik
+laden...** nichts. Was mit diesen Zählern
 geschieht, wenn sich die Lern-Datei selbst ändert, steht unter
 [Wenn die Lern-Datei anderswo bearbeitet wurde](03-managing-files.md#wenn-die-lern-datei-anderswo-bearbeitet-wurde).
 
@@ -68,7 +72,9 @@ heraus, und keines der beiden Löschen berührt das andere.
   verzeichneten Versuch der Arbeitsstatistik und setzt ihre **Statistikzeit** auf null
   zurück. Die Allzeit-Statistik bleibt davon unberührt, samt ihrer Lernzeit
   **Allzeit** — der Dialog sagt es. Das ist der alltägliche Neuanfang: die Lern-Datei von
-  vorn beginnen, ohne ihre Vorgeschichte zu verlieren.
+  vorn beginnen, ohne ihre Vorgeschichte zu verlieren. Läuft eine Sitzung oder ist sie
+  unterbrochen, fügt der Dialog hinzu, dass die Sitzung endet; die Bestätigung beendet
+  sie zuerst und löscht dann.
 - **Allzeit-Statistik löschen...** im Bereich **Allzeit** löscht den gesamten bisherigen
   Lernverlauf dieser Lern-Datei. Der Befehl liegt mit Absicht außer Sichtweite, denn er
   ist der einzige im Programm, der etwas zerstört, was sich nicht durch Üben
