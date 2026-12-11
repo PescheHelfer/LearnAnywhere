@@ -496,10 +496,14 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   // practice choices and the open deck's own unit range - whether it is
   // already open or is being created by that command.
   bool _learnStartRequested = false;
-  // Whether a learn session is currently running, which relabels that entry to
-  // "Continue". Pushed up by the learn page; cleared when its route is left
-  // (the page — and with it the session — is disposed on any route change).
+  // Whether a learning session exists, running or suspended, which relabels
+  // that entry to "Continue" and keeps the learn page alive behind the other
+  // screens. Set by the learn page; cleared only by a real end of the session
+  // (see [_setLearnSessionActive]), never by leaving the Learn screen.
   bool _learnSessionActive = false;
+  // Keys the learn page. Bumped when the shell itself ends a session, so the
+  // page holding it is discarded rather than shown again.
+  int _learnPageGeneration = 0;
   String? _lastFileStatus;
   int? _editorInitialIndex;
   // Document snapshot captured when the editor opens, so Cancel/Esc can revert
@@ -2249,32 +2253,32 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
 
   /// Learn ▸ "Learn with last settings" / "Continue".
   ///
-  /// With no session running this starts one straight away from the saved
-  /// practice choices (or the defaults, when nothing has been saved yet) over
-  /// the unit range the open deck was opened at or since set to; with one
-  /// running it just returns to it.
+  /// With no session this starts one straight away from the saved practice
+  /// choices (or the defaults, when nothing has been saved yet) over the unit
+  /// range the open deck was opened at or since set to; with one, running or
+  /// suspended, the page goes back to its card.
   void _continueLearn() {
-    if (!_learnSessionActive) {
-      // One-frame request: the page consumes it on creation or on rebuild, so
-      // it is cleared again right after this frame.
-      setState(() => _learnStartRequested = true);
-      WidgetsBinding.instance.addPostFrameCallback((Duration _) {
-        if (mounted && _learnStartRequested) {
-          setState(() => _learnStartRequested = false);
-        }
-      });
-    }
+    // One-frame request: the page consumes it on creation or on rebuild, so
+    // it is cleared again right after this frame.
+    setState(() => _learnStartRequested = true);
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted && _learnStartRequested) {
+        setState(() => _learnStartRequested = false);
+      }
+    });
     _selectRoute(_DesktopRoute.learn);
   }
 
-  /// Tracks whether the learn page currently has a session running, so the
-  /// Learn menu can offer "Continue" instead of a fresh start.
+  /// Tracks whether a learning session exists, running or suspended, so the
+  /// Learn menu can offer "Continue" instead of a fresh start and the learn
+  /// page is kept while the learner is on another screen.
   ///
-  /// Every way a session ends passes through here — the pool mastered, the
-  /// learner stopping or leaving the page, another deck replacing this one —
-  /// so this is also where the end of a session runs automatic detection.
-  /// Closing the window with a session still running does not come through
-  /// here; [_confirmAndExit] runs it.
+  /// Every real end of a session passes through here — the pool mastered,
+  /// Start new session, another deck replacing this one — so this is also
+  /// where the end of a session runs automatic detection. Stepping away to
+  /// another screen suspends a session and never comes through here.
+  /// Closing the window with a session does not come through here either;
+  /// [_confirmAndExit] runs it.
   void _setLearnSessionActive(bool active) {
     if (!mounted || _learnSessionActive == active) {
       return;
@@ -2291,11 +2295,8 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   }
 
   void _selectRoute(_DesktopRoute route) {
-    // Leaving the learn route disposes the page and with it the session, so
-    // the entry must go back to offering a fresh start.
-    if (_route == _DesktopRoute.learn && route != _DesktopRoute.learn) {
-      _setLearnSessionActive(false);
-    }
+    // Leaving the learn route suspends a session; the page is kept behind the
+    // new screen (see [_framedContentForRoute]).
     setState(() {
       // Snapshot the document when first entering the editor so Cancel can
       // revert to it. Re-entering menu actions while already editing keep the
@@ -3009,12 +3010,53 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   ///   option says, because there is nothing there to centre;
   /// - **About** is exempt because it already centres and constrains itself;
   /// - everything else, the lexicon included, takes the fixed width.
+  ///
+  /// The learn page is kept alive behind every other screen while a session
+  /// exists, so stepping away suspends the session instead of ending it.
+  /// Behind another screen it is offstage, takes no focus — so its keys never
+  /// fire — runs no tickers, and is told it is hidden, which stops its clock.
   Widget _framedContentForRoute(
     BuildContext context,
     LearnAnywhereLocalizations messages,
   ) {
-    final Widget content = _contentForRoute();
-    final double? width = switch (_route) {
+    final bool learnInFront = _route == _DesktopRoute.learn;
+    final bool keepLearn = learnInFront || _learnSessionActive;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: <Widget>[
+        if (keepLearn)
+          KeyedSubtree(
+            key: ValueKey<int>(_learnPageGeneration),
+            child: Offstage(
+              offstage: !learnInFront,
+              child: TickerMode(
+                enabled: learnInFront,
+                child: ExcludeFocus(
+                  excluding: !learnInFront,
+                  child: _framed(
+                    context,
+                    messages,
+                    _DesktopRoute.learn,
+                    _learnPage(hidden: !learnInFront),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (!learnInFront)
+          _framed(context, messages, _route, _contentForRoute()),
+      ],
+    );
+  }
+
+  /// [content], the screen for [route], inside its content frame.
+  Widget _framed(
+    BuildContext context,
+    LearnAnywhereLocalizations messages,
+    _DesktopRoute route,
+    Widget content,
+  ) {
+    final double? width = switch (route) {
       _DesktopRoute.home ||
       _DesktopRoute.fileOperations ||
       _DesktopRoute.about => null,
@@ -3154,75 +3196,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
         linkedPath: _maskEditorPath,
         onFork: _forkMask,
       ),
-      _DesktopRoute.learn => LearnSessionPage(
-        deck: _document.deck,
-        statistics: _document.statistics,
-        statisticsSeconds: _document.statisticsSeconds,
-        totalSeconds: _document.allTime.learningSeconds,
-        speechEngine: widget.speechEngine,
-        speechSettings: _settings.speech,
-        levelStatistics: _document.levelStatistics,
-        levelNames: widget.locale.languageCode == 'de'
-            ? _settings.levelNamesDe
-            : _settings.levelNamesEn,
-        entryLevelCap: _settings.entryLevelCap,
-        resetToSetupSignal: _learnResetSignal,
-        startSessionOnOpen: _learnStartRequested,
-        onSessionActiveChanged: _setLearnSessionActive,
-        options: _queryOptions,
-        parameters: _learnParameters,
-        onParametersChanged: (SessionParameters value) {
-          setState(() => _learnParameters = value);
-          unawaited(_saveSettings());
-        },
-        onEntryLevelCapChanged: (int value) {
-          setState(() => _settings = _settings.copyWith(entryLevelCap: value));
-          unawaited(_saveSettings());
-        },
-        onLevelStatisticsChanged: (List<LevelUnitStats> value) {
-          setState(
-            () => _document = _document.copyWith(levelStatistics: value),
-          );
-        },
-        onStartUnitChanged: (int value) {
-          setState(() {
-            _range = fitUnitRange(
-              _range.copyWith(startUnit: value),
-              _document.deck.units.length,
-            );
-            _learnParameters = _learnParameters.copyWith(
-              startIndex: _range.startUnit,
-            );
-          });
-          // Remembered for this deck, so the next run opens it here.
-          unawaited(_saveSettings());
-        },
-        onEndUnitChanged: (int value) {
-          setState(() {
-            _range = fitUnitRange(
-              _range.copyWith(endUnit: value),
-              _document.deck.units.length,
-            );
-            _learnParameters = _learnParameters.copyWith(
-              endIndex: _range.endUnit,
-            );
-          });
-          unawaited(_saveSettings());
-        },
-        onUseAllUnits: () {
-          setState(_resetRangeForDeck);
-          unawaited(_saveSettings());
-        },
-        onStatisticsChanged: (List<UnitStats> value) {
-          setState(() => _document = _document.copyWith(statistics: value));
-        },
-        onSessionStarted: _prepareSessionStart,
-        onPersistStatistics: _persistSessionStatistics,
-        onAttemptRecorded: _recordAttempt,
-        onToggleDifficult: _toggleDifficult,
-        onOpenEditor: () => _selectRoute(_DesktopRoute.editor),
-        onExit: () => _selectRoute(_DesktopRoute.home),
-      ),
+      _DesktopRoute.learn => _learnPage(hidden: false),
       _DesktopRoute.queryOptions => QueryOptionsPage(
         options: _queryOptions,
         levelNamesEn: _settings.levelNamesEn,
@@ -3328,6 +3302,81 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
         onClose: () => _selectRoute(_DesktopRoute.home),
       ),
     };
+  }
+
+  /// The learn page, which holds the learning session. [hidden] while another
+  /// screen is in front of it (see [_framedContentForRoute]).
+  Widget _learnPage({required bool hidden}) {
+    return LearnSessionPage(
+      deck: _document.deck,
+      statistics: _document.statistics,
+      statisticsSeconds: _document.statisticsSeconds,
+      totalSeconds: _document.allTime.learningSeconds,
+      speechEngine: widget.speechEngine,
+      speechSettings: _settings.speech,
+      levelStatistics: _document.levelStatistics,
+      levelNames: widget.locale.languageCode == 'de'
+          ? _settings.levelNamesDe
+          : _settings.levelNamesEn,
+      entryLevelCap: _settings.entryLevelCap,
+      resetToSetupSignal: _learnResetSignal,
+      startSessionOnOpen: _learnStartRequested,
+      onSessionActiveChanged: _setLearnSessionActive,
+      options: _queryOptions,
+      parameters: _learnParameters,
+      onParametersChanged: (SessionParameters value) {
+        setState(() => _learnParameters = value);
+        unawaited(_saveSettings());
+      },
+      onEntryLevelCapChanged: (int value) {
+        setState(() => _settings = _settings.copyWith(entryLevelCap: value));
+        unawaited(_saveSettings());
+      },
+      onLevelStatisticsChanged: (List<LevelUnitStats> value) {
+        setState(
+          () => _document = _document.copyWith(levelStatistics: value),
+        );
+      },
+      onStartUnitChanged: (int value) {
+        setState(() {
+          _range = fitUnitRange(
+            _range.copyWith(startUnit: value),
+            _document.deck.units.length,
+          );
+          _learnParameters = _learnParameters.copyWith(
+            startIndex: _range.startUnit,
+          );
+        });
+        // Remembered for this deck, so the next run opens it here.
+        unawaited(_saveSettings());
+      },
+      onEndUnitChanged: (int value) {
+        setState(() {
+          _range = fitUnitRange(
+            _range.copyWith(endUnit: value),
+            _document.deck.units.length,
+          );
+          _learnParameters = _learnParameters.copyWith(
+            endIndex: _range.endUnit,
+          );
+        });
+        unawaited(_saveSettings());
+      },
+      onUseAllUnits: () {
+        setState(_resetRangeForDeck);
+        unawaited(_saveSettings());
+      },
+      onStatisticsChanged: (List<UnitStats> value) {
+        setState(() => _document = _document.copyWith(statistics: value));
+      },
+      onSessionStarted: _prepareSessionStart,
+      onPersistStatistics: _persistSessionStatistics,
+      onAttemptRecorded: _recordAttempt,
+      onToggleDifficult: _toggleDifficult,
+      onOpenEditor: () => _selectRoute(_DesktopRoute.editor),
+      onExit: () => _selectRoute(_DesktopRoute.home),
+      hidden: hidden,
+    );
   }
 
   void _updateDeckFromEditor(
@@ -3499,9 +3548,13 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     );
   }
 
-  /// Ends a running learning session before the open deck is replaced, so
-  /// its end is judged on the deck that was practised, not the one arriving.
-  void _endLearnSessionBeforeDeckChange() => _setLearnSessionActive(false);
+  /// Ends a learning session, running or suspended, before the open deck is
+  /// replaced, so its end is judged on the deck that was practised, not the
+  /// one arriving. The page holding it is discarded with it.
+  void _endLearnSessionBeforeDeckChange() {
+    setState(() => _learnPageGeneration += 1);
+    _setLearnSessionActive(false);
+  }
 
   /// Statistics ▸ Recompute automatic flags: after a warning, rebuilds every
   /// automatic flag of the open deck from its lifetime record — stale ones go,

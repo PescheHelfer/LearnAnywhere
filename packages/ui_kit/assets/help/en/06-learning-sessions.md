@@ -17,11 +17,16 @@ setup** screen (**Learn ▸ Practice setup**, `Alt+L` then `P`).
 | **Require typed answers** | Off, cards wait for you to judge yourself instead of typing; hidden for Level learning, which always requires typing |
 | **Start unit** / **End unit** | Restrict the session to a range of the deck; clearing either field expands it to the first/last unit. The **Use all units ({count})** button above them sets both to the whole deck in one click. The range is remembered for each deck — see below |
 
-Press **Start session** to begin. If you already have a session running, this button
-reads **Continue** instead, and takes you straight back into it.
+Press **Start session** to begin. While a session exists — running, or
+[suspended](#stepping-away-and-coming-back) — this screen offers two buttons in its
+place. **Continue** (`F3`) takes you back to the card you left, with the session's own
+settings: anything you changed on this screen in the meantime is dropped. **Start new
+session** ends the session and starts a new one with the settings as they now stand here;
+its tooltip says so, and that the statistics are kept.
 
 **Learn ▸ Learn with last settings** skips this screen and starts a session straight
-away, with the choices you last made here.
+away, with the choices you last made here. While a session exists the entry reads
+**Learn ▸ Continue** and takes you back to its card instead.
 
 Each deck on your **Recent decks** list remembers its own **Start unit** and **End
 unit**, even after you close the program. Opening the deck again — with **Load
@@ -118,10 +123,12 @@ long you have been learning in this session. Every unit you rate adds its unit t
 count** rating too, and a card you rate yourself without typing — but one unit adds at
 most five minutes: beyond that you are taken to have been away, while **Unit time** keeps
 showing the real figure. The pill ticks every second while a unit is on screen — whether
-or not **Unit time** is shown — and rating the unit does not make it jump. A unit you leave unrated when you end
-the session adds nothing, even though the pill was already counting it. **Extend session**
-carries on with the same session; **Learn ▸ Practice setup** and **Learn ▸ Learn with last
-settings** begin a new one at zero, in any mode. Nothing is kept once you leave.
+or not **Unit time** is shown — and rating the unit does not make it jump. A unit left
+unrated when the session ends adds nothing, even though the pill was already counting it.
+While the session is [suspended](#stepping-away-and-coming-back) the pill stands still, so
+time away is never counted. **Extend session** carries on with the same session; **Start
+new session**, and **Start session** or **Learn ▸ Learn with last settings** after a
+session has ended, begin a new one at zero, in any mode. Session time is never stored.
 
 **Statistics time**, switched on in [Settings](11-settings.md#learning-options) as well,
 is the learning time the current statistics hold: every session since they were last
@@ -165,7 +172,7 @@ unit range, or [Difficult units only](#asking-difficult-units-only): **Remaining
 means 120 questions of the deck are not yet mastered, and 4 of them are in what this
 session asks. That second figure is the one to watch: Drill mode ends with everything
 mastered exactly when it reaches 0. Whether it is shown is decided when the session
-starts, so the readout keeps its shape until you leave. Both figures count questions, so
+starts, so the readout keeps its shape until the session ends. Both figures count questions, so
 with **Both** a unit counts once per direction. Level Learning has no **Remaining**.
 
 Hover over any of these readouts to read what it counts.
@@ -181,8 +188,32 @@ is only one set of numbers to trust. Loading another deck shows that deck's own 
 nothing from the previous one. An attempt rated **No count** records nothing, so it does
 not move them either.
 
-`Esc` ends the session and returns to setup. In Drill mode nothing is lost by doing
-this: the pool is rebuilt from statistics the next time you start.
+## Stepping away and coming back
+
+`Esc` takes you to the workspace without ending the session: it is **suspended**, kept
+exactly as you left it — the card on screen, whether its answer was shown, what you had
+typed, the questions still to come in their order, and **Session time**. Going to any
+other screen in the middle of a session does the same: the unit editor, **Statistics**,
+the **Lexicon**, the options screens. **Learn ▸ Continue** brings you back to the card
+you left, and so does **Continue** on **Practice setup**. **Once through** goes on with
+the next question in its order, not with the first.
+
+While you are away the session's keys do nothing, nothing is read aloud, and **Unit
+time** stands still; it carries on from where it stopped when you come back. It also
+stands still while a dialog is open over the card, the **User guide** (`F1`) included.
+**Session time** therefore counts only time spent learning.
+
+A session really ends only when:
+
+- nothing is left to ask (see [Finishing](#finishing));
+- you press **Start new session** on **Practice setup**;
+- another deck replaces the open one;
+- you close the program. A suspended session does not survive closing the program.
+
+Everything that waits for the end of a session waits for this real end, among them
+[difficult units found automatically](#difficult-units-found-automatically): stepping away
+adds no automatic flags. In Drill mode even an ended session loses nothing, because the
+pool is rebuilt from your statistics the next time you start.
 
 ## Marking a unit difficult
 
@@ -240,8 +271,10 @@ save it. Update every computer on which you edit your decks.
 
 ## Difficult units found automatically
 
-Whenever a learning session ends — everything mastered, you stop it, or you close the
-program — Learn Anywhere looks through the deck for units you keep getting wrong and
+Whenever a learning session really ends — nothing left to ask, you press **Start new
+session**, another deck replaces it, or you close the program (see
+[Stepping away and coming back](#stepping-away-and-coming-back)) — Learn Anywhere looks
+through the deck for units you keep getting wrong and
 gives them the automatic flag. The rule is: a unit is difficult when you have answered
 it wrong **at least twice** and **at least a third of the time**, and — if you have never
 answered it correctly — only once you have tried it **at least six times**. Those are the
@@ -302,3 +335,6 @@ Drill mode with everything mastered, Once through after the last unit. A session
 the last difficult unit says "No difficult units left to ask." instead. Either way you
 can press **Extend session** (or `Enter`) to keep going past the end rather than stopping
 there.
+
+Reaching the end ends the session, so once you leave this screen there is nothing to come
+back to: **Learn ▸ Learn with last settings** then starts a new one.

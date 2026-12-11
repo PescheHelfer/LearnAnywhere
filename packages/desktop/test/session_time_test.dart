@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,22 +236,32 @@ void main() {
     expect(find.text('Session time: 0:50'), findsOneWidget);
   });
 
-  testWidgets('Practice setup starts a new session at zero', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('Practice setup keeps the session for Continue, and Start new '
+      'session begins a new one at zero', (WidgetTester tester) async {
     await open(tester);
     await start(tester);
     await tester.pump(const Duration(seconds: 20));
     await rateThinkOnly(tester, 'Knew it');
     await continueToNext(tester);
 
-    // Mid-session.
+    // Mid-session, the setup offers the same session back...
     harness(tester).choosePracticeSetup();
     await step(tester);
-    await start(tester);
+    await tester.tap(find.text('Continue'));
+    await step(tester);
+    expect(find.textContaining('Unit 2/2'), findsOneWidget);
+    expect(find.text('Session time: 0:20'), findsOneWidget);
+
+    // ...or a new one.
+    harness(tester).choosePracticeSetup();
+    await step(tester);
+    await tester.tap(find.text('Start new session'));
+    await step(tester);
+    expect(find.textContaining('Unit 1/2'), findsOneWidget);
     expect(find.text('Session time: 0:00'), findsOneWidget);
 
-    // And after Extend session, which it overrides.
+    // After the completion view, which ended the session, Practice setup
+    // begins at zero even after Extend session.
     await finishSession(tester);
     await tester.tap(find.text('Extend session'));
     await step(tester);
@@ -257,6 +269,56 @@ void main() {
     await step(tester);
     await start(tester);
     expect(find.text('Session time: 0:00'), findsOneWidget);
+  });
+
+  testWidgets('a hidden page, and the setup shown over the session, stop the '
+      'unit time and the session time, which go on from there', (
+    WidgetTester tester,
+  ) async {
+    await open(tester);
+    await start(tester);
+    await tester.pump(const Duration(seconds: 7));
+    expect(find.text('Unit time: 0:07'), findsOneWidget);
+
+    harness(tester).hide(true);
+    await step(tester);
+    await tester.pump(const Duration(minutes: 1));
+    harness(tester).hide(false);
+    await step(tester);
+    expect(find.text('Unit time: 0:07'), findsOneWidget);
+    expect(find.text('Session time: 0:07'), findsOneWidget);
+
+    harness(tester).choosePracticeSetup();
+    await step(tester);
+    await tester.pump(const Duration(seconds: 30));
+    await tester.tap(find.text('Continue'));
+    await step(tester);
+    expect(find.text('Unit time: 0:07'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Unit time: 0:10'), findsOneWidget);
+    expect(find.text('Session time: 0:10'), findsOneWidget);
+  });
+
+  testWidgets('a dialog open over the card stops its clock too', (
+    WidgetTester tester,
+  ) async {
+    await open(tester);
+    await start(tester);
+    await tester.pump(const Duration(seconds: 4));
+    final BuildContext context = tester.element(find.byType(LearnSessionPage));
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (BuildContext _) => const AlertDialog(content: Text('Options')),
+      ),
+    );
+    await step(tester);
+    await tester.pump(const Duration(minutes: 1));
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Unit time: 0:04'), findsOneWidget);
+    expect(find.text('Session time: 0:04'), findsOneWidget);
   });
 
   testWidgets('Learn with last settings starts a new session at zero', (
@@ -361,10 +423,11 @@ void main() {
       expect(find.text('Statistics time: 2:30'), findsOneWidget);
       harness(tester).choosePracticeSetup();
       await step(tester);
+      await tester.tap(find.text('Start new session'));
+      await step(tester);
       expect(harness(tester).statisticsSeconds, 120);
 
       // Unlike the session time, the statistics time outlives the session.
-      await start(tester);
       expect(find.text('Statistics time: 2:00'), findsOneWidget);
     });
   });
@@ -509,6 +572,10 @@ class _HarnessState extends State<_Harness> {
   late int totalSeconds = widget.totalSeconds;
   int _resetSignal = 0;
   bool _startOnOpen = false;
+  bool _hidden = false;
+
+  /// Mimics the shell putting another screen in front of the page.
+  void hide(bool hidden) => setState(() => _hidden = hidden);
 
   /// Mimics Learn ▸ Practice setup: back to the setup screen.
   void choosePracticeSetup() => setState(() => _resetSignal += 1);
@@ -530,6 +597,7 @@ class _HarnessState extends State<_Harness> {
           levelStatistics: _levelStatistics,
           resetToSetupSignal: _resetSignal,
           startSessionOnOpen: _startOnOpen,
+          hidden: _hidden,
           options: widget.options,
           parameters: widget.parameters,
           onParametersChanged: (SessionParameters _) {},

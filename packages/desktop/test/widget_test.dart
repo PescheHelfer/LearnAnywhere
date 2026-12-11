@@ -1334,11 +1334,22 @@ Future<void> walkEveryScreen(
   await clean('the practice setup');
   await tester.drag(find.byType(ListView), const Offset(0, -500));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Start session'));
+  // A walk after the first finds the earlier walk's session suspended.
+  final Finder start = find.text('Start session');
+  await tester.tap(
+    start.evaluate().isEmpty ? find.text('Start new session') : start,
+  );
   await tester.pumpAndSettle();
   await clean('a running session');
+  // Esc suspends the session; the setup then offers Continue and Start new
+  // session.
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pumpAndSettle();
+  await pick('Learn', 'Practice setup');
+  await tester.drag(find.byType(ListView), const Offset(0, -500));
+  await tester.pumpAndSettle();
+  expect(find.text('Start new session'), findsOneWidget);
+  await clean('the practice setup over a suspended session');
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pumpAndSettle();
 

@@ -130,6 +130,14 @@ void main() {
     return picker;
   }
 
+  /// Ends the session the one real way a learner chooses: Practice setup ▸
+  /// Start new session. Esc only suspends it.
+  Future<void> startNewSession(WidgetTester tester) async {
+    await pickMenuItem(tester, 'Learn', 'Practice setup');
+    await tester.tap(find.text('Start new session'));
+    await settleAfterIo(tester);
+  }
+
   /// The deck as it stands on disk, or null while it is being rewritten
   /// (`writeAsString` truncates the file first).
   LearningDeck? deckOnDisk(String deckPath) {
@@ -161,9 +169,9 @@ void main() {
   // 1 wrong of 4: does not.
   const DirectionStats easy = DirectionStats(attempts: 4, correct: 3);
 
-  testWidgets('stopping a session writes the automatic flag of a unit that '
-      'qualifies, keeps one that no longer does, and leaves the last-edited '
-      'date alone', (WidgetTester tester) async {
+  testWidgets('Start new session ends the session: it writes the automatic '
+      'flag of a unit that qualifies, keeps one that no longer does, and '
+      'leaves the last-edited date alone', (WidgetTester tester) async {
     final String deckPath = p.join(temp.path, 'deck.vok');
     final LearningDeck deck = _deck(<(String, String, bool)>[
       ('house', 'Haus', false),
@@ -181,7 +189,7 @@ void main() {
         (false, false),
       ]);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await startNewSession(tester);
       await until(
         tester,
         () =>
@@ -272,8 +280,10 @@ void main() {
     });
   });
 
-  testWidgets('leaving a session for a screen the shell switches to directly '
-      'still ends it', (WidgetTester tester) async {
+  testWidgets('stepping away from a session, by Esc or to a screen the shell '
+      'switches to directly, suspends it and detects nothing', (
+    WidgetTester tester,
+  ) async {
     final String deckPath = p.join(temp.path, 'masked.vok');
     final LearningDeck deck = _deck(<(String, String, bool)>[
       ('house', 'Haus', false),
@@ -283,16 +293,27 @@ void main() {
     File(p.join(temp.path, 'masked.inf'))
         .writeAsStringSync(encodeMaskJson(deck.mask));
 
+    final String before = File(deckPath).readAsStringSync();
+
     await tester.runAsync(() async {
       await startSession(tester, deckPath);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      await pickMenuItem(tester, 'Learn', 'Continue');
+      expect(find.text('Check'), findsOneWidget);
       await pickMenuItem(tester, 'Edit', 'Mask Editor');
+      await settleAfterIo(tester);
+      expect(find.text('Check'), findsNothing);
+      expect(File(deckPath).readAsStringSync(), before);
+
+      // The session is still there to be ended, and only its end detects.
+      await startNewSession(tester);
       await until(
         tester,
         () =>
             deckOnDisk(deckPath)?.units.single.direction1Flags.automatic ??
             false,
       );
-      expect(find.text('Check'), findsNothing);
       expect(
         deckOnDisk(deckPath)!.units.single.direction1Flags.automatic,
         isTrue,
@@ -311,8 +332,7 @@ void main() {
 
     await tester.runAsync(() async {
       await startSession(tester, deckPath);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await settleAfterIo(tester);
+      await startNewSession(tester);
       expect(File(deckPath).readAsStringSync(), before);
     });
   });
@@ -335,8 +355,7 @@ void main() {
 
     await tester.runAsync(() async {
       await startSession(tester, deckPath);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await settleAfterIo(tester);
+      await startNewSession(tester);
       expect(File(deckPath).readAsStringSync(), before);
     });
   });
@@ -369,7 +388,7 @@ void main() {
 
     await tester.runAsync(() async {
       await startSession(tester, deckPath);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await startNewSession(tester);
       await until(
         tester,
         () =>
@@ -398,7 +417,7 @@ void main() {
       // Nowhere left to write to.
       gone.deleteSync(recursive: true);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await startNewSession(tester);
       // Snack bars queue behind "Deck loaded.", so poll for this one.
       final Finder message = find.textContaining(
         'Could not write "unwritable.vok", so the automatic flags',

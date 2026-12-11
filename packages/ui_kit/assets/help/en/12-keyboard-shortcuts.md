@@ -73,7 +73,7 @@ the change is part of the pending edit and reaches the file only when you save. 
 
 | Key | Action |
 |---|---|
-| `F3` or `Enter` | Check answer / Continue; at the end, Extend session |
+| `F3` or `Enter` | Check answer / Continue; at the end, Extend session; on **Practice setup**, Start session, or Continue while a session exists |
 | `F4` | Read the answer aloud again (the **Read aloud** button) |
 | `F5` | Rating button 1 |
 | `F6` | Rating button 2 |
@@ -81,7 +81,7 @@ the change is part of the pending edit and reaches the file only when you save. 
 | `F9` | Cycle answer view: Correction → Solution → Your answer |
 | `F10` | Reveal (in Level Learning at level 3: Hide & type, before Reveal) |
 | `F12` | Mark the unit difficult in the direction being asked, or remove its difficulty there — before and after the answer is shown. After an automatic flag: none, manual, automatic back |
-| `Esc` | Cancel session, back to setup |
+| `Esc` | Step away to the workspace without ending the session; **Learn ▸ Continue** brings back the same card — see [Stepping away and coming back](06-learning-sessions.md#stepping-away-and-coming-back) |
 | `Enter` / `Tab` | Next blank, in a multi-blank field |
 | `Backspace` (on an empty blank) | Previous blank |
 | `Arrow Down` | Next answer field |

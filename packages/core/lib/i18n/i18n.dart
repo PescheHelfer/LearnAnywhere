@@ -793,8 +793,20 @@ enum LearnAnywhereMessage {
   /// Mastery threshold explanation shown as a tooltip.
   learnMasteryThresholdTooltip,
 
-  /// Start or resume session action.
+  /// Start session action, offered on the setup screen while no session
+  /// exists.
   learnStartSession,
+
+  /// Resumes the session that exists, from the setup screen (desktop).
+  learnContinueSession,
+
+  /// Ends the session that exists and starts one from the setup form
+  /// (desktop).
+  learnStartNewSession,
+
+  /// Says that Start new session ends the current session and keeps the
+  /// statistics.
+  learnStartNewSessionTooltip,
 
   /// Prompt section label.
   learnPrompt,
@@ -2219,6 +2231,11 @@ final class LearnAnywhereCatalog {
           'this percentage. Mastered units are removed from the active '
           'practice pool.',
       LearnAnywhereMessage.learnStartSession: 'Start session',
+      LearnAnywhereMessage.learnContinueSession: 'Continue',
+      LearnAnywhereMessage.learnStartNewSession: 'Start new session',
+      LearnAnywhereMessage.learnStartNewSessionTooltip:
+          'Ends the current session and starts a new one with these settings. '
+          'The statistics are kept.',
       LearnAnywhereMessage.learnPrompt: 'Prompt',
       LearnAnywhereMessage.learnYourAnswer: 'Your answer',
       LearnAnywhereMessage.learnSolution: 'Solution',
@@ -2653,7 +2670,8 @@ final class LearnAnywhereCatalog {
           'new location to carry on recording them.',
       LearnAnywhereMessage.fileAllTimeUnreadable:
           'The all-time statistics could not be read. The file is left '
-          'untouched, and this session is not added to it.',
+          'untouched, and nothing you answer while the deck stays open is '
+          'added to it.',
       LearnAnywhereMessage.fileLoadMaskDone: 'Mask loaded.',
       LearnAnywhereMessage.fileSaveMaskDone: 'Mask saved.',
       LearnAnywhereMessage.filePickerDeckType: 'Vocabulary decks (*.vok)',
@@ -3146,6 +3164,11 @@ final class LearnAnywhereCatalog {
           'diesen Prozentsatz erreicht. Gemeisterte Einheiten werden aus dem '
           'aktiven Übungspool entfernt.',
       LearnAnywhereMessage.learnStartSession: 'Sitzung starten',
+      LearnAnywhereMessage.learnContinueSession: 'Fortsetzen',
+      LearnAnywhereMessage.learnStartNewSession: 'Neue Sitzung starten',
+      LearnAnywhereMessage.learnStartNewSessionTooltip:
+          'Beendet die aktuelle Sitzung und startet eine neue mit diesen '
+          'Einstellungen. Die Statistik bleibt erhalten.',
       LearnAnywhereMessage.learnPrompt: 'Frage',
       LearnAnywhereMessage.learnYourAnswer: 'Ihre Antwort',
       LearnAnywhereMessage.learnSolution: 'Lösung',
@@ -3617,7 +3640,8 @@ final class LearnAnywhereCatalog {
           'um sie weiter aufzuzeichnen.',
       LearnAnywhereMessage.fileAllTimeUnreadable:
           'Die Allzeit-Statistik konnte nicht gelesen werden. Die Datei bleibt '
-          'unverändert; diese Sitzung wird ihr nicht hinzugefügt.',
+          'unverändert; was Sie beantworten, solange die Lern-Datei geöffnet '
+          'bleibt, wird ihr nicht hinzugefügt.',
       LearnAnywhereMessage.fileLoadMaskDone: 'Maske geladen.',
       LearnAnywhereMessage.fileSaveMaskDone: 'Maske gespeichert.',
       LearnAnywhereMessage.filePickerDeckType: 'Lern-Dateien (*.vok)',

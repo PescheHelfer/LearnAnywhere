@@ -18,11 +18,18 @@ dann `E`).
 | **Mit Eingabe der Antwort** | Ausgeschaltet warten Karten darauf, dass Sie sich selbst bewerten, statt zu tippen; beim Stufenlernen ausgeblendet, da dort immer getippt wird |
 | **Erste Einheit** / **Letzte Einheit** | Begrenzt die Sitzung auf einen Bereich der Lern-Datei; ein geleertes Feld erweitert ihn bis zur ersten bzw. letzten Einheit. Die Schaltfläche **Alle Einheiten verwenden ({count})** darüber setzt beide mit einem Klick auf die ganze Lern-Datei. Der Bereich wird für jede Lern-Datei gemerkt — siehe unten |
 
-**Sitzung starten** beginnt die Sitzung. Läuft bereits eine Sitzung, heißt diese
-Schaltfläche stattdessen **Fortsetzen** und führt direkt zurück hinein.
+**Sitzung starten** beginnt die Sitzung. Solange eine Sitzung besteht — laufend oder
+[unterbrochen](#unterbrechen-und-weitermachen) —, bietet dieser Bildschirm an ihrer
+Stelle zwei Schaltflächen. **Fortsetzen** (`F3`) führt zurück zur Karte, bei der Sie
+waren, mit den Einstellungen der Sitzung selbst: Was Sie hier inzwischen geändert haben,
+wird verworfen. **Neue Sitzung starten** beendet die Sitzung und startet eine neue mit den
+Einstellungen, wie sie hier jetzt stehen; ihr Tooltip sagt das, und dass die Statistik
+erhalten bleibt.
 
 **Lern ▸ Mit letzten Einstellungen lernen** überspringt diesen Bildschirm und startet
-sofort eine Sitzung mit den Einstellungen, die Sie hier zuletzt gewählt haben.
+sofort eine Sitzung mit den Einstellungen, die Sie hier zuletzt gewählt haben. Solange
+eine Sitzung besteht, heißt der Eintrag **Lern ▸ Fortsetzen** und führt stattdessen
+zurück zu ihrer Karte.
 
 Jede Lern-Datei in der Liste **Zuletzt verwendete Lern-Dateien** merkt sich ihre eigene
 **Erste Einheit** und **Letzte Einheit**, auch über das Schließen des Programms hinaus.
@@ -131,11 +138,13 @@ Karte, die Sie ohne Eingabe selbst bewerten —, eine Einheit aber höchstens f�
 Darüber hinaus gelten Sie als abwesend, während die **Einheitszeit** weiter die
 tatsächliche Zeit zeigt. Die Anzeige läuft sekündlich mit, solange eine Einheit auf dem
 Bildschirm steht — auch wenn die **Einheitszeit** nicht angezeigt wird —, und springt
-beim Bewerten nicht. Eine Einheit, die beim
-Beenden der Sitzung noch unbewertet ist, zählt nicht, obwohl die Anzeige sie schon
-mitgezählt hat. **Sitzung erweitern** setzt dieselbe Sitzung fort; **Lern ▸ Übung
-einrichten** und **Lern ▸ Mit letzten Einstellungen lernen** beginnen eine neue bei null,
-in jedem Modus. Gespeichert wird nichts.
+beim Bewerten nicht. Eine Einheit, die am Ende der Sitzung noch unbewertet ist, zählt
+nicht, obwohl die Anzeige sie schon mitgezählt hat. Solange die Sitzung
+[unterbrochen](#unterbrechen-und-weitermachen) ist, steht die Anzeige still; Zeit, in der
+Sie weg sind, zählt also nie. **Sitzung erweitern** setzt dieselbe Sitzung fort; **Neue
+Sitzung starten** sowie **Sitzung starten** oder **Lern ▸ Mit letzten Einstellungen
+lernen** nach dem Ende einer Sitzung beginnen eine neue bei null, in jedem Modus.
+Gespeichert wird die Sitzungszeit nie.
 
 Die **Statistikzeit**, ebenfalls in den [Einstellungen](11-settings.md#lernoptionen)
 einzuschalten, ist die Lernzeit der aktuellen Statistik: jede Sitzung seit dem letzten
@@ -184,7 +193,7 @@ abfragt — einen Einheitenbereich oder
 heißt, 120 Fragen der Lern-Datei sind noch nicht beherrscht, und 4 davon liegen in dem,
 was diese Sitzung abfragt. Auf diese zweite Zahl kommt es an: Der Drill-Modus endet
 genau dann mit „alles beherrscht“, wenn sie 0 erreicht. Ob sie erscheint, wird beim Start der
-Sitzung entschieden; die Anzeige behält ihre Form also, bis Sie die Sitzung verlassen.
+Sitzung entschieden; die Anzeige behält ihre Form also, bis die Sitzung endet.
 Beide Zahlen zählen Fragen, bei **Beide** zählt eine Einheit also einmal je Richtung. Das
 Stufenlernen hat kein **Übrig**.
 
@@ -203,8 +212,37 @@ Lern-Datei erscheinen deren eigene Gesamtwerte und nichts aus der vorherigen. Ei
 **Nicht zählen** bewerteter Versuch verzeichnet nichts und bewegt sie deshalb ebenfalls
 nicht.
 
-`Esc` beendet die Sitzung und kehrt zur Einrichtung zurück. Im Drill-Modus geht dabei
-nichts verloren: der Pool wird beim nächsten Start aus der Statistik neu aufgebaut.
+## Unterbrechen und weitermachen
+
+`Esc` führt Sie zum Arbeitsbereich, ohne die Sitzung zu beenden: Sie ist
+**unterbrochen** und bleibt genau so, wie Sie sie verlassen haben — die Karte auf dem
+Bildschirm, ob ihre Antwort schon gezeigt war, was Sie getippt hatten, die noch
+ausstehenden Fragen in ihrer Reihenfolge und die **Sitzungszeit**. Dasselbe geschieht,
+wenn Sie mitten in einer Sitzung zu einem anderen Bildschirm wechseln: zur
+**Eingabe-Maske**, zur **Statistik**, zum **Lexikon**, zu den Optionen-Bildschirmen.
+**Lern ▸ Fortsetzen** bringt Sie zurück zur Karte, bei der Sie waren, ebenso
+**Fortsetzen** auf **Übung einrichten**. **Einmal durchgehen** macht mit der nächsten
+Frage in seiner Reihenfolge weiter, nicht mit der ersten.
+
+Solange Sie weg sind, tun die Tasten der Sitzung nichts, nichts wird vorgelesen, und die
+**Einheitszeit** steht still; wenn Sie zurückkommen, läuft sie dort weiter, wo sie
+stehen geblieben ist. Sie steht auch still, solange ein Dialog über der Karte offen ist,
+das **Benutzerhandbuch** (`F1`) eingeschlossen. Die **Sitzungszeit** zählt also nur Zeit,
+in der Sie lernen.
+
+Wirklich zu Ende ist eine Sitzung nur, wenn:
+
+- nichts mehr zu fragen übrig ist (siehe [Abschluss](#abschluss));
+- Sie auf **Übung einrichten** **Neue Sitzung starten** drücken;
+- eine andere Lern-Datei die geöffnete ersetzt;
+- Sie das Programm schließen. Eine unterbrochene Sitzung übersteht das Schließen des
+  Programms nicht.
+
+Alles, was auf das Ende einer Sitzung wartet, wartet auf dieses wirkliche Ende, darunter
+die [automatisch gefundenen schwierigen Einheiten](#automatisch-gefundene-schwierige-einheiten):
+Unterbrechen fügt keine automatischen Kennzeichnungen hinzu. Im Drill-Modus geht selbst
+bei einer beendeten Sitzung nichts verloren, denn der Pool wird beim nächsten Start aus
+der Statistik neu aufgebaut.
 
 ## Eine Einheit als schwierig kennzeichnen
 
@@ -270,8 +308,10 @@ dem Sie Ihre Lern-Dateien bearbeiten.
 
 ## Automatisch gefundene schwierige Einheiten
 
-Immer wenn eine Lernsitzung endet — alles gemeistert, Sie brechen ab, oder Sie schließen
-das Programm —, sucht Learn Anywhere in der Lern-Datei nach Einheiten, die Sie immer
+Immer wenn eine Lernsitzung wirklich endet — nichts mehr zu fragen, Sie drücken **Neue
+Sitzung starten**, eine andere Lern-Datei ersetzt sie, oder Sie schließen das Programm
+(siehe [Unterbrechen und weitermachen](#unterbrechen-und-weitermachen)) —, sucht Learn
+Anywhere in der Lern-Datei nach Einheiten, die Sie immer
 wieder falsch beantworten, und gibt ihnen die automatische Kennzeichnung. Die Regel
 lautet: Eine Einheit ist schwierig, wenn Sie sie **mindestens zweimal** und **in
 mindestens einem Drittel der Fälle** falsch beantwortet haben, und — falls Sie sie noch
@@ -343,3 +383,7 @@ ausgehen, weil Sie der letzten schwierigen die Kennzeichnung entfernt haben, mel
 stattdessen „Keine schwierigen Einheiten mehr abzufragen.“ In beiden Fällen können Sie
 **Sitzung erweitern** (oder `Enter`) drücken, um über das
 Ende hinaus weiterzumachen, statt dort aufzuhören.
+
+Mit dem Ende ist die Sitzung beendet; verlassen Sie diesen Bildschirm, gibt es also nichts,
+wohin Sie zurückkehren könnten: **Lern ▸ Mit letzten Einstellungen lernen** startet dann
+eine neue.

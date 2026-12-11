@@ -61,6 +61,9 @@ with several steps. Learn Anywhere was made for this kind of material.
   support, from the full solution shown to free recall. *Drill mode* keeps asking
   until everything reaches your chosen accuracy. *Endless mode* never stops, and
   *Once through* asks each item exactly once.
+- **Step away and come back.** Esc, or a detour to fix a typo in the unit editor or to
+  look at the statistics, only suspends a session: **Learn ▸ Continue** brings back the
+  same card, with its order and session time intact.
 - **Several card shapes in one deck.** A mask holds up to 20 categories, each with
   its own set of fields. Simple vocabulary, a six-line conjugation table and a
   three-step process can live side by side in the same file, and each is asked in

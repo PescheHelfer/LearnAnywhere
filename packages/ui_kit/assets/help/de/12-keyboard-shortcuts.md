@@ -78,7 +78,7 @@ die Datei erst beim Speichern. Siehe
 
 | Taste | Aktion |
 |---|---|
-| `F3` oder `Enter` | Antwort prüfen / Weiter; am Ende Sitzung erweitern |
+| `F3` oder `Enter` | Antwort prüfen / Weiter; am Ende Sitzung erweitern; auf **Übung einrichten** Sitzung starten, oder Fortsetzen, solange eine Sitzung besteht |
 | `F4` | Antwort erneut vorlesen (die Schaltfläche **Vorlesen**) |
 | `F5` | Bewertungsschaltfläche 1 |
 | `F6` | Bewertungsschaltfläche 2 |
@@ -86,7 +86,7 @@ die Datei erst beim Speichern. Siehe
 | `F9` | Antwortansicht durchschalten: Korrektur → Lösung → Ihre Antwort |
 | `F10` | Anzeigen (beim Stufenlernen auf Stufe 3: Verdecken & tippen, vor dem Anzeigen) |
 | `F12` | Einheit in der gefragten Abfragerichtung als schwierig kennzeichnen oder ihre Schwierigkeit dort aufheben — vor und nach dem Anzeigen der Antwort. Nach einer automatischen Kennzeichnung: keine, manuelle, automatische zurück |
-| `Esc` | Sitzung abbrechen, zurück zur Einrichtung |
+| `Esc` | Zum Arbeitsbereich, ohne die Sitzung zu beenden; **Lern ▸ Fortsetzen** bringt dieselbe Karte zurück — siehe [Unterbrechen und weitermachen](06-learning-sessions.md#unterbrechen-und-weitermachen) |
 | `Enter` / `Tab` | Nächste Lücke in einem mehrteiligen Feld |
 | `Rücktaste` (bei leerer Lücke) | Vorherige Lücke |
 | `Pfeiltaste nach unten` | Nächstes Antwortfeld |

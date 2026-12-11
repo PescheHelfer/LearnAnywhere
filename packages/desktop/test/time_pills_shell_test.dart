@@ -108,7 +108,12 @@ void main() {
 
   Future<void> startSession(WidgetTester tester) async {
     await pickMenuItem(tester, 'Learn', 'Practice setup');
-    await tester.tap(find.text('Start session'));
+    // After the first, the previous session waits suspended behind the
+    // options screen.
+    final Finder start = find.text('Start session');
+    await tester.tap(
+      start.evaluate().isEmpty ? find.text('Start new session') : start,
+    );
     await settleAfterIo(tester);
     expect(find.text('Check'), findsOneWidget);
   }

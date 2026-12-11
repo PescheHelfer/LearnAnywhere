@@ -55,8 +55,8 @@ Position auf der Leiter.
 Gelegentlich zeigt der Bildschirm im Bereich **Allzeit** einen stehenden Warnhinweis:
 **Diese Allzeit-Statistik wird nicht mehr gespeichert: Die Datei im Ordner statistics
 der Lern-Datei gehört zu einer anderen Lern-Datei oder konnte nicht gelesen werden.** Das Programm
-überschreibt eine Allzeit-Datei nie, die es nicht lesen konnte; von da an wird diese
-Sitzung nur noch auf dem Bildschirm mitgezählt. Die Lern-Datei an ihrem jetzigen Ort
+überschreibt eine Allzeit-Datei nie, die es nicht lesen konnte; von da an werden Ihre
+Antworten nur noch auf dem Bildschirm mitgezählt. Die Lern-Datei an ihrem jetzigen Ort
 erneut zu öffnen stellt die Aufzeichnung wieder her.
 
 ## Eine Statistik löschen

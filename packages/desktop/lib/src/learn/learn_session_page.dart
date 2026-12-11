@@ -31,6 +31,7 @@ final class LearnSessionPage extends StatefulWidget {
     this.entryLevelCap = kMaxSupportLevel,
     this.resetToSetupSignal = 0,
     this.startSessionOnOpen = false,
+    this.hidden = false,
     this.onSessionActiveChanged,
     this.onLevelStatisticsChanged,
     this.onEntryLevelCapChanged,
@@ -74,16 +75,30 @@ final class LearnSessionPage extends StatefulWidget {
   final int entryLevelCap;
 
   /// Increments when Learn ▸ Practice setup is chosen; a change always returns
-  /// the page to its practice setup, whatever it was showing.
+  /// the page to its practice setup, whatever it was showing. Over a session
+  /// that exists, the setup offers Continue and Start new session.
   final int resetToSetupSignal;
 
-  /// Set for the frame in which Learn ▸ "Learn with last settings" is chosen;
-  /// the page then starts a session immediately with the settings on hand,
-  /// whether it was already open or is being created by that command.
+  /// Set for the frame in which Learn ▸ "Learn with last settings" or
+  /// "Continue" is chosen. With no session the page starts one immediately
+  /// with the settings on hand, whether it was already open or is being
+  /// created by that command; with one, it goes back to that session's card.
   final bool startSessionOnOpen;
 
-  /// Called when a session starts or ends, so the shell can offer "Continue"
-  /// instead of "Learn with last settings" while one is running.
+  /// Whether another screen is in front of this page.
+  ///
+  /// The shell keeps the page alive behind other screens for as long as a
+  /// session exists, so stepping away suspends the session rather than ending
+  /// it. While hidden the unit clock stands still and nothing is spoken; the
+  /// shell keeps the keyboard away from it.
+  final bool hidden;
+
+  /// Called when a session starts or really ends, so the shell can offer
+  /// "Continue" instead of "Learn with last settings" while one exists.
+  ///
+  /// A session ends on completion, on Start new session, and when its card's
+  /// unit is gone from the deck. Stepping away (Esc, another screen) only
+  /// suspends it and reports nothing.
   final ValueChanged<bool>? onSessionActiveChanged;
 
   /// Called when Level-Learning statistics change (attempt or manual override).
@@ -140,7 +155,8 @@ final class LearnSessionPage extends StatefulWidget {
   /// shell can take the deck's full range in one step.
   final VoidCallback? onUseAllUnits;
 
-  /// Called when the user exits the learn session back to the home screen.
+  /// Called when the learner steps away (Esc or Cancel) to the home screen.
+  /// A session that exists is suspended, not ended.
   final VoidCallback? onExit;
 
   /// Called with the question on screen — its unit and the direction being
@@ -375,6 +391,15 @@ LearnAnywhereMessage _answerViewModeMessage(_AnswerViewMode mode) {
   };
 }
 
+/// A session's own setup, kept aside while the setup screen is shown over it.
+typedef _SessionSetup = ({
+  SessionParameters parameters,
+  int startIndex,
+  int endIndex,
+  int thresholdPercent,
+  int entryLevelCap,
+});
+
 final class _LearnSessionPageState extends State<LearnSessionPage> {
   static const Map<ShortcutActivator, Intent> _kShortcuts =
       <ShortcutActivator, Intent>{
@@ -454,13 +479,20 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   late final Timer _unitTimer;
   int _unitSeconds = 0;
   // The learning time of the units rated in this session — each one's unit
-  // time, capped. Never stored. Extend session keeps it; Practice setup and
-  // Learn with last settings begin a new session at zero.
+  // time, capped. Never stored. Suspending and Extend session keep it; Start
+  // new session, and a start after the session ended, begin at zero.
   int _sessionSeconds = 0;
   // Whether the time-limit warning tone has already sounded for the current
   // unit; reset when a new unit is shown so the tone fires once per unit.
   bool _timeTonePlayed = false;
   bool _completed = false;
+  // Whether the setup screen is shown over the session that exists (Learn ▸
+  // Practice setup with a session running or suspended). The card stays as it
+  // was underneath, and its clock stands still.
+  bool _setupShown = false;
+  // The session's own setup, taken when the setup is shown over it, so
+  // Continue can drop whatever the form was changed to in the meantime.
+  _SessionSetup? _sessionSetup;
   // Whether the completed session ran out of difficult units rather than
   // mastering them; decided as it ends, so the view says the right thing.
   bool _endedWithNoneLeft = false;
@@ -619,37 +651,147 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       _levelStats = widget.levelStatistics;
     }
     _draftParameters = _optionsApplied(_draftParameters);
+    // The card's unit is gone from the deck, so the session cannot go on
+    // with it: it ends.
     if (_currentItem != null &&
         _currentItem!.unitIndex > widget.deck.units.length) {
-      _currentItem = null;
+      _endSession();
       _completed = false;
     }
+    if (widget.hidden != oldWidget.hidden) {
+      if (widget.hidden) {
+        // A voice still talking over the screen the learner has moved to is
+        // nobody's idea of help; a sequence in progress abandons itself.
+        _speechGeneration += 1;
+        unawaited(widget.speechEngine.stop());
+      } else {
+        _reclaimFocus();
+      }
+    }
     // Learn ▸ Practice setup always lands on the setup screen, from the
-    // completion view as well as from a running session.
+    // completion view as well as from a session, which it leaves as it is.
     if (widget.resetToSetupSignal != oldWidget.resetToSetupSignal) {
-      _completed = false;
-      _currentItem = null;
-      // It also ends the session; Extend session is the way to keep one going.
-      _sessionSeconds = 0;
-      _notifySessionActive(false);
+      if (_currentItem != null) {
+        _showSetupOverSession();
+      } else {
+        _completed = false;
+        // After the completion view this is a new session; Extend session is
+        // the way to keep one going.
+        _sessionSeconds = 0;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _rootFocusNode.requestFocus();
       });
     }
-    // Learn ▸ "Learn with last settings" starts right away; a session already
-    // running is simply resumed (the shell labels that entry "Continue").
+    // Learn ▸ "Learn with last settings" starts right away; a session that
+    // exists is resumed (the shell labels that entry "Continue").
     if (widget.startSessionOnOpen && !oldWidget.startSessionOnOpen) {
       _startSessionOnOpen();
     }
   }
 
-  /// Starts a session from the settings on hand, unless one is already running.
+  /// Shows the setup over the session that exists, keeping the session's own
+  /// setup aside so Continue can return to it.
+  void _showSetupOverSession() {
+    if (_setupShown) {
+      return;
+    }
+    _setupShown = true;
+    _rangeEditPending = false;
+    _sessionSetup = (
+      parameters: _draftParameters,
+      startIndex: _startIndex,
+      endIndex: _endIndex,
+      thresholdPercent: _thresholdPercent,
+      entryLevelCap: widget.entryLevelCap,
+    );
+  }
+
+  /// Goes back to the card of the session that exists: Continue on the setup
+  /// screen, and Learn ▸ Continue.
+  ///
+  /// Whatever the setup form was changed to is dropped. The session runs on
+  /// with its own parameters, and the form and the shell's last settings
+  /// return to them.
+  void _resumeSession() {
+    if (_currentItem == null) {
+      return;
+    }
+    final _SessionSetup? setup = _sessionSetup;
+    if (_setupShown && setup != null) {
+      final int editedStart = _startIndex;
+      final int editedEnd = _endIndex;
+      setState(() {
+        _setupShown = false;
+        _sessionSetup = null;
+        _rangeEditPending = false;
+        _draftParameters = _optionsApplied(setup.parameters);
+        _startIndex = setup.startIndex;
+        _endIndex = setup.endIndex;
+        _thresholdPercent = setup.thresholdPercent;
+      });
+      // Deferred: this can run while the shell is building this page.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onParametersChanged(_draftParameters);
+        if (editedStart != setup.startIndex) {
+          widget.onStartUnitChanged?.call(setup.startIndex);
+        }
+        if (editedEnd != setup.endIndex) {
+          widget.onEndUnitChanged?.call(setup.endIndex);
+        }
+        // Read live by Level Learning's draws, so it must be back before the
+        // next one.
+        if (widget.entryLevelCap != setup.entryLevelCap) {
+          widget.onEntryLevelCapChanged?.call(setup.entryLevelCap);
+        }
+      });
+    }
+    _reclaimFocus();
+  }
+
+  /// Ends the session that exists, really: the shell runs what waits for a
+  /// session's end. The page is left without a card, ready for a new one.
+  void _endSession() {
+    _currentItem = null;
+    _evaluation = null;
+    _setupShown = false;
+    _sessionSetup = null;
+    _sessionSeconds = 0;
+    _notifySessionActive(false);
+  }
+
+  /// Puts the keyboard back where the learner left it once the page is in
+  /// front again: the answer field while one is being typed into, the page
+  /// itself otherwise, so its keys are live at once.
+  void _reclaimFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.hidden) {
+        return;
+      }
+      final SessionItem? item = _currentItem;
+      FocusNode? field;
+      if (item != null && !_setupShown && _evaluation == null) {
+        final bool editableNow =
+            !_isLevelLearning ||
+            _levelStatsFor(item).currentLevel == kFreeRecallLevel;
+        if (editableNow && _answerFocusNodes.isNotEmpty) {
+          field = _answerFocusNodes.values.first;
+        }
+      }
+      (field ?? _rootFocusNode).requestFocus();
+    });
+  }
+
+  /// Starts a session from the settings on hand, or goes back to the card of
+  /// the one that exists.
   ///
   /// Deferred a frame: the request arrives from the shell mid-build (page
   /// creation or rebuild), and [_startSession] both awaits the shell's
   /// start-of-session hook and calls `setState`.
   void _startSessionOnOpen() {
     if (_currentItem != null) {
+      _resumeSession();
       return;
     }
     _completed = false;
@@ -662,7 +804,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     });
   }
 
-  /// Reports session start/end to the shell, once per transition.
+  /// Reports a session's start and its real end to the shell, once per
+  /// transition.
   ///
   /// Always deferred to the next frame: the transitions happen inside this
   /// page's `setState`/`didUpdateWidget`, where calling back into the shell
@@ -679,15 +822,15 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
 
   @override
   void dispose() {
-    // Leaving the page by any route ends a running session, so the shell
-    // hears of it even when it switched screens without asking this page.
+    // The shell keeps this page while a session exists and lets it go only
+    // once the session has ended; reported anyway, so the shell can never be
+    // left believing in a session nobody holds.
     if (_sessionActiveNotified) {
       final ValueChanged<bool>? onChanged = widget.onSessionActiveChanged;
       WidgetsBinding.instance.addPostFrameCallback((_) => onChanged?.call(false));
     }
     _unitTimer.cancel();
-    // Leaving the session cuts off a word still being spoken: a voice talking
-    // over the screen the learner has just moved to is nobody's idea of help.
+    // Ending the session cuts off a word still being spoken.
     unawaited(widget.speechEngine.stop());
     _rootFocusNode.dispose();
     for (final TextEditingController controller in _answerControllers.values) {
@@ -738,6 +881,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
               onInvoke: (_) {
                 // Must go through the pre-check dispatcher so F10 respects the
                 // level-3 "Hide & type" step instead of evaluating empty input.
+                if (_setupShown) return null;
                 _primaryPreCheck();
                 return null;
               },
@@ -747,13 +891,14 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
                 // The same set automatic speech plays, whether it is on or
                 // off. Asked for by hand, so a language with no voice says so
                 // rather than leaving the learner wondering.
+                if (_setupShown) return null;
                 unawaited(_speakAnswer(explain: true));
                 return null;
               },
             ),
             _LearnSetupIntent: CallbackAction<_LearnSetupIntent>(
               onInvoke: (_) {
-                _cancelSession();
+                _stepAway();
                 return null;
               },
             ),
@@ -780,7 +925,9 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
             ),
             _LearnToggleViewIntent: CallbackAction<_LearnToggleViewIntent>(
               onInvoke: (_) {
-                if (_evaluation != null && _draftParameters.withInput) {
+                if (_evaluation != null &&
+                    !_setupShown &&
+                    _draftParameters.withInput) {
                   setState(
                     () => _viewMode = _nextAnswerViewMode(
                       _viewMode,
@@ -823,7 +970,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         noneLeft: _endedWithNoneLeft,
       );
     }
-    if (_currentItem == null) {
+    if (_currentItem == null || _setupShown) {
       return _SetupView(
         deck: widget.deck,
         parameters: _draftParameters,
@@ -883,7 +1030,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
           _applyDraft(_parametersWith(threshold: _thresholdPercent / 100));
         },
         onStartSession: _startSession,
-        onCancel: _cancelSession,
+        onContinueSession: _setupShown ? _resumeSession : null,
+        onCancel: _stepAway,
       );
     }
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
@@ -954,7 +1102,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       },
       onRestoreFocus: _rootFocusNode.requestFocus,
       onContinue: _continueAfterRating,
-      onCancel: _cancelSession,
+      onCancel: _stepAway,
       onToggleDifficult: widget.onToggleDifficult == null
           ? null
           : _toggleDifficult,
@@ -971,7 +1119,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     final SessionItem? item = _currentItem;
     final DifficultFlags Function(SessionItem, DifficultFlags)? onToggle =
         widget.onToggleDifficult;
-    if (item == null || onToggle == null) {
+    if (item == null || _setupShown || onToggle == null) {
       return;
     }
     _flagCycleStart = onToggle(item, _flagCycleStart);
@@ -1010,6 +1158,12 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         await widget.onSessionStarted?.call(_draftParameters.mode) ?? true;
     if (!proceed || !mounted) {
       return;
+    }
+    // Start new session: the session that exists really ends here, once the
+    // start hook has agreed (cancelling its question keeps the session) and
+    // before the new session draws its first card.
+    if (_currentItem != null) {
+      _endSession();
     }
     _draftParameters = _scopedDraft();
     widget.onParametersChanged(_draftParameters);
@@ -1072,6 +1226,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         _currentItem = null;
         _completed = true;
         _evaluation = null;
+        _setupShown = false;
+        _sessionSetup = null;
       });
       _notifySessionActive(false);
       // The completion view has no focusable answer fields; the button that
@@ -1563,7 +1719,9 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       _backToSetup();
       return;
     }
-    if (_currentItem == null) {
+    if (_setupShown) {
+      _resumeSession();
+    } else if (_currentItem == null) {
       _startSession();
     } else if (_evaluation == null) {
       _primaryPreCheck();
@@ -1735,7 +1893,15 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       widget.options.showTotalTime;
 
   void _tickUnitClock(Timer _) {
-    if (!mounted || _currentItem == null) {
+    // The clock counts only while the card is in front of the learner: a
+    // suspended session's time stands still and resumes from where it stood,
+    // and so does the card's while a dialog (an options dialog, the guide)
+    // is open over it.
+    if (!mounted ||
+        _currentItem == null ||
+        _setupShown ||
+        widget.hidden ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
       return;
     }
     // Without a time pill nothing on screen changes, and a rebuild of the
@@ -1829,7 +1995,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   /// list, or null when the index is out of range or no evaluation is active.
   /// Must match the ordering used by [_computeRatingEntries].
   AttemptRating? _ratingAtIndex(int index) {
-    if (_evaluation == null) return null;
+    if (_evaluation == null || _setupShown) return null;
     if (!_draftParameters.withInput) {
       const List<AttemptRating> r = <AttemptRating>[
         AttemptRating.correct,
@@ -1862,11 +2028,11 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     return index < r.length ? r[index] : null;
   }
 
-  /// Leaves the session (Esc, or the Cancel button on setup/completion/a live
-  /// session) straight away — no confirmation. Per-unit statistics already
-  /// live in the shell's document (and are auto-saved per unit when that
-  /// option is on), so there is nothing a prompt could protect here.
-  void _cancelSession() {
+  /// Steps away to the home screen (Esc, or the Cancel button on setup,
+  /// completion or a card) straight away — no confirmation. A session that
+  /// exists is suspended, not ended: the shell keeps this page, and Continue
+  /// comes back to it.
+  void _stepAway() {
     widget.onExit?.call();
   }
 }
@@ -1929,6 +2095,7 @@ final class _SetupView extends StatelessWidget {
     required this.onRangeEditingDone,
     required this.onThresholdChanged,
     required this.onStartSession,
+    this.onContinueSession,
     required this.onCancel,
   });
 
@@ -1963,6 +2130,10 @@ final class _SetupView extends StatelessWidget {
   final VoidCallback onRangeEditingDone;
   final ValueChanged<int> onThresholdChanged;
   final VoidCallback onStartSession;
+
+  /// Resumes the session that exists; null when none does. While set, the
+  /// setup offers Continue and Start new session instead of Start session.
+  final VoidCallback? onContinueSession;
   final VoidCallback onCancel;
 
   @override
@@ -1971,6 +2142,7 @@ final class _SetupView extends StatelessWidget {
       context,
     );
     final bool isLevelLearning = parameters.mode == SessionMode.levelLearning;
+    final VoidCallback? onContinue = onContinueSession;
     return ListView(
       padding: const EdgeInsets.all(LearnAnywhereTokens.gapLarge),
       children: <Widget>[
@@ -2151,19 +2323,51 @@ final class _SetupView extends StatelessWidget {
         Wrap(
           spacing: LearnAnywhereTokens.gapSmall,
           children: <Widget>[
-            FilledButton.icon(
-              onPressed: nothingDifficultToAsk ? null : onStartSession,
-              icon: const Icon(Icons.play_arrow),
-              label: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    messages.message(LearnAnywhereMessage.learnStartSession),
-                  ),
-                  Text('F3', style: LearnAnywhereTokens.keyHint(context)),
-                ],
+            if (onContinue == null)
+              FilledButton.icon(
+                onPressed: nothingDifficultToAsk ? null : onStartSession,
+                icon: const Icon(Icons.play_arrow),
+                label: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      messages.message(LearnAnywhereMessage.learnStartSession),
+                    ),
+                    Text('F3', style: LearnAnywhereTokens.keyHint(context)),
+                  ],
+                ),
+              )
+            else ...<Widget>[
+              // F3 and Enter resume: the safe choice is the one under the
+              // keys, and ending a session takes a deliberate click.
+              FilledButton.icon(
+                onPressed: onContinue,
+                icon: const Icon(Icons.play_arrow),
+                label: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      messages.message(
+                        LearnAnywhereMessage.learnContinueSession,
+                      ),
+                    ),
+                    Text('F3', style: LearnAnywhereTokens.keyHint(context)),
+                  ],
+                ),
               ),
-            ),
+              Tooltip(
+                message: messages.message(
+                  LearnAnywhereMessage.learnStartNewSessionTooltip,
+                ),
+                child: FilledButton.tonalIcon(
+                  onPressed: nothingDifficultToAsk ? null : onStartSession,
+                  icon: const Icon(Icons.restart_alt),
+                  label: Text(
+                    messages.message(LearnAnywhereMessage.learnStartNewSession),
+                  ),
+                ),
+              ),
+            ],
             FilledButton.tonalIcon(
               onPressed: onCancel,
               icon: const Icon(Icons.close),
