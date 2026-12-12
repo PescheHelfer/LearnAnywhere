@@ -6,6 +6,7 @@ export 'src/difficult/difficult_texts.dart';
 export 'src/fields/field_accents.dart';
 export 'src/fields/field_row.dart';
 export 'src/fields/field_row_grid.dart';
+export 'src/games/game_palette.dart';
 export 'src/games/game_strip.dart';
 export 'src/games/tug_of_war_strip.dart';
 export 'src/help/help_content.dart';

@@ -309,6 +309,42 @@ void main() {
     });
   });
 
+  testWidgets('the picture shows above the card in a normal window, and the '
+      'compact strip in a short one', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      await startSession(tester);
+      final Finder picture = find.descendant(
+        of: find.byKey(_strip),
+        matching: find.byType(TugOfWarPicture),
+      );
+      expect(picture, findsOneWidget);
+      // 5 % of the session view, which is the window less the menu and the
+      // status bar.
+      expect(tester.getSize(picture).height, inInclusiveRange(24, 40));
+      // Above the card: the strip ends where the answer field has not begun.
+      expect(
+        tester.getRect(find.byKey(_strip)).bottom,
+        lessThan(tester.getRect(find.byType(TextField).first).top),
+      );
+      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+
+      // Too short for a 24 px picture: the strip reads the game out in one
+      // line instead.
+      tester.view.physicalSize = const Size(1280, 480);
+      await settle(tester);
+      expect(picture, findsNothing);
+      expect(find.byKey(_strip), findsOneWidget);
+      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+
+      tester.view.physicalSize = const Size(1280, 800);
+      await settle(tester);
+      expect(picture, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('the game survives an Esc detour and Learn ▸ Continue', (
     WidgetTester tester,
   ) async {

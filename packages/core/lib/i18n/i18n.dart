@@ -816,6 +816,11 @@ enum LearnAnywhereMessage {
   /// label. Placeholder: {count}.
   gameTugOfWarDrawn,
 
+  /// Tooltip of the round marks under the Tug of War picture. Placeholders:
+  /// {used} and {limit} (as in [gameTugOfWarRound]), {correct}, {wrong} and
+  /// {unused} (the marks of each kind).
+  gameTugOfWarRoundMarks,
+
   /// Mastery threshold label.
   learnMasteryThreshold,
 
@@ -2270,6 +2275,9 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gameTugOfWarWon: 'Won {count}',
       LearnAnywhereMessage.gameTugOfWarLost: 'Lost {count}',
       LearnAnywhereMessage.gameTugOfWarDrawn: 'Drawn {count}',
+      LearnAnywhereMessage.gameTugOfWarRoundMarks:
+          '{used} of {limit} ratings this round: {correct} correct (circles), '
+          '{wrong} wrong (squares), {unused} unused (rings)',
       LearnAnywhereMessage.learnMasteryThreshold: 'Mastery threshold (%)',
       LearnAnywhereMessage.learnMasteryThresholdTooltip:
           'A unit is considered mastered once its correct-answer rate reaches '
@@ -3215,6 +3223,9 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gameTugOfWarWon: 'Gewonnen {count}',
       LearnAnywhereMessage.gameTugOfWarLost: 'Verloren {count}',
       LearnAnywhereMessage.gameTugOfWarDrawn: 'Unentschieden {count}',
+      LearnAnywhereMessage.gameTugOfWarRoundMarks:
+          '{used} von {limit} Bewertungen dieser Runde: {correct} richtig '
+          '(Kreise), {wrong} falsch (Quadrate), {unused} offen (Ringe)',
       LearnAnywhereMessage.learnMasteryThreshold: 'Beherrschungsschwelle (%)',
       LearnAnywhereMessage.learnMasteryThresholdTooltip:
           'Eine Lerneinheit gilt als gemeistert, sobald ihre Trefferquote '

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:learn_anywhere_core/core.dart';
 
+import '../games/game_palette.dart';
 import 'learn_anywhere_tokens.dart';
 import 'learn_anywhere_zoom.dart';
 
@@ -185,6 +186,7 @@ final class LearnAnywhereTheme {
           highlight1: Color(0xFFE88AB8),
           correction: Color(0xFFD32F2F),
         ),
+        LearnAnywhereGamePalette.light,
       ],
     );
   }
@@ -210,6 +212,7 @@ final class LearnAnywhereTheme {
           highlight1: Color(0xFF96448A),
           correction: Color(0xFFFFC107),
         ),
+        LearnAnywhereGamePalette.dark,
       ],
     );
   }
@@ -260,6 +263,7 @@ final class LearnAnywhereTheme {
           highlight1: Color(0xFFA63399),
           correction: Color(0xFFFF8A80),
         ),
+        LearnAnywhereGamePalette.darkBlue,
       ],
     );
   }
@@ -298,6 +302,7 @@ final class LearnAnywhereTheme {
           highlight1: Color(0xFFE88AB8),
           correction: Color(0xFFD32F2F),
         ),
+        LearnAnywhereGamePalette.lightBlue,
       ],
     );
   }

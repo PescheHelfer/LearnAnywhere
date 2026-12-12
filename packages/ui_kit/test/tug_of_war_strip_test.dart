@@ -28,7 +28,12 @@ Widget _strip(
         alignment: Alignment.topLeft,
         child: SizedBox(
           width: width,
-          child: TugOfWarStrip(state: state, shortBelow: shortBelow),
+          // A short view keeps the strip compact: these tests read its line.
+          child: TugOfWarStrip(
+            state: state,
+            viewHeight: 300,
+            shortBelow: shortBelow,
+          ),
         ),
       ),
     ),

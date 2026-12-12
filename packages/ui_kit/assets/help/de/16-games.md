@@ -41,15 +41,32 @@ eine Bewertung wählen: Bis Sie weitergehen, können Sie es sich noch anders üb
 
 ## Die Spielleiste
 
-Während der Sitzung liest eine Zeile über der Karte das Spiel vor, zum Beispiel
-**Runde 3 · 5/10 · Gewonnen 2 · Verloren 1 · Unentschieden 0**: die Runde, wie viele
-ihrer zehn Bewertungen sie verbraucht hat, und die bisher gewonnenen, verlorenen und
-unentschiedenen Runden. Die Zeile bleibt stehen, während die Karte darunter rollt. Auf
-**Übung einrichten** und nach dem Ende der Sitzung wird sie nicht angezeigt.
+Während der Sitzung zeigt eine Leiste über der Karte das Spiel. Sie bleibt stehen,
+während die Karte darunter rollt; auf **Übung einrichten** und nach dem Ende der Sitzung
+wird sie nicht angezeigt. Ist **Optionen ▸ Zentrierter Inhaltsrahmen** eingeschaltet, ist
+die Leiste so breit wie die Karte, sonst so breit wie das Fenster.
 
-In einem schmalen Fenster verkürzt sich die Zeile auf **R3 · 5/10**, gefolgt von einem
-Pokal, einem Kreuz und einem Gleichheitszeichen mit den gewonnenen, verlorenen und
-unentschiedenen Runden. Ein Bildschirmleser liest jedes davon in Worten vor.
+Die Leiste zeigt ein Bild der beiden Mannschaften. Ihre Mannschaft, in Grün, zieht von
+rechts, die gegnerische von links, jede hinter ihrer eigenen Linie und Fahne, und die
+kleine Fahne am Seil zeigt, wo es gegenüber der gestrichelten Markierung in der Mitte
+steht.
+
+Unter dem Bild liest eine Zeile das Spiel vor, zum Beispiel **Runde 3 · 5/10 ·
+Gewonnen 2 · Verloren 1 · Unentschieden 0**: die Runde, wie viele ihrer zehn Bewertungen
+sie verbraucht hat, und die bisher gewonnenen, verlorenen und unentschiedenen Runden.
+Daneben steht für jede der zehn Bewertungen der Runde ein Zeichen: ein Kreis in der
+Farbe Ihrer Mannschaft für jede richtige, ein Quadrat in der Farbe der Gegner für jede
+falsche und ein leerer Ring für jede, die noch aussteht. Zeigen Sie auf die Zeichen, so
+zählt ein Tooltip sie auf.
+
+Das Bild wächst und schrumpft mit dem Fenster, bis zu einer Höhe, die es nie
+überschreitet, und es behält seine Größe, wenn Sie zoomen; der Text daneben folgt dem
+Zoom. In einem Fenster, das für ein lesbares Bild zu niedrig oder schmaler als 400 Pixel
+ist (bei größerem Zoom liegt die Grenze höher), wird die Leiste von selbst **kompakt**:
+Bild und Zeichen weichen, und nur die Zeile bleibt. In einem schmalen Fenster verkürzt
+sich die Zeile auf **R3 · 5/10**, gefolgt von einem Pokal, einem Kreuz und einem
+Gleichheitszeichen mit den gewonnenen, verlorenen und unentschiedenen Runden. Ein
+Bildschirmleser liest jedes davon in Worten vor.
 
 Das Spiel dauert so lange wie seine Sitzung. Es übersteht das
 [Unterbrechen](06-learning-sessions.md#unterbrechen-und-weitermachen), kehrt mit der

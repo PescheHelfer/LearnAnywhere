@@ -38,14 +38,29 @@ until you move on, you can still change your mind.
 
 ## The game strip
 
-During the session a line above the card reads the game out, for example **Round 3 ·
-5/10 · Won 2 · Lost 1 · Drawn 0**: the round, the ratings it has used of its ten, and
-the rounds won, lost and drawn so far. The line stays put while the card scrolls
-beneath it. It is not shown on **Practice setup** or when the session is finished.
+During the session a strip above the card shows the game. It stays put while the card
+scrolls beneath it, and it is not shown on **Practice setup** or when the session is
+finished. With **Options ▸ Centred content frame** on, the strip is as wide as the card;
+with it off, as wide as the window.
 
-In a narrow window the line shortens to **R3 · 5/10**, followed by a trophy, a cross
-and an equals sign with the rounds won, lost and drawn. A screen reader reads each of
-them out in words.
+The strip shows a picture of the two teams. Your team, in green, pulls from the right,
+the opponent's from the left, each behind its own line and flag, and the small flag on
+the rope shows where it stands against the dashed marker in the middle.
+
+Beneath the picture a line reads the game out, for example **Round 3 · 5/10 · Won 2 ·
+Lost 1 · Drawn 0**: the round, the ratings it has used of its ten, and the rounds won,
+lost and drawn so far. Next to it, one mark for each of the round's ten ratings: a
+circle in your team's colour for each correct, a square in the opponent's colour for
+each wrong, and an empty ring for each rating still to come. Point at the marks for a
+tooltip that counts them out.
+
+The picture grows and shrinks with the window, up to a height it never passes, and it
+keeps its size when you zoom; the text beside it follows the zoom. In a window too short
+for a readable picture, or narrower than 400 pixels (more when you zoom in), the strip
+turns **compact** by itself: the picture and the marks give way, and only the line remains. In a narrow
+window the line shortens to **R3 · 5/10**, followed by a trophy, a cross and an equals
+sign with the rounds won, lost and drawn. A screen reader reads each of them out in
+words.
 
 The game lasts as long as its session. It survives [stepping
 away](06-learning-sessions.md#stepping-away-and-coming-back) and comes back with the

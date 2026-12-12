@@ -3464,14 +3464,22 @@ final class _SessionView extends StatelessWidget {
       return card;
     }
     // The strip is pinned above the card and never scrolls with it, so it
-    // neither covers the card nor moves its focus.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        TugOfWarStrip(key: const Key('learnGameStrip'), state: game),
-        const Divider(height: 1),
-        Expanded(child: card),
-      ],
+    // neither covers the card nor moves its focus. Its picture takes a share
+    // of the whole session view, the strip included, and gives way to the
+    // compact strip when the view is too short or too narrow.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TugOfWarStrip(
+            key: const Key('learnGameStrip'),
+            state: game,
+            viewHeight: constraints.maxHeight,
+          ),
+          const Divider(height: 1),
+          Expanded(child: card),
+        ],
+      ),
     );
   }
 }
