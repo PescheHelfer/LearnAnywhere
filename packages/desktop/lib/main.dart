@@ -898,6 +898,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       mode: settings.mode,
       shuffle: settings.shuffle,
       difficultOnly: settings.difficultOnly,
+      game: settings.game,
       masteryThreshold: settings.masteryThreshold,
       startIndex: _range.startUnit,
       endIndex: _range.endUnit,

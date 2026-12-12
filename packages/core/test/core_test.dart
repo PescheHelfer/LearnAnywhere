@@ -2905,6 +2905,30 @@ void main() {
       }
     });
 
+    test('the game choice round-trips under its own key, by name', () {
+      const LearnAnywhereSettings settings = LearnAnywhereSettings(
+        game: GameChoice.tugOfWar,
+      );
+      final Map<String, Object?> encoded = encodeSettings(settings);
+      expect(encoded['game'], 'tugOfWar');
+      expect(decodeSettingsJson(encodeSettingsJson(settings)), settings);
+      expect(
+        decodeSettingsJson(encodeSettingsJson(settings)).game,
+        GameChoice.tugOfWar,
+      );
+    });
+
+    test('a missing or unknown game decodes to none', () {
+      expect(const LearnAnywhereSettings().game, GameChoice.none);
+      for (final String json in <String>[
+        '{"format": "learn-anywhere/settings", "version": 1}',
+        '{"format": "learn-anywhere/settings", "version": 1, "game": "x"}',
+        '{"format": "learn-anywhere/settings", "version": 1, "game": 3}',
+      ]) {
+        expect(decodeSettingsJson(json).game, GameChoice.none, reason: json);
+      }
+    });
+
     test('the session-time pill keeps its showSittingTime key on disk', () {
       // The English name changed from Sitting time to Session time, but the
       // settings file key stays, so a learner who shows the pill keeps it.

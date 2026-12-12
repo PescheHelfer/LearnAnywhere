@@ -496,6 +496,12 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   // Whether the completed session ran out of difficult units rather than
   // mastering them; decided as it ends, so the view says the right thing.
   bool _endedWithNoneLeft = false;
+  // The session's game; null with Game: None. Created as the session starts,
+  // kept while it is suspended and by Extend session, dropped with the
+  // session. Changed only at the commit point, and read only by the strip:
+  // nothing that draws, evaluates or records a question looks at it
+  // (ADR-0009).
+  TugOfWarState? _game;
 
   // Level Learning: at level 3 the full solution is shown first; the student
   // presses "Hide & type" to memorize it, then types it from an empty field.
@@ -689,7 +695,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         _completed = false;
         // After the completion view this is a new session; Extend session is
         // the way to keep one going.
-        _sessionSeconds = 0;
+        _forgetSessionProgress();
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _rootFocusNode.requestFocus();
@@ -869,8 +875,15 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     _evaluation = null;
     _setupShown = false;
     _sessionSetup = null;
-    _sessionSeconds = 0;
+    _forgetSessionProgress();
     _notifySessionActive(false);
+  }
+
+  /// Lets go of what a session gathers as it runs, its time and its game, so
+  /// the next session starts from nothing. Extend session keeps both.
+  void _forgetSessionProgress() {
+    _sessionSeconds = 0;
+    _game = null;
   }
 
   /// Puts the keyboard back where the learner left it once the page is in
@@ -908,7 +921,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     }
     _completed = false;
     // A new session, even straight from the completion view.
-    _sessionSeconds = 0;
+    _forgetSessionProgress();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _currentItem == null) {
         unawaited(_startSession());
@@ -1137,6 +1150,9 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         onRangeEditingDone: () {
           setState(() => _rangeEditPending = false);
         },
+        onGameChanged: (GameChoice value) {
+          _applyDraft(_parametersWith(game: value));
+        },
         onThresholdChanged: (int value) {
           setState(() => _thresholdPercent = value.clamp(1, 100).toInt());
           _applyDraft(_parametersWith(threshold: _thresholdPercent / 100));
@@ -1198,6 +1214,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       answerFocusNodes: _answerFocusNodes,
       enteredAnswers: _lastEntered,
       unitSeconds: _unitSeconds,
+      game: _game,
       sessionSeconds: _sessionSeconds + runningSeconds,
       statisticsSeconds: widget.statisticsSeconds + runningSeconds,
       totalSeconds: widget.totalSeconds + runningSeconds,
@@ -1289,6 +1306,12 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     }
     _draftParameters = _scopedDraft();
     widget.onParametersChanged(_draftParameters);
+    // Extend session goes on with the game it had; a session that starts
+    // here otherwise starts a new one.
+    _game = switch (_draftParameters.game) {
+      GameChoice.none => null,
+      GameChoice.tugOfWar => _game ?? TugOfWarState.start(),
+    };
     if (_isLevelLearning) {
       // Seed once for every in-scope unit, then persist the ladder: from here
       // on, levels come exclusively from the ladder (promotion moves one level
@@ -1928,6 +1951,16 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     // and its time; the shell queues the write asynchronously so it never
     // stalls the cycle.
     widget.onPersistStatistics?.call();
+    // The one place a game moves: the rating is committed and recorded, and
+    // the game takes it as the learner gave it, so a wrong the ceiling kept
+    // out of the statistics is still a wrong (ADR-0009).
+    final TugOfWarState? game = _game;
+    if (game != null) {
+      _game = applyTugOfWar(
+        game,
+        RatedAttempt(question: item, rating: _selectedRating, level: level),
+      );
+    }
     _sessionSeconds += learningSeconds;
     _selectNextItem(statistics: recorded);
   }
@@ -1987,6 +2020,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     SessionMode? mode,
     bool? shuffle,
     bool? difficultOnly,
+    GameChoice? game,
     double? threshold,
   }) {
     final SessionMode nextMode = mode ?? _draftParameters.mode;
@@ -2001,6 +2035,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       mode: nextMode,
       shuffle: shuffle ?? _draftParameters.shuffle,
       difficultOnly: difficultOnly ?? _draftParameters.difficultOnly,
+      game: game ?? _draftParameters.game,
       masteryThreshold: threshold ?? _draftParameters.masteryThreshold,
       minimumAttemptsGuardEnabled: widget.options.minimumAttemptsGuardEnabled,
       minAttempts: widget.options.minAttempts,
@@ -2215,6 +2250,7 @@ final class _SetupView extends StatelessWidget {
     required this.onStartChanged,
     required this.onEndChanged,
     required this.onRangeEditingDone,
+    required this.onGameChanged,
     required this.onThresholdChanged,
     required this.onStartSession,
     this.onContinueSession,
@@ -2250,6 +2286,7 @@ final class _SetupView extends StatelessWidget {
 
   /// Called when Start unit or End unit loses focus.
   final VoidCallback onRangeEditingDone;
+  final ValueChanged<GameChoice> onGameChanged;
   final ValueChanged<int> onThresholdChanged;
   final VoidCallback onStartSession;
 
@@ -2294,36 +2331,75 @@ final class _SetupView extends StatelessWidget {
           ],
           onChanged: onDirectionChanged,
         ),
-        _DropdownRow<SessionMode>(
-          label: messages.message(LearnAnywhereMessage.learnMode),
-          value: parameters.mode,
-          items: <DropdownMenuItem<SessionMode>>[
-            DropdownMenuItem<SessionMode>(
-              value: SessionMode.levelLearning,
-              child: Text(
-                messages.message(LearnAnywhereMessage.learnModeLevelLearning),
+        // Mode and Game share a row: both say how the session plays, and the
+        // setup keeps its height.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: _DropdownRow<SessionMode>(
+                expanded: true,
+                label: messages.message(LearnAnywhereMessage.learnMode),
+                value: parameters.mode,
+                items: <DropdownMenuItem<SessionMode>>[
+                  DropdownMenuItem<SessionMode>(
+                    value: SessionMode.levelLearning,
+                    child: Text(
+                      messages.message(
+                        LearnAnywhereMessage.learnModeLevelLearning,
+                      ),
+                    ),
+                  ),
+                  DropdownMenuItem<SessionMode>(
+                    value: SessionMode.superQuery,
+                    child: Text(
+                      messages.message(
+                        LearnAnywhereMessage.learnModeSuperQuery,
+                      ),
+                    ),
+                  ),
+                  DropdownMenuItem<SessionMode>(
+                    value: SessionMode.practice,
+                    child: Text(
+                      messages.message(LearnAnywhereMessage.learnModePractice),
+                    ),
+                  ),
+                  DropdownMenuItem<SessionMode>(
+                    value: SessionMode.onceThrough,
+                    child: Text(
+                      messages.message(
+                        LearnAnywhereMessage.learnModeOnceThrough,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: onModeChanged,
               ),
             ),
-            DropdownMenuItem<SessionMode>(
-              value: SessionMode.superQuery,
-              child: Text(
-                messages.message(LearnAnywhereMessage.learnModeSuperQuery),
-              ),
-            ),
-            DropdownMenuItem<SessionMode>(
-              value: SessionMode.practice,
-              child: Text(
-                messages.message(LearnAnywhereMessage.learnModePractice),
-              ),
-            ),
-            DropdownMenuItem<SessionMode>(
-              value: SessionMode.onceThrough,
-              child: Text(
-                messages.message(LearnAnywhereMessage.learnModeOnceThrough),
+            const SizedBox(width: LearnAnywhereTokens.gapMedium),
+            Expanded(
+              child: _DropdownRow<GameChoice>(
+                expanded: true,
+                label: messages.message(LearnAnywhereMessage.learnGame),
+                value: parameters.game,
+                items: <DropdownMenuItem<GameChoice>>[
+                  DropdownMenuItem<GameChoice>(
+                    value: GameChoice.none,
+                    child: Text(
+                      messages.message(LearnAnywhereMessage.learnGameNone),
+                    ),
+                  ),
+                  DropdownMenuItem<GameChoice>(
+                    value: GameChoice.tugOfWar,
+                    child: Text(
+                      messages.message(LearnAnywhereMessage.learnGameTugOfWar),
+                    ),
+                  ),
+                ],
+                onChanged: onGameChanged,
               ),
             ),
           ],
-          onChanged: onModeChanged,
         ),
         // Level Learning caps the highest starting support; the whole ladder
         // always ends in typing, so the think-only toggle does not apply.
@@ -2533,6 +2609,7 @@ final class _SessionView extends StatelessWidget {
     required this.answerFocusNodes,
     required this.enteredAnswers,
     required this.unitSeconds,
+    required this.game,
     required this.sessionSeconds,
     required this.statisticsSeconds,
     required this.totalSeconds,
@@ -2597,6 +2674,10 @@ final class _SessionView extends StatelessWidget {
 
   /// How long the unit on screen has been there, uncapped.
   final int unitSeconds;
+
+  /// The session's game, drawn in the strip above the card; null with
+  /// Game: None.
+  final TugOfWarState? game;
 
   /// The session's learning time so far, the unit on screen included.
   final int sessionSeconds;
@@ -3219,7 +3300,7 @@ final class _SessionView extends StatelessWidget {
     ];
     final String headerText = headerParts.join(' - ');
 
-    return Scrollbar(
+    final Widget card = Scrollbar(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(LearnAnywhereTokens.gapLarge),
         child: Column(
@@ -3377,6 +3458,20 @@ final class _SessionView extends StatelessWidget {
           ],
         ),
       ),
+    );
+    final TugOfWarState? game = this.game;
+    if (game == null) {
+      return card;
+    }
+    // The strip is pinned above the card and never scrolls with it, so it
+    // neither covers the card nor moves its focus.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        TugOfWarStrip(key: const Key('learnGameStrip'), state: game),
+        const Divider(height: 1),
+        Expanded(child: card),
+      ],
     );
   }
 }
@@ -4111,10 +4206,15 @@ final class _DropdownRow<T> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.tooltip,
+    this.expanded = false,
   });
 
   final String label;
   final T value;
+
+  /// Whether the field fills its width and cuts a long choice short, for a
+  /// field that shares its row.
+  final bool expanded;
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T> onChanged;
 
@@ -4139,6 +4239,7 @@ final class _DropdownRow<T> extends StatelessWidget {
                 ),
         ),
         initialValue: value,
+        isExpanded: expanded,
         items: items,
         onChanged: (T? value) {
           if (value != null) {

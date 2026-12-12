@@ -40,6 +40,7 @@ learning units, and the drill still runs until everything is mastered.
 | [Troubleshooting](13-troubleshooting.md) | What the warnings mean and how to get out of trouble |
 | [The Android companion](14-android-companion.md) | The read-only phone app: importing decks, practising, and what it leaves out |
 | [Speech](15-speech.md) | Telling the mask what language a field holds, hearing a field read aloud in a session, and choosing the voice and speed |
+| [Games](16-games.md) | Playing Tug of War while you learn, and why a game decides nothing |
 
 ## How this guide is written
 

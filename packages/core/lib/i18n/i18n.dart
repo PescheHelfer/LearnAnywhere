@@ -787,6 +787,35 @@ enum LearnAnywhereMessage {
   /// every shell's setup, so it names no way of marking.
   learnNoDifficultUnits,
 
+  /// Setup field: the game the session plays.
+  learnGame,
+
+  /// Game option: no game.
+  learnGameNone,
+
+  /// Game option, and the game's name: Tug of War.
+  learnGameTugOfWar,
+
+  /// Tug of War readout, the round part. Placeholders: {round} (one-based),
+  /// {used} (ratings the round has used), {limit} (the round limit).
+  gameTugOfWarRound,
+
+  /// The short form of [gameTugOfWarRound], for a narrow strip. Same
+  /// placeholders.
+  gameTugOfWarRoundShort,
+
+  /// Rounds won, in the readout and as the trophy icon's screen-reader label.
+  /// Placeholder: {count}.
+  gameTugOfWarWon,
+
+  /// Rounds lost, in the readout and as the cross icon's screen-reader label.
+  /// Placeholder: {count}.
+  gameTugOfWarLost,
+
+  /// Rounds drawn, in the readout and as the equals icon's screen-reader
+  /// label. Placeholder: {count}.
+  gameTugOfWarDrawn,
+
   /// Mastery threshold label.
   learnMasteryThreshold,
 
@@ -2233,6 +2262,14 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnNoDifficultUnits:
           'No unit in the selected range is difficult in the chosen '
           'direction, so there is nothing to ask.',
+      LearnAnywhereMessage.learnGame: 'Game',
+      LearnAnywhereMessage.learnGameNone: 'None',
+      LearnAnywhereMessage.learnGameTugOfWar: 'Tug of War',
+      LearnAnywhereMessage.gameTugOfWarRound: 'Round {round} · {used}/{limit}',
+      LearnAnywhereMessage.gameTugOfWarRoundShort: 'R{round} · {used}/{limit}',
+      LearnAnywhereMessage.gameTugOfWarWon: 'Won {count}',
+      LearnAnywhereMessage.gameTugOfWarLost: 'Lost {count}',
+      LearnAnywhereMessage.gameTugOfWarDrawn: 'Drawn {count}',
       LearnAnywhereMessage.learnMasteryThreshold: 'Mastery threshold (%)',
       LearnAnywhereMessage.learnMasteryThresholdTooltip:
           'A unit is considered mastered once its correct-answer rate reaches '
@@ -3170,6 +3207,14 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnNoDifficultUnits:
           'Keine Einheit im gewählten Bereich ist in der gewählten '
           'Abfragerichtung schwierig, es gibt also nichts abzufragen.',
+      LearnAnywhereMessage.learnGame: 'Spiel',
+      LearnAnywhereMessage.learnGameNone: 'Kein',
+      LearnAnywhereMessage.learnGameTugOfWar: 'Tauziehen',
+      LearnAnywhereMessage.gameTugOfWarRound: 'Runde {round} · {used}/{limit}',
+      LearnAnywhereMessage.gameTugOfWarRoundShort: 'R{round} · {used}/{limit}',
+      LearnAnywhereMessage.gameTugOfWarWon: 'Gewonnen {count}',
+      LearnAnywhereMessage.gameTugOfWarLost: 'Verloren {count}',
+      LearnAnywhereMessage.gameTugOfWarDrawn: 'Unentschieden {count}',
       LearnAnywhereMessage.learnMasteryThreshold: 'Beherrschungsschwelle (%)',
       LearnAnywhereMessage.learnMasteryThresholdTooltip:
           'Eine Lerneinheit gilt als gemeistert, sobald ihre Trefferquote '

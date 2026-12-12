@@ -11,6 +11,7 @@ dann `E`).
 |---|---|
 | **Abfragerichtung** | In welche der beiden Richtungen der Maske gefragt wird, oder **Beide**, um sie zu mischen |
 | **Modus** | **Stufenlernen**, **Drill-Modus**, **Endlos-Modus** oder **Einmal durchgehen** — siehe unten |
+| **Spiel** | Neben **Modus**: **Kein**, oder **Tauziehen** für ein kleines Spiel, das auf Ihre Bewertungen reagiert und nichts entscheidet — siehe [Spiele](16-games.md) |
 | **Einstiegsstufe** | Nur Stufenlernen — begrenzt, mit wie viel Unterstützung eine neu eingestufte Einheit starten darf; siehe [Stufenlernen](07-level-learning.md) |
 | **Einheiten mischen** | In zufälliger statt in Dateireihenfolge fragen |
 | **Nur schwierige Einheiten ({count})** | Nur die schwierigen Einheiten fragen, jede nur in der Abfragerichtung, in der sie schwierig ist, in jedem Modus; die Zahl zeigt, wie viele es sind — siehe [Nur schwierige Einheiten abfragen](#nur-schwierige-einheiten-abfragen) |

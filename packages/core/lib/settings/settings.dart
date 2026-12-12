@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../difficulty/difficult_units.dart';
 import '../engine/engine.dart';
+import '../games/game_choice.dart';
 import '../models/models.dart';
 import '../speech/speech_settings.dart';
 
@@ -201,6 +202,7 @@ final class LearnAnywhereSettings {
     this.direction = DirectionSelection.direction1,
     this.shuffle = true,
     this.difficultOnly = false,
+    this.game = GameChoice.none,
     this.requireTypedAnswers = true,
     this.masteryThreshold = 0.4,
     this.entryLevelCap = kMaxSupportLevel,
@@ -276,6 +278,9 @@ final class LearnAnywhereSettings {
   /// Whether a session asks only difficult units
   /// ([SessionParameters.difficultOnly]).
   final bool difficultOnly;
+
+  /// The game the next learning session plays ([SessionParameters.game]).
+  final GameChoice game;
 
   /// Whether the user types answers before reveal.
   final bool requireTypedAnswers;
@@ -366,6 +371,7 @@ final class LearnAnywhereSettings {
     DirectionSelection? direction,
     bool? shuffle,
     bool? difficultOnly,
+    GameChoice? game,
     bool? requireTypedAnswers,
     double? masteryThreshold,
     int? entryLevelCap,
@@ -404,6 +410,7 @@ final class LearnAnywhereSettings {
       direction: direction ?? this.direction,
       shuffle: shuffle ?? this.shuffle,
       difficultOnly: difficultOnly ?? this.difficultOnly,
+      game: game ?? this.game,
       requireTypedAnswers: requireTypedAnswers ?? this.requireTypedAnswers,
       masteryThreshold: masteryThreshold ?? this.masteryThreshold,
       entryLevelCap: entryLevelCap ?? this.entryLevelCap,
@@ -442,6 +449,7 @@ final class LearnAnywhereSettings {
         other.direction == direction &&
         other.shuffle == shuffle &&
         other.difficultOnly == difficultOnly &&
+        other.game == game &&
         other.requireTypedAnswers == requireTypedAnswers &&
         other.masteryThreshold == masteryThreshold &&
         other.entryLevelCap == entryLevelCap &&
@@ -477,6 +485,7 @@ final class LearnAnywhereSettings {
     direction,
     shuffle,
     difficultOnly,
+    game,
     requireTypedAnswers,
     masteryThreshold,
     entryLevelCap,
@@ -560,6 +569,7 @@ Map<String, Object?> encodeSettings(LearnAnywhereSettings settings) {
     'direction': settings.direction.name,
     'shuffle': settings.shuffle,
     'difficultOnly': settings.difficultOnly,
+    'game': settings.game.name,
     'requireTypedAnswers': settings.requireTypedAnswers,
     'masteryThreshold': settings.masteryThreshold,
     'entryLevelCap': settings.entryLevelCap,
@@ -654,6 +664,7 @@ LearnAnywhereSettings decodeSettings(Object? value) {
     ),
     shuffle: _bool(json['shuffle'], defaults.shuffle),
     difficultOnly: _bool(json['difficultOnly'], defaults.difficultOnly),
+    game: _enumByName(GameChoice.values, json['game'], defaults.game),
     requireTypedAnswers: _bool(
       json['requireTypedAnswers'],
       defaults.requireTypedAnswers,

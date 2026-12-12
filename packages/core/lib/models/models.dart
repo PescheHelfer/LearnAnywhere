@@ -3,6 +3,7 @@ library;
 
 import 'dart:math';
 
+import '../games/game_choice.dart';
 import '../speech/spoken_language.dart';
 import 'local_timestamp.dart';
 
@@ -1182,6 +1183,7 @@ final class SessionParameters {
     this.minimumAttemptsGuardEnabled = false,
     this.minAttempts = 2,
     this.difficultOnly = false,
+    this.game = GameChoice.none,
   });
 
   /// Selected direction scope.
@@ -1222,6 +1224,12 @@ final class SessionParameters {
   /// removes a difficult unit as usual and never clears its flags.
   final bool difficultOnly;
 
+  /// The game the session plays, fixed once it starts.
+  ///
+  /// Carried here only so it travels with the rest of the setup; nothing
+  /// that draws, evaluates or records a question reads it (ADR-0009).
+  final GameChoice game;
+
   /// Returns a copy with selected fields changed.
   SessionParameters copyWith({
     DirectionSelection? directionSelection,
@@ -1234,6 +1242,7 @@ final class SessionParameters {
     bool? minimumAttemptsGuardEnabled,
     int? minAttempts,
     bool? difficultOnly,
+    GameChoice? game,
   }) {
     return SessionParameters(
       directionSelection: directionSelection ?? this.directionSelection,
@@ -1247,6 +1256,7 @@ final class SessionParameters {
           minimumAttemptsGuardEnabled ?? this.minimumAttemptsGuardEnabled,
       minAttempts: minAttempts ?? this.minAttempts,
       difficultOnly: difficultOnly ?? this.difficultOnly,
+      game: game ?? this.game,
     );
   }
 }

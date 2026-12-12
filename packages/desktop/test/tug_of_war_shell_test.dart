@@ -1,0 +1,443 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:learn_anywhere_core/core.dart';
+import 'package:learn_anywhere_desktop/main.dart';
+import 'package:learn_anywhere_desktop/src/file_operations/desktop_file_picker.dart';
+import 'package:learn_anywhere_desktop/src/learn/learn_session_page.dart';
+import 'package:learn_anywhere_desktop/src/preferences/desktop_prefs.dart';
+import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A [DesktopFilePicker] whose open dialog answers with whatever
+/// [nextOpenPath] holds at the time; every other dialog is cancelled.
+final class _ScriptedFilePicker extends DesktopFilePicker {
+  String? nextOpenPath;
+
+  @override
+  Future<String?> openPath({
+    required String extension,
+    required String typeLabel,
+    String? initialDirectory,
+  }) async => nextOpenPath;
+
+  @override
+  Future<String?> savePath({
+    required String extension,
+    required String typeLabel,
+    required String suggestedName,
+    String? initialDirectory,
+  }) async => null;
+
+  @override
+  Future<String?> pickDirectory({String? initialDirectory}) async => null;
+}
+
+const Key _strip = Key('learnGameStrip');
+
+String _readout(int round, int used, int won, int lost, int drawn) =>
+    'Round $round · $used/10 · Won $won · Lost $lost · Drawn $drawn';
+
+/// Tug of War on the session screen: the Game field on Practice setup, the
+/// compact strip above the card, and a game that moves only on Continue.
+void main() {
+  late DesktopPrefs prefs;
+  late Directory temp;
+  late String settingsPath;
+  late String deckPath;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    prefs = DesktopPrefs(await SharedPreferences.getInstance());
+    prefs.setAutoLoadStats(false);
+    prefs.setAutoSaveStats(false);
+    temp = Directory.systemTemp.createTempSync('la_tug_of_war_');
+    settingsPath = p.join(temp.path, 'settings.json');
+    deckPath = p.join(temp.path, 'deck.vok');
+    File(deckPath).writeAsStringSync(encodeDeckJson(_deck(4)));
+    addTearDown(() {
+      if (temp.existsSync()) temp.deleteSync(recursive: true);
+    });
+  });
+
+  /// Once through in the deck's own order, so every question is predictable.
+  void writeSettings(GameChoice game, {bool holdBackEveryWrong = false}) {
+    File(settingsPath).writeAsStringSync(
+      encodeSettingsJson(
+        LearnAnywhereSettings(
+          mode: SessionMode.onceThrough,
+          shuffle: false,
+          game: game,
+          // A ceiling of 0 keeps every wrong out of the statistics.
+          wrongAnswerCeilingEnabled: holdBackEveryWrong,
+          wrongAnswerCeiling: holdBackEveryWrong ? 0 : 10,
+        ),
+      ),
+    );
+  }
+
+  /// Where the strip shows the rope: + toward the learner.
+  int rope(WidgetTester tester) =>
+      tester.widget<TugOfWarStrip>(find.byKey(_strip)).state.rope;
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 250));
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await tester.pump();
+  }
+
+  Future<void> settleAfterIo(WidgetTester tester) async {
+    await settle(tester);
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await settle(tester);
+  }
+
+  Future<void> pickMenuItem(
+    WidgetTester tester,
+    String menu,
+    String item,
+  ) async {
+    await tester.tap(find.text(menu).first);
+    await settle(tester);
+    await tester.tap(find.text(item).last);
+    await settleAfterIo(tester);
+  }
+
+  /// Starts a fresh app instance on the shared settings file and loads the
+  /// deck.
+  Future<void> openDeck(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final _ScriptedFilePicker picker = _ScriptedFilePicker();
+    await tester.pumpWidget(
+      LearnAnywhereDesktopApp(
+        key: UniqueKey(),
+        prefs: prefs,
+        filePicker: picker,
+        settingsPath: settingsPath,
+        speechEngine: const UnavailableTtsEngine(),
+      ),
+    );
+    await settleAfterIo(tester);
+    picker.nextOpenPath = deckPath;
+    await pickMenuItem(tester, 'File', 'Load deck...');
+  }
+
+  Future<void> startSession(WidgetTester tester) async {
+    await pickMenuItem(tester, 'Learn', 'Practice setup');
+    await tester.tap(find.text('Start session'));
+    await settleAfterIo(tester);
+    expect(find.text('Check'), findsOneWidget);
+  }
+
+  /// The question on screen (`q1`…`q4`), or null when no card is shown.
+  String? question() {
+    for (var unit = 1; unit <= 4; unit += 1) {
+      final Finder onCard = find.descendant(
+        of: find.byType(LearnSessionPage),
+        matching: find.text('q$unit', findRichText: true),
+      );
+      if (onCard.evaluate().isNotEmpty) {
+        return 'q$unit';
+      }
+    }
+    return null;
+  }
+
+  /// Answers the card on screen ([right] or not) and reveals it, then
+  /// presses each of [keys] (F5–F7), without moving on.
+  Future<void> reveal(
+    WidgetTester tester, {
+    required bool right,
+    List<LogicalKeyboardKey> keys = const <LogicalKeyboardKey>[],
+  }) async {
+    final String asked = question()!;
+    await tester.enterText(
+      find.byType(TextField).first,
+      right ? asked.replaceFirst('q', 'a') : 'nonsense',
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+    await settle(tester);
+    for (final LogicalKeyboardKey key in keys) {
+      await tester.sendKeyEvent(key);
+      await settle(tester);
+    }
+  }
+
+  Future<void> pressContinue(WidgetTester tester) async {
+    await tester.tap(find.text('Continue'));
+    await settleAfterIo(tester);
+  }
+
+  /// The counters the shell holds, as the session page is handed them.
+  List<(int, DirectionStats, DirectionStats)> statistics(WidgetTester tester) =>
+      <(int, DirectionStats, DirectionStats)>[
+        for (final UnitStats stats in tester
+            .widget<LearnSessionPage>(find.byType(LearnSessionPage))
+            .statistics)
+          (stats.index, stats.direction1, stats.direction2),
+      ];
+
+  /// Plays the whole four-question session with one fixed set of ratings:
+  /// correct, wrong, no count, then a correct answer rated actually wrong.
+  Future<List<(int, DirectionStats, DirectionStats)>> playSession(
+    WidgetTester tester,
+    GameChoice game,
+  ) async {
+    writeSettings(game);
+    await openDeck(tester);
+    await startSession(tester);
+    await reveal(tester, right: true);
+    await pressContinue(tester);
+    await reveal(tester, right: false);
+    await pressContinue(tester);
+    await reveal(
+      tester,
+      right: false,
+      keys: <LogicalKeyboardKey>[LogicalKeyboardKey.f7],
+    );
+    await pressContinue(tester);
+    await reveal(
+      tester,
+      right: true,
+      keys: <LogicalKeyboardKey>[LogicalKeyboardKey.f6],
+    );
+    await pressContinue(tester);
+    expect(question(), isNull);
+    return statistics(tester);
+  }
+
+  testWidgets('Game: None shows no strip and records exactly what a Tug of '
+      'War session records', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.none);
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      // The field reads None by default.
+      expect(
+        tester
+            .widget<DropdownButtonFormField<GameChoice>>(
+              find.byType(DropdownButtonFormField<GameChoice>),
+            )
+            .initialValue,
+        GameChoice.none,
+      );
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(find.byKey(_strip), findsNothing);
+      expect(find.textContaining('Round'), findsNothing);
+
+      final List<(int, DirectionStats, DirectionStats)> withoutGame =
+          await playSession(
+        tester,
+        GameChoice.none,
+      );
+      final List<(int, DirectionStats, DirectionStats)> withGame =
+          await playSession(
+        tester,
+        GameChoice.tugOfWar,
+      );
+      expect(withoutGame, isNotEmpty);
+      expect(withGame, withoutGame);
+      // Neither on the completion view.
+      expect(find.byKey(_strip), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('with Tug of War the readout moves on Continue only, never on '
+      'F5–F7 before it', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      // Not on Practice setup.
+      expect(find.byKey(_strip), findsNothing);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(find.byKey(_strip), findsOneWidget);
+      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+
+      await reveal(
+        tester,
+        right: true,
+        keys: <LogicalKeyboardKey>[
+          LogicalKeyboardKey.f6,
+          LogicalKeyboardKey.f7,
+          LogicalKeyboardKey.f5,
+        ],
+      );
+      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      await pressContinue(tester);
+      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(rope(tester), 1);
+
+      // A no count moves nothing, even on Continue.
+      await reveal(
+        tester,
+        right: false,
+        keys: <LogicalKeyboardKey>[LogicalKeyboardKey.f7],
+      );
+      await pressContinue(tester);
+      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(rope(tester), 1);
+
+      // A wrong answer rated actually correct counts as correct.
+      await reveal(
+        tester,
+        right: false,
+        keys: <LogicalKeyboardKey>[LogicalKeyboardKey.f6],
+      );
+      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      await pressContinue(tester);
+      expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
+      expect(rope(tester), 2);
+
+      await reveal(tester, right: false);
+      await pressContinue(tester);
+      // Not on the completion view.
+      expect(question(), isNull);
+      expect(find.byKey(_strip), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('the game survives an Esc detour and Learn ▸ Continue', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      await startSession(tester);
+      await reveal(tester, right: true);
+      await pressContinue(tester);
+      await reveal(tester, right: true);
+      await pressContinue(tester);
+      expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      expect(question(), isNull);
+      await pickMenuItem(tester, 'Learn', 'Continue');
+      expect(question(), 'q3');
+      expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
+
+      // The game is fixed once the session starts: Continue drops a Game
+      // changed on Practice setup.
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await tester.tap(find.byType(DropdownButtonFormField<GameChoice>));
+      await settle(tester);
+      await tester.tap(find.text('None').last);
+      await settleAfterIo(tester);
+      await tester.tap(find.text('Continue'));
+      await settleAfterIo(tester);
+      expect(question(), 'q3');
+      expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
+
+      await reveal(tester, right: false);
+      await pressContinue(tester);
+      expect(find.text(_readout(1, 3, 0, 0, 0)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a wrong the wrong-answer ceiling keeps out of the statistics '
+      'still pulls the rope', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.tugOfWar, holdBackEveryWrong: true);
+      await openDeck(tester);
+      await startSession(tester);
+      await reveal(tester, right: false);
+      await pressContinue(tester);
+      expect(<int>[
+        for (final (int, DirectionStats, DirectionStats) unit
+            in statistics(tester))
+          unit.$2.attempts + unit.$3.attempts,
+      ].fold<int>(0, (int sum, int n) => sum + n), 0);
+      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(rope(tester), -1);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('the game choice is remembered for Learn with last settings', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.none);
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await tester.tap(find.byType(DropdownButtonFormField<GameChoice>));
+      await settle(tester);
+      await tester.tap(find.text('Tug of War').last);
+      await settleAfterIo(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      final Object? saved =
+          (jsonDecode(File(settingsPath).readAsStringSync())
+              as Map<String, Object?>)['game'];
+      expect(saved, 'tugOfWar');
+
+      // The next program start.
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Learn with last settings');
+      expect(question(), 'q1');
+      expect(find.byKey(_strip), findsOneWidget);
+      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+/// A deck of [count] units asking `qN`, answered by `aN`.
+LearningDeck _deck(int count) {
+  return LearningDeck(
+    mask: const LearningMask(
+      maskId: 'm_new_tug-of-war-shell',
+      name: 'Sample',
+      direction1Label: 'Direction 1',
+      direction2Label: 'Direction 2',
+      categories: <CategoryDefinition>[
+        CategoryDefinition(
+          id: 1,
+          name: 'Default',
+          fields: <FieldDefinition>[
+            FieldDefinition(
+              id: 0,
+              name: 'Question',
+              length: 40,
+              equalGroup: 0,
+              role1: FieldRole.question,
+              role2: FieldRole.answer,
+            ),
+            FieldDefinition(
+              id: 1,
+              name: 'Answer',
+              length: 40,
+              equalGroup: 0,
+              role1: FieldRole.answer,
+              role2: FieldRole.question,
+            ),
+          ],
+        ),
+      ],
+    ),
+    units: <LearningUnit>[
+      for (var unit = 1; unit <= count; unit += 1)
+        LearningUnit(
+          categoryId: 1,
+          fields: <int, FieldValue>{
+            0: FieldValue.plain('q$unit'),
+            1: FieldValue.plain('a$unit'),
+          },
+        ),
+    ],
+  );
+}

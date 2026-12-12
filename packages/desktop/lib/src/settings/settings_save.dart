@@ -45,6 +45,7 @@ LearnAnywhereSettings nextSettingsForSave({
     direction: learnParameters.directionSelection,
     shuffle: learnParameters.shuffle,
     difficultOnly: learnParameters.difficultOnly,
+    game: learnParameters.game,
     requireTypedAnswers: learnParameters.withInput,
     masteryThreshold: learnParameters.masteryThreshold,
     recentDeckPaths: recentDeckPaths,
