@@ -139,6 +139,21 @@ ihrem eigenen Kästchen, falls sie wirklich nicht passt. Die Seite selbst bekomm
 Fenstergröße einen waagerechten Rollbalken. Der Rahmen folgt auch der Zoomstufe, denn eine
 gezoomte Maske braucht mehr Platz.
 
+## Spiele
+
+**Optionen ▸ Spiele...** öffnet einen Dialog mit zwei Schaltern für die Spielleiste einer
+[Lernsitzung mit Spiel](16-games.md):
+
+- **Spiele animieren**, von Anfang an eingeschaltet. Das Bild bewegt sich zu jeder neuen
+  Stellung, und das Ende einer Runde wird gefeiert. Ausgeschaltet springt das Bild direkt
+  zu jeder neuen Stellung. Es springt auch dann, wenn Ihr Betriebssystem so eingestellt
+  ist, dass es Animationen abschaltet, ganz gleich, was dieser Schalter sagt.
+- **Kompakte Spielleiste**, von Anfang an ausgeschaltet. Die Leiste zeigt immer nur ihre
+  eine Textzeile, nie das Bild, wie viel Platz das Fenster auch hat.
+
+Beide gelten für eine laufende Sitzung, sobald Sie **OK** drücken, und beide bleiben wie
+Darstellung und Zoomstufe für den nächsten Programmstart erhalten.
+
 ## Sprachausgabe
 
 **Optionen ▸ Sprachausgabe...** ist der Ort, an dem Sie wählen, welche Stimme Ihres
@@ -270,9 +285,10 @@ irgendwohin gesendet:
   `learn_anywhere.settings.json` geschrieben, in einem Ordner `LearnAnywhere`
   am üblichen Speicherort für benutzerbezogene Konfiguration Ihres Betriebssystems
   (`%APPDATA%` unter Windows; `$XDG_CONFIG_HOME` oder `~/.config` unter Linux).
-- **Darstellung, Sprache, die Zoomstufe, der Inhaltsrahmen, der Startordner, zuletzt
-  verwendete Ordner, Quelle und Suchordner des Lexikons, die Schalter für automatisches
-  Laden/Speichern sowie Größe und Position des Fensters** werden getrennt davon im
+- **Darstellung, Sprache, die Zoomstufe, der Inhaltsrahmen, die beiden Spiel-Schalter,
+  der Startordner, zuletzt verwendete Ordner, Quelle und Suchordner des Lexikons, die
+  Schalter für automatisches Laden/Speichern sowie Größe und Position des Fensters**
+  werden getrennt davon im
   eigenen Einstellungsspeicher des Betriebssystems abgelegt.
 
 Keine der beiden Dateien muss von Hand angefasst werden — alles darin ist über die in

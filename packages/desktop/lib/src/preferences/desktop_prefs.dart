@@ -7,8 +7,8 @@ import '../lexicon/lexicon_category_selection.dart';
 
 /// Typed wrapper around [SharedPreferences] for desktop-specific settings.
 ///
-/// Covers UI theme, UI language, the zoom level, the content frame, the start
-/// folder, whether the welcome dialog is still due, last-used file-dialog
+/// Covers UI theme, UI language, the zoom level, the content frame, how games
+/// are shown, the start folder, whether the welcome dialog is still due, last-used file-dialog
 /// directories, and the lexicon's source, search folder, ticked masks and
 /// ticked categories.
 /// Window geometry is handled separately by `WindowGeometryService`.
@@ -35,6 +35,8 @@ final class DesktopPrefs {
   static const String _keyStartFolder = 'start_folder';
   static const String _keyZoomPercent = 'zoom_percent';
   static const String _keyContentFrame = 'content_frame';
+  static const String _keyAnimateGames = 'animate_games';
+  static const String _keyCompactGameStrip = 'compact_game_strip';
   static const String _keyAutoLoadStats = 'auto_load_stats';
   static const String _keyAutoSaveStats = 'auto_save_stats';
   static const String _keyWelcome = 'welcome';
@@ -89,6 +91,25 @@ final class DesktopPrefs {
   /// Persists whether the content frame is in force.
   void setContentFrameEnabled(bool value) =>
       unawaited(_prefs.setBool(_keyContentFrame, value));
+
+  // --- Games ----------------------------------------------------------------
+
+  /// Whether a game's picture moves to each new state rather than snapping
+  /// there. On unless the learner has turned it off; the platform's request
+  /// for less motion overrides it either way.
+  bool get animateGames => _prefs.getBool(_keyAnimateGames) ?? true;
+
+  /// Persists whether games animate.
+  void setAnimateGames(bool value) =>
+      unawaited(_prefs.setBool(_keyAnimateGames, value));
+
+  /// Whether the game strip always shows its one line, never the picture.
+  /// Off unless the learner has turned it on.
+  bool get compactGameStrip => _prefs.getBool(_keyCompactGameStrip) ?? false;
+
+  /// Persists whether the game strip is always compact.
+  void setCompactGameStrip(bool value) =>
+      unawaited(_prefs.setBool(_keyCompactGameStrip, value));
 
   // --- Start folder ---------------------------------------------------------
 

@@ -47,6 +47,12 @@ The strip shows a picture of the two teams. Your team, in green, pulls from the 
 the opponent's from the left, each behind its own line and flag, and the small flag on
 the rope shows where it stands against the dashed marker in the middle.
 
+When you press **Continue** the rope slides to its new place. When a round ends, it slides
+on to the line, the winners jump for joy (after a draw the marker in the middle pulses),
+and then it goes back to the middle. None of this ever holds you up: the line beneath
+shows the new score at once, and if you move on before the picture has caught up, it
+heads straight for the latest position.
+
 Beneath the picture a line reads the game out, for example **Round 3 · 5/10 · Won 2 ·
 Lost 1 · Drawn 0**: the round, the ratings it has used of its ten, and the rounds won,
 lost and drawn so far. Next to it, one mark for each of the round's ten ratings: a
@@ -66,3 +72,16 @@ The game lasts as long as its session. It survives [stepping
 away](06-learning-sessions.md#stepping-away-and-coming-back) and comes back with the
 card, and **Extend session** carries on the same game and the same round. It ends with
 the session, and nothing about it is saved.
+
+## Less motion or less picture
+
+**Options ▸ Games...** has two switches for the strip, described under
+[Settings](11-settings.md#games):
+
+- Switch **Animate games** off and the picture jumps to each new position, with no
+  sliding and no celebration. It does the same when your operating system is set to turn
+  animations off.
+- Switch **Compact game strip** on and the strip always shows only its line of text, as
+  it does by itself in a small window.
+
+Neither changes the game itself: the score is the same either way.

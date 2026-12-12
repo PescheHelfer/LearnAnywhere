@@ -49,13 +49,29 @@ final class GameStripSizing {
     final double height = math.min(viewHeight * share, maxPicture);
     return height < minPicture ? null : height;
   }
+
+  /// The picture's height in a strip [width] wide, in a session view
+  /// [viewHeight] tall, or null when the strip is compact: because it is
+  /// told to be, too narrow at the zoom in [context], or too short.
+  double? pictureHeightIn(
+    BuildContext context, {
+    required double width,
+    required double viewHeight,
+    bool compact = false,
+  }) {
+    if (compact || width < LearnAnywhereZoom.scaleBox(context, narrowWidth)) {
+      return null;
+    }
+    return pictureHeight(viewHeight);
+  }
 }
 
 /// The band that shows a learning session's game, shell-agnostic.
 ///
 /// It shows and decides nothing: each game hands it what to draw. With room
 /// it draws the game's [picture] with the [readout] beneath it; in a short
-/// or narrow session view it is a **compact strip**, its one [compactLine].
+/// or narrow session view, or whenever it is told to be [compact], it is a
+/// **compact strip**, its one [compactLine].
 class GameStrip extends StatelessWidget {
   /// Creates a strip for a session view [viewHeight] tall.
   const GameStrip({
@@ -65,6 +81,7 @@ class GameStrip extends StatelessWidget {
     required this.compactLine,
     required this.viewHeight,
     this.sizing = GameStripSizing.desktop,
+    this.compact = false,
   });
 
   /// The game's picture, drawn into whatever height [sizing] gives it.
@@ -82,6 +99,10 @@ class GameStrip extends StatelessWidget {
   /// How the picture's height follows [viewHeight].
   final GameStripSizing sizing;
 
+  /// Whether to show the compact strip however much room there is: the
+  /// learner's own choice, for less picture.
+  final bool compact;
+
   static const EdgeInsets _padding = EdgeInsets.symmetric(
     horizontal: 12,
     vertical: 4,
@@ -95,12 +116,12 @@ class GameStrip extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final bool narrow =
-              constraints.maxWidth <
-              LearnAnywhereZoom.scaleBox(context, sizing.narrowWidth);
-          final double? height = narrow
-              ? null
-              : sizing.pictureHeight(viewHeight);
+          final double? height = sizing.pictureHeightIn(
+            context,
+            width: constraints.maxWidth,
+            viewHeight: viewHeight,
+            compact: compact,
+          );
           if (height == null) {
             return Padding(
               padding: _padding,

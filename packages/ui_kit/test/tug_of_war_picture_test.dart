@@ -125,27 +125,21 @@ void main() {
       WidgetTester tester,
     ) async {
       await _pump(tester, _strip(_midGame, width: 800, viewHeight: 800));
-      expect(
-        find.ancestor(
-          of: find.byType(TugOfWarPicture),
-          matching: find.byType(RepaintBoundary),
-        ),
-        findsWidgets,
-      );
       // Every app has repaint boundaries above it: the picture's own is the
-      // one whose child it is.
+      // nearest, and it lies inside the strip and holds nothing else.
+      final Finder boundary = find
+          .ancestor(
+            of: find.byType(TugOfWarPicture),
+            matching: find.byType(RepaintBoundary),
+          )
+          .first;
       expect(
-        tester
-            .widget<RepaintBoundary>(
-              find
-                  .ancestor(
-                    of: find.byType(TugOfWarPicture),
-                    matching: find.byType(RepaintBoundary),
-                  )
-                  .first,
-            )
-            .child,
-        isA<TugOfWarPicture>(),
+        find.descendant(of: find.byType(GameStrip), matching: boundary),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: boundary, matching: find.byType(TugOfWarReadout)),
+        findsNothing,
       );
     });
   });

@@ -42,6 +42,8 @@ final class LearnSessionPage extends StatefulWidget {
     this.onToggleDifficult,
     this.speechEngine = const UnavailableTtsEngine(),
     this.speechSettings = const SpeechSettings(),
+    this.animateGames = true,
+    this.compactGameStrip = false,
     super.key,
   });
 
@@ -186,6 +188,12 @@ final class LearnSessionPage extends StatefulWidget {
   /// Passed to the policy rather than consulted here, so an icon in a session
   /// uses exactly the voice the Speech screen auditioned.
   final SpeechSettings speechSettings;
+
+  /// Whether the game's picture moves to each new state (Options ▸ Games).
+  final bool animateGames;
+
+  /// Whether the game strip always shows its one line (Options ▸ Games).
+  final bool compactGameStrip;
 
   @override
   State<LearnSessionPage> createState() => _LearnSessionPageState();
@@ -1215,6 +1223,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       enteredAnswers: _lastEntered,
       unitSeconds: _unitSeconds,
       game: _game,
+      animateGames: widget.animateGames,
+      compactGameStrip: widget.compactGameStrip,
       sessionSeconds: _sessionSeconds + runningSeconds,
       statisticsSeconds: widget.statisticsSeconds + runningSeconds,
       totalSeconds: widget.totalSeconds + runningSeconds,
@@ -2610,6 +2620,8 @@ final class _SessionView extends StatelessWidget {
     required this.enteredAnswers,
     required this.unitSeconds,
     required this.game,
+    required this.animateGames,
+    required this.compactGameStrip,
     required this.sessionSeconds,
     required this.statisticsSeconds,
     required this.totalSeconds,
@@ -2678,6 +2690,12 @@ final class _SessionView extends StatelessWidget {
   /// The session's game, drawn in the strip above the card; null with
   /// Game: None.
   final TugOfWarState? game;
+
+  /// See [LearnSessionPage.animateGames].
+  final bool animateGames;
+
+  /// See [LearnSessionPage.compactGameStrip].
+  final bool compactGameStrip;
 
   /// The session's learning time so far, the unit on screen included.
   final int sessionSeconds;
@@ -3475,6 +3493,8 @@ final class _SessionView extends StatelessWidget {
             key: const Key('learnGameStrip'),
             state: game,
             viewHeight: constraints.maxHeight,
+            animate: animateGames,
+            compact: compactGameStrip,
           ),
           const Divider(height: 1),
           Expanded(child: card),

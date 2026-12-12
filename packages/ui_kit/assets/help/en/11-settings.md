@@ -129,6 +129,21 @@ inside its own box if it genuinely does not fit. The page itself never grows a h
 scrollbar at any window size. The frame follows the zoom level too, since a zoomed mask needs
 more room.
 
+## Games
+
+**Options ▸ Games...** opens a dialog with two switches for the game strip of a
+[learning session with a game](16-games.md):
+
+- **Animate games**, on from the start. The picture moves to each new position, and a
+  round's end is celebrated. Switched off, the picture jumps straight to each new
+  position. It also jumps when your operating system is set to turn animations off,
+  whatever this switch says.
+- **Compact game strip**, off from the start. The strip always shows only its one line of
+  text, never the picture, however much room the window has.
+
+Both apply to a running session as soon as you press **OK**, and both are kept for the
+next start of the program, like the theme and the zoom level.
+
 ## Speech
 
 **Options ▸ Speech...** is where you choose which of your computer's voices reads each
@@ -241,8 +256,8 @@ Two separate stores, both entirely local — nothing here is ever sent anywhere:
   `learn_anywhere.settings.json` in a `LearnAnywhere` folder under your operating
   system's standard per-user configuration location (`%APPDATA%` on Windows;
   `$XDG_CONFIG_HOME` or `~/.config` on Linux).
-- **Theme, language, the zoom level, the content frame, the start folder, recent-folder
-  memory, the lexicon's source and search folder, auto-load/auto-save toggles, and the
+- **Theme, language, the zoom level, the content frame, the two game switches, the start
+  folder, recent-folder memory, the lexicon's source and search folder, auto-load/auto-save toggles, and the
   window's size and position** are kept in the
   operating system's own application preferences store, separately from the file above.
 

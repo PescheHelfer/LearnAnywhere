@@ -112,6 +112,7 @@ crashes.
    | Theme / Darstellung (submenu) | T | D |
    | Zoom level / Zoomstufe (submenu) | Z | Z |
    | Centred content frame / Zentrierter Inhaltsrahmen | C | I |
+   | Games... / Spiele... | M | L |
    | Language / Sprache (submenu) | L | S |
    | Statistics / Statistiken (submenu) | I | K |
    | Difficult units... / Schwierige Einheiten... | N | C |
@@ -126,20 +127,22 @@ crashes.
    | Theme ▸ Light Blue / Hellblau | U | U |
    | Language ▸ English / Englisch | E | G |
    | Language ▸ German / Deutsch | G | U |
-   | Statistics ▸ Auto-load / automatisch laden | O | L |
+   | Statistics ▸ Auto-load / automatisch laden | O | A |
    | Statistics ▸ Auto-save / automatisch speichern | V | T |
    | Statistics ▸ Keep last N / Nur die letzten N | K | N |
 
    Zoom level's own items carry no letters at all (see 3 above). Difficult
    units takes EN N, not the obvious D: Theme ▸ Dark already holds D, and an
-   Options-level leaf stays live while Theme is open (see 5 below).
+   Options-level leaf stays live while Theme is open (see 5 below). For the
+   same reason Games takes EN M, and DE L, which *Statistiken automatisch
+   laden* gave up for A: every other letter of *Spiele* was taken.
 
 5. **Nested-submenu caveat (e.g. the Options → Theme/Language/Statistics
    subtree):** Flutter keeps a parent menu's *leaf* items and its *closed
    sibling submenu labels* registered while a deeper submenu is open. So a
    Theme/Language/Statistics item letter must also avoid the active
    Options-level letters (every leaf there — Advanced Learning Options,
-   Speech, Centred content frame, Difficult units, Start folder — plus the
+   Speech, Centred content frame, Games, Difficult units, Start folder — plus the
    Theme, Language, and Statistics submenu labels themselves) and the closed sibling label
    (e.g. Language's letter while Theme is open, and vice-versa). See the
    `// Y (avoids S = Sprache label)` style notes in the DE catalog for worked

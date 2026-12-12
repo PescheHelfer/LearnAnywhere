@@ -27,6 +27,24 @@ void main() {
     expect(reopened.autoSaveStats, isFalse);
   });
 
+  test('games animate in the full strip until the learner says otherwise',
+      () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final DesktopPrefs prefs = DesktopPrefs(
+      await SharedPreferences.getInstance(),
+    );
+    expect(prefs.animateGames, isTrue);
+    expect(prefs.compactGameStrip, isFalse);
+
+    prefs.setAnimateGames(false);
+    prefs.setCompactGameStrip(true);
+    final DesktopPrefs reopened = DesktopPrefs(
+      await SharedPreferences.getInstance(),
+    );
+    expect(reopened.animateGames, isFalse);
+    expect(reopened.compactGameStrip, isTrue);
+  });
+
   test("the lexicon's ticked categories are kept with their mask, and any "
       'category clears them', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});

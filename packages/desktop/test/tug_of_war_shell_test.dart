@@ -430,6 +430,79 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('Options ▸ Games switches animation and the compact strip, and '
+      'the next start keeps both', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      TugOfWarStrip strip() => tester.widget<TugOfWarStrip>(find.byKey(_strip));
+      final Finder picture = find.descendant(
+        of: find.byKey(_strip),
+        matching: find.byType(TugOfWarPicture),
+      );
+
+      /// Flips both switches of Options ▸ Games and confirms.
+      Future<void> flipBoth() async {
+        await pickMenuItem(tester, 'Options', 'Games...');
+        expect(find.text('Games'), findsOneWidget);
+        await tester.tap(find.text('Animate games'));
+        await settle(tester);
+        await tester.tap(find.text('Compact game strip'));
+        await settle(tester);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('OK'),
+          ),
+        );
+        await settleAfterIo(tester);
+      }
+
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      await startSession(tester);
+      expect(strip().animate, isTrue);
+      expect(strip().compact, isFalse);
+      expect(picture, findsOneWidget);
+
+      await flipBoth();
+      // The session goes on, its strip now one line in a window that has
+      // room for the picture.
+      expect(question(), 'q1');
+      expect(strip().animate, isFalse);
+      expect(strip().compact, isTrue);
+      expect(picture, findsNothing);
+      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(prefs.animateGames, isFalse);
+      expect(prefs.compactGameStrip, isTrue);
+
+      // The next program start, on the same preferences.
+      await openDeck(tester);
+      await startSession(tester);
+      expect(strip().animate, isFalse);
+      expect(strip().compact, isTrue);
+      expect(picture, findsNothing);
+
+      // Cancel changes nothing.
+      await pickMenuItem(tester, 'Options', 'Games...');
+      await tester.tap(find.text('Animate games'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Cancel'),
+        ),
+      );
+      await settleAfterIo(tester);
+      expect(strip().animate, isFalse);
+      expect(prefs.animateGames, isFalse);
+
+      await flipBoth();
+      expect(strip().animate, isTrue);
+      expect(strip().compact, isFalse);
+      expect(picture, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 /// A deck of [count] units asking `qN`, answered by `aN`.

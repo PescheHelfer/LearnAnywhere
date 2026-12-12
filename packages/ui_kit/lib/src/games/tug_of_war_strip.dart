@@ -13,9 +13,16 @@ import 'game_strip.dart';
 /// reads nothing back (ADR-0009).
 ///
 /// With room, the picture of the two teams with the readout and the round's
-/// marks beneath it; in a short or narrow session view, the readout alone
-/// (see [GameStripSizing]).
-class TugOfWarStrip extends StatelessWidget {
+/// marks beneath it; in a short or narrow session view, or when told to be
+/// [compact], the readout alone (see [GameStripSizing]).
+///
+/// The readout shows each new state at once; the picture follows it in
+/// segments of [segmentDuration]: the rope slides there, and when the state
+/// ended a round, the winners celebrate at the line it was won on and the
+/// rope goes back to the middle. A state handed over mid-segment cuts it
+/// short and heads straight for the new one, so a fast learner never waits.
+/// Nothing ticks or repaints once the picture has caught up.
+class TugOfWarStrip extends StatefulWidget {
   /// Creates the strip for [state], in a session view [viewHeight] tall.
   const TugOfWarStrip({
     super.key,
@@ -23,7 +30,12 @@ class TugOfWarStrip extends StatelessWidget {
     required this.viewHeight,
     this.sizing = GameStripSizing.desktop,
     this.shortBelow = 420,
+    this.animate = true,
+    this.compact = false,
   });
+
+  /// How long each segment of the picture's animation takes.
+  static const Duration segmentDuration = Duration(milliseconds: 350);
 
   /// The game as it stands.
   final TugOfWarState state;
@@ -38,20 +50,176 @@ class TugOfWarStrip extends StatelessWidget {
   /// form. A breakpoint, so it grows with the zoom (ADR-0002).
   final double shortBelow;
 
+  /// Whether the picture moves to each new state; otherwise it snaps there.
+  /// The platform's request for less motion snaps it too.
+  final bool animate;
+
+  /// Whether to show the readout alone however much room there is.
+  final bool compact;
+
+  @override
+  State<TugOfWarStrip> createState() => _TugOfWarStripState();
+}
+
+enum _SegmentKind { move, celebrate, reset }
+
+/// One stretch of the picture's animation, from rope position [from] to [to].
+final class _Segment {
+  const _Segment(this.kind, this.from, this.to, [this.result]);
+
+  final _SegmentKind kind;
+  final double from;
+  final double to;
+
+  /// How the round came out, for a [_SegmentKind.celebrate].
+  final TugOfWarResult? result;
+}
+
+class _TugOfWarStripState extends State<TugOfWarStrip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: TugOfWarStrip.segmentDuration,
+  )..addStatusListener(_onStatus);
+
+  /// The segments still to run after [_current].
+  final List<_Segment> _queue = <_Segment>[];
+
+  /// The segment running now, or null when the picture is at rest.
+  _Segment? _current;
+
+  /// Where the rope rests when no segment runs.
+  late double _rest = widget.state.rope.toDouble();
+
+  /// Whether the strip showed its picture at its last layout. A compact
+  /// strip, asked for or not, has nothing to animate.
+  bool _pictureShown = false;
+
+  bool get _animates =>
+      widget.animate &&
+      _pictureShown &&
+      !MediaQuery.disableAnimationsOf(context);
+
+  /// Where the picture shows the rope right now.
+  double get _shown {
+    final _Segment? segment = _current;
+    if (segment == null || segment.kind == _SegmentKind.celebrate) {
+      return segment?.from ?? _rest;
+    }
+    final double t = Curves.easeInOut.transform(_controller.value);
+    return segment.from + (segment.to - segment.from) * t;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_animates) {
+      _snap();
+    }
+  }
+
+  @override
+  void didUpdateWidget(TugOfWarStrip old) {
+    super.didUpdateWidget(old);
+    if (!_animates) {
+      _snap();
+    } else if (!identical(widget.state, old.state)) {
+      _headFor(old.state);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Drops whatever runs and shows the state as it stands.
+  void _snap() {
+    _queue.clear();
+    _controller.stop();
+    _current = null;
+    _rest = widget.state.rope.toDouble();
+  }
+
+  /// Plans the way from wherever the picture is now to the new state, which
+  /// followed [old].
+  void _headFor(TugOfWarState old) {
+    final TugOfWarState state = widget.state;
+    final double start = _shown;
+    final int finished = state.roundsFinished - old.roundsFinished;
+    final bool newGame =
+        finished < 0 ||
+        (finished == 0 && state.roundRatings < old.roundRatings) ||
+        state.rules.winLine != old.rules.winLine ||
+        state.rules.roundLimit != old.rules.roundLimit;
+    _snap();
+    if (newGame) {
+      return;
+    }
+    final double target = state.rope.toDouble();
+    final TugOfWarRoundEnd? end = state.lastRoundEnd;
+    if (finished == 1 && end != null) {
+      final double reached = end.rope.toDouble();
+      _queue.addAll(<_Segment>[
+        _Segment(_SegmentKind.move, start, reached),
+        _Segment(_SegmentKind.celebrate, reached, reached, end.result),
+        _Segment(_SegmentKind.reset, reached, target),
+      ]);
+    } else if (start != target) {
+      // One step, or (never from one rating) several rounds at once.
+      _queue.add(_Segment(_SegmentKind.move, start, target));
+    }
+    _rest = start;
+    _next();
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _rest = _current?.to ?? _rest;
+      _next();
+      // The last frame showed the segment's end; this one shows the rest,
+      // with nobody leaning or jumping any more.
+      if (_current == null && mounted) {
+        setState(() {});
+      }
+    }
+  }
+
+  /// Starts the next segment, or leaves the picture at rest.
+  void _next() {
+    if (_queue.isEmpty) {
+      _current = null;
+      return;
+    }
+    _current = _queue.removeAt(0);
+    _controller.forward(from: 0);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final TugOfWarState state = widget.state;
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
+        _pictureShown =
+            widget.sizing.pictureHeightIn(
+              context,
+              width: constraints.maxWidth,
+              viewHeight: widget.viewHeight,
+              compact: widget.compact,
+            ) !=
+            null;
         final bool short =
             constraints.maxWidth <
-            LearnAnywhereZoom.scaleBox(context, shortBelow);
+            LearnAnywhereZoom.scaleBox(context, widget.shortBelow);
         final Widget readout = TugOfWarReadout(state: state, short: short);
         return GameStrip(
-          viewHeight: viewHeight,
-          sizing: sizing,
-          picture: TugOfWarPicture(
-            position: state.rope.toDouble(),
-            winLine: state.rules.winLine,
+          viewHeight: widget.viewHeight,
+          sizing: widget.sizing,
+          compact: widget.compact,
+          picture: AnimatedBuilder(
+            animation: _controller,
+            builder: (BuildContext context, Widget? child) => _picture(state),
           ),
           readout: Row(
             children: <Widget>[
@@ -66,6 +234,25 @@ class TugOfWarStrip extends StatelessWidget {
           compactLine: readout,
         );
       },
+    );
+  }
+
+  /// The picture at this moment of the running segment.
+  TugOfWarPicture _picture(TugOfWarState state) {
+    final _Segment? segment = _current;
+    final double t = _controller.value;
+    return TugOfWarPicture(
+      position: _shown,
+      winLine: state.rules.winLine,
+      pull: segment?.kind == _SegmentKind.move
+          ? (segment!.to - segment.from).sign * math.sin(t * math.pi)
+          : 0,
+      hop: segment?.kind == _SegmentKind.celebrate
+          ? math.sin(t * 2 * math.pi).abs()
+          : 0,
+      celebrating: segment?.kind == _SegmentKind.celebrate
+          ? segment!.result
+          : null,
     );
   }
 }
@@ -253,13 +440,16 @@ class TugOfWarRoundMarks extends StatelessWidget {
 ///
 /// It fills whatever box it is given and draws to that box's height, so it
 /// is as tall as its strip makes it and never follows the zoom. It paints
-/// only when it is handed something new.
+/// only when it is handed something new. [TugOfWarStrip] moves it.
 class TugOfWarPicture extends StatelessWidget {
   /// Creates the picture with the rope at [position].
   const TugOfWarPicture({
     super.key,
     required this.position,
     required this.winLine,
+    this.pull = 0,
+    this.hop = 0,
+    this.celebrating,
   });
 
   /// Where the rope stands, in steps: positive toward the learner (on the
@@ -269,6 +459,18 @@ class TugOfWarPicture extends StatelessWidget {
   /// The steps to either win line.
   final int winLine;
 
+  /// How hard the rope is being pulled, -1 to 1: positive toward the
+  /// learner. The pulling team leans further back, the other stumbles
+  /// forward.
+  final double pull;
+
+  /// How high the [celebrating] team jumps, 0 to 1.
+  final double hop;
+
+  /// The result being celebrated: the winners jump with their arms up, and a
+  /// draw makes the centre line pulse. Null when nobody celebrates.
+  final TugOfWarResult? celebrating;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -277,6 +479,9 @@ class TugOfWarPicture extends StatelessWidget {
       painter: _TugOfWarPainter(
         position: position,
         winLine: winLine,
+        pull: pull,
+        hop: hop,
+        celebrating: celebrating,
         palette: LearnAnywhereGamePalette.of(theme),
         centre: theme.colorScheme.onSurface,
       ),
@@ -288,12 +493,18 @@ final class _TugOfWarPainter extends CustomPainter {
   const _TugOfWarPainter({
     required this.position,
     required this.winLine,
+    required this.pull,
+    required this.hop,
+    required this.celebrating,
     required this.palette,
     required this.centre,
   });
 
   final double position;
   final int winLine;
+  final double pull;
+  final double hop;
+  final TugOfWarResult? celebrating;
   final LearnAnywhereGamePalette palette;
 
   /// The centre marker's colour (the normal foreground, faded).
@@ -301,6 +512,9 @@ final class _TugOfWarPainter extends CustomPainter {
 
   /// How far each team leans back into the pull, in radians.
   static const double _stance = 0.16;
+
+  /// How much further a full [pull] leans the pulling team back, in radians.
+  static const double _pullLean = 0.28;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -350,12 +564,13 @@ final class _TugOfWarPainter extends CustomPainter {
         Paint()..color = colour,
       );
     }
+    final double drawPulse = celebrating == TugOfWarResult.drawn ? hop : 0;
     _dashed(
       canvas,
       Offset(cx, pad),
       Offset(cx, groundY),
-      centre.withValues(alpha: 0.45),
-      1,
+      centre.withValues(alpha: 0.45 + 0.5 * drawPulse),
+      1 + 2 * drawPulse,
       3,
       3,
     );
@@ -382,6 +597,10 @@ final class _TugOfWarPainter extends CustomPainter {
         fh,
         ropeY,
         palette.learner,
+        lean: _stance + _pullLean * pull,
+        cheering: celebrating == TugOfWarResult.won,
+        hop: hop,
+        index: i,
       );
       _figure(
         canvas,
@@ -391,6 +610,10 @@ final class _TugOfWarPainter extends CustomPainter {
         fh,
         ropeY,
         palette.opponent,
+        lean: _stance - _pullLean * pull,
+        cheering: celebrating == TugOfWarResult.lost,
+        hop: hop,
+        index: i,
       );
     }
     _ropeFlag(canvas, cx + off, ropeY, fh);
@@ -419,7 +642,9 @@ final class _TugOfWarPainter extends CustomPainter {
   }
 
   /// A stick figure standing at [footX], facing [face] (+1 right, -1 left),
-  /// leaning back and holding the rope.
+  /// leaning back by [lean] radians and holding the rope; or, while
+  /// [cheering], with its arms up, [hop] off the ground. The [index]-th of its
+  /// team, so the team does not jump as one.
   void _figure(
     Canvas canvas,
     double footX,
@@ -427,20 +652,31 @@ final class _TugOfWarPainter extends CustomPainter {
     int face,
     double fh,
     double ropeY,
-    Color colour,
-  ) {
-    Offset at(double up) => Offset(
-      footX - face * up * math.sin(_stance),
-      groundY - up * math.cos(_stance),
+    Color colour, {
+    required double lean,
+    required bool cheering,
+    required double hop,
+    required int index,
+  }) {
+    final double lift = cheering
+        ? hop * fh * 0.18 * (index.isEven ? 1 : 0.7)
+        : 0;
+    final double footY = groundY - lift;
+    // (forward, up) from the feet, tipped back by [lean].
+    Offset at(double forward, double up) => Offset(
+      footX + face * (forward * math.cos(lean) - up * math.sin(lean)),
+      footY - (forward * math.sin(lean) + up * math.cos(lean)),
     );
-    final Offset hip = at(fh * 0.42);
-    final Offset neck = at(fh * 0.74);
-    final Offset head = at(fh * 0.87);
-    final Offset hand = Offset(footX + face * fh * 0.3, ropeY);
+    final Offset hip = at(0, fh * 0.42);
+    final Offset neck = at(0, fh * 0.74);
+    final Offset head = at(0, fh * 0.87);
+    final Offset hand = cheering
+        ? at(fh * 0.05, fh)
+        : Offset(footX + face * fh * 0.3, ropeY - lift);
     final Path body = Path()
-      ..moveTo(footX + face * fh * 0.16, groundY)
+      ..moveTo(footX + face * fh * 0.16, footY)
       ..lineTo(hip.dx, hip.dy)
-      ..lineTo(footX - face * fh * 0.14, groundY)
+      ..lineTo(footX - face * fh * 0.14, footY)
       ..moveTo(hip.dx, hip.dy)
       ..lineTo(neck.dx, neck.dy)
       ..lineTo(hand.dx, hand.dy);
@@ -487,6 +723,9 @@ final class _TugOfWarPainter extends CustomPainter {
   bool shouldRepaint(_TugOfWarPainter old) =>
       old.position != position ||
       old.winLine != winLine ||
+      old.pull != pull ||
+      old.hop != hop ||
+      old.celebrating != celebrating ||
       old.palette != palette ||
       old.centre != centre;
 }

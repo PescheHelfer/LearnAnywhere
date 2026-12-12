@@ -109,6 +109,7 @@ void main() {
         c, c, // round 5, under way
       ]);
       expect((state.won, state.lost, state.drawn), (2, 1, 1));
+      expect(state.roundsFinished, 4);
       expect(state.round, 5);
       expect(state.rope, 2);
       expect(state.roundTrail, <bool>[true, true]);

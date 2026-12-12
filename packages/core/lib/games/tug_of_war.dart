@@ -127,6 +127,9 @@ final class TugOfWarState {
   /// Rounds drawn so far.
   final int drawn;
 
+  /// Rounds ended so far, whatever their result.
+  int get roundsFinished => won + lost + drawn;
+
   /// The round that ended most recently, if any.
   final TugOfWarRoundEnd? lastRoundEnd;
 }

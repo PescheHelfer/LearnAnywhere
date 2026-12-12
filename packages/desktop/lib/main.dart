@@ -29,6 +29,7 @@ import 'src/mask_editor/mask_editor_page.dart';
 import 'src/mask_editor/mask_sync_dialog.dart';
 import 'src/preferences/desktop_prefs.dart';
 import 'src/settings/detection_settings_dialog.dart';
+import 'src/settings/games_settings_dialog.dart';
 import 'src/settings/settings_save.dart';
 import 'src/settings/speech_settings_page.dart';
 import 'src/statistics/statistics_page.dart';
@@ -488,6 +489,10 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   // The learner's start folder (N2): when set it outranks every remembered
   // directory above, which keep being tracked so clearing it restores them.
   String? _startFolder;
+  // How a session's game strip looks (Options ▸ Games): display preferences
+  // of this program, like theme and zoom, never in the settings file.
+  late bool _animateGames;
+  late bool _compactGameStrip;
   // Bumped by Learn ▸ Practice setup; makes an already-open learn page drop
   // back to its practice setup.
   int _learnResetSignal = 0;
@@ -790,6 +795,8 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     _lexiconMaskIds = widget.prefs.lexiconMaskIds;
     _lexiconCategories = widget.prefs.lexiconCategories;
     _startFolder = widget.prefs.startFolder;
+    _animateGames = widget.prefs.animateGames;
+    _compactGameStrip = widget.prefs.compactGameStrip;
     // Re-seed the default deck's mask in the active UI language, and apply the
     // persisted auto-load/auto-save statistics toggles (C11; both default on).
     _document =
@@ -1103,6 +1110,31 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     } else {
       _restoreContentFocus();
     }
+  }
+
+  // --- Games ------------------------------------------------------------------
+
+  /// Options ▸ Games: whether games animate and whether the game strip is
+  /// always compact. Takes effect on the running session's strip at once.
+  Future<void> _promptGamesSettings() async {
+    final GamesSettings? chosen = await showGamesSettingsDialog(
+      context,
+      animate: _animateGames,
+      compact: _compactGameStrip,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (chosen != null) {
+      setState(() {
+        _animateGames = chosen.animate;
+        _compactGameStrip = chosen.compact;
+      });
+      widget.prefs.setAnimateGames(chosen.animate);
+      widget.prefs.setCompactGameStrip(chosen.compact);
+    }
+    // Launched from the MenuBar, outside the content FocusScope.
+    _restoreContentFocus();
   }
 
   // --- Start folder (N2) ----------------------------------------------------
@@ -2085,6 +2117,15 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
                 widget.onContentFrameChanged(value ?? false),
             child: MenuAcceleratorLabel(
               messages.message(LearnAnywhereMessage.menuOptionsContentFrame),
+              builder: menuAcceleratorBuilder,
+            ),
+          ),
+          // With the other ways the screen is used: how much a game shows
+          // and moves.
+          MenuItemButton(
+            onPressed: _promptGamesSettings,
+            child: MenuAcceleratorLabel(
+              messages.message(LearnAnywhereMessage.menuOptionsGames),
               builder: menuAcceleratorBuilder,
             ),
           ),
@@ -3315,6 +3356,8 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       totalSeconds: _document.allTime.learningSeconds,
       speechEngine: widget.speechEngine,
       speechSettings: _settings.speech,
+      animateGames: _animateGames,
+      compactGameStrip: _compactGameStrip,
       levelStatistics: _document.levelStatistics,
       levelNames: widget.locale.languageCode == 'de'
           ? _settings.levelNamesDe

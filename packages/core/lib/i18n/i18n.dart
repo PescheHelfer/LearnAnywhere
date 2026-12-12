@@ -474,6 +474,18 @@ enum LearnAnywhereMessage {
   /// Options menu: toggles the centred content frame.
   menuOptionsContentFrame,
 
+  /// Options menu: opens the games dialog (how the game strip looks).
+  menuOptionsGames,
+
+  /// Title of the games dialog.
+  gamesSettingsTitle,
+
+  /// Games dialog switch: the game's picture moves to each new state.
+  gamesSettingsAnimate,
+
+  /// Games dialog switch: the game strip always shows its one line.
+  gamesSettingsCompact,
+
   /// Theme control label.
   themeLabel,
 
@@ -2072,6 +2084,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.zoom200: '200%',
       LearnAnywhereMessage.menuOptionsContentFrame:
           '&Centred content frame', // C
+      // M: G, A, E and S are all taken in the Options subtree.
+      LearnAnywhereMessage.menuOptionsGames: 'Ga&mes...', // M
+      LearnAnywhereMessage.gamesSettingsTitle: 'Games',
+      LearnAnywhereMessage.gamesSettingsAnimate: 'Animate games',
+      LearnAnywhereMessage.gamesSettingsCompact: 'Compact game strip',
       LearnAnywhereMessage.themeLabel: '&Theme', // T
       LearnAnywhereMessage.themeSystem: '&System', // S
       LearnAnywhereMessage.themeLight: 'Lig&ht', // H
@@ -2892,8 +2909,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.menuOptions: '&Optionen', // top-bar O
       LearnAnywhereMessage.menuOptionsAdvancedLearning: '&Erweiterte Lernoptionen', // E
       LearnAnywhereMessage.menuOptionsStatistics: 'Statisti&ken', // K
+      // A, not L: L is the only letter of "Spiele..." free at the Options
+      // level, and that Options-level item stays live while Statistiken is
+      // open.
       LearnAnywhereMessage.menuOptionsAutoLoadStats:
-          'Statistiken automatisch &laden', // L
+          'Statistiken &automatisch laden', // A
       LearnAnywhereMessage.menuOptionsAutoSaveStats:
           'Statistiken au&tomatisch speichern', // T
       LearnAnywhereMessage.menuOptionsKeepStatistics:
@@ -3000,6 +3020,12 @@ final class LearnAnywhereCatalog {
       // keeps this level's items registered while Theme is open.
       LearnAnywhereMessage.menuOptionsContentFrame:
           'Zentrierter &Inhaltsrahmen', // I
+      // L: S, P, I and E are Options-level letters; L is free since
+      // Statistiken automatisch laden moved to A.
+      LearnAnywhereMessage.menuOptionsGames: 'Spie&le...', // L
+      LearnAnywhereMessage.gamesSettingsTitle: 'Spiele',
+      LearnAnywhereMessage.gamesSettingsAnimate: 'Spiele animieren',
+      LearnAnywhereMessage.gamesSettingsCompact: 'Kompakte Spielleiste',
       LearnAnywhereMessage.themeLabel: '&Darstellung', // D
       LearnAnywhereMessage.themeSystem: 'S&ystem', // Y (avoids S = Sprache label)
       LearnAnywhereMessage.themeLight: '&Hell', // H

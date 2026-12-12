@@ -51,6 +51,12 @@ rechts, die gegnerische von links, jede hinter ihrer eigenen Linie und Fahne, un
 kleine Fahne am Seil zeigt, wo es gegenüber der gestrichelten Markierung in der Mitte
 steht.
 
+Drücken Sie **Weiter**, gleitet das Seil an seinen neuen Platz. Endet eine Runde, gleitet
+es weiter bis zur Linie, die Sieger springen vor Freude (nach einem Unentschieden pulsiert
+die Markierung in der Mitte), und danach kehrt es in die Mitte zurück. Nichts davon hält
+Sie je auf: Die Zeile darunter zeigt den neuen Stand sofort, und gehen Sie weiter, bevor
+das Bild nachgekommen ist, steuert es direkt die neueste Stellung an.
+
 Unter dem Bild liest eine Zeile das Spiel vor, zum Beispiel **Runde 3 · 5/10 ·
 Gewonnen 2 · Verloren 1 · Unentschieden 0**: die Runde, wie viele ihrer zehn Bewertungen
 sie verbraucht hat, und die bisher gewonnenen, verlorenen und unentschiedenen Runden.
@@ -72,3 +78,16 @@ Das Spiel dauert so lange wie seine Sitzung. Es übersteht das
 [Unterbrechen](06-learning-sessions.md#unterbrechen-und-weitermachen), kehrt mit der
 Karte zurück, und **Sitzung erweitern** setzt dasselbe Spiel und dieselbe Runde fort. Es
 endet mit der Sitzung, und nichts davon wird gespeichert.
+
+## Weniger Bewegung, weniger Bild
+
+**Optionen ▸ Spiele...** hat zwei Schalter für die Leiste, beschrieben unter
+[Einstellungen](11-settings.md#spiele):
+
+- Schalten Sie **Spiele animieren** aus, springt das Bild zu jeder neuen Stellung, ohne
+  Gleiten und ohne Feier. Dasselbe tut es, wenn Ihr Betriebssystem so eingestellt ist,
+  dass es Animationen abschaltet.
+- Schalten Sie **Kompakte Spielleiste** ein, zeigt die Leiste immer nur ihre Textzeile,
+  so wie sie es in einem kleinen Fenster von selbst tut.
+
+Keiner der beiden ändert das Spiel selbst: Der Spielstand ist so oder so derselbe.
