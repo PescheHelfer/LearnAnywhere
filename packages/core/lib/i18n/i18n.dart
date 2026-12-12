@@ -833,6 +833,30 @@ enum LearnAnywhereMessage {
   /// {unused} (the marks of each kind).
   gameTugOfWarRoundMarks,
 
+  /// Title of the game box on the completion view. Placeholder: {game}, the
+  /// game's name ([learnGameTugOfWar]).
+  gameSummaryTitle,
+
+  /// Game box line: rounds won. Placeholder: {count}.
+  gameSummaryRoundsWon,
+
+  /// Game box line: rounds lost. Placeholder: {count}.
+  gameSummaryRoundsLost,
+
+  /// Game box line: rounds drawn. Placeholder: {count}.
+  gameSummaryRoundsDrawn,
+
+  /// Game box line: the unfinished last round, the rope on the learner's
+  /// side. Shown for display only; Extend session carries the round on.
+  gameSummaryUnfinishedAhead,
+
+  /// Game box line: the unfinished last round, the rope on the opponent's
+  /// side.
+  gameSummaryUnfinishedBehind,
+
+  /// Game box line: the unfinished last round, the rope in the middle.
+  gameSummaryUnfinishedLevel,
+
   /// Mastery threshold label.
   learnMasteryThreshold,
 
@@ -2292,6 +2316,16 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gameTugOfWarWon: 'Won {count}',
       LearnAnywhereMessage.gameTugOfWarLost: 'Lost {count}',
       LearnAnywhereMessage.gameTugOfWarDrawn: 'Drawn {count}',
+      LearnAnywhereMessage.gameSummaryTitle: 'Game: {game}',
+      LearnAnywhereMessage.gameSummaryRoundsWon: 'Rounds won: {count}',
+      LearnAnywhereMessage.gameSummaryRoundsLost: 'Rounds lost: {count}',
+      LearnAnywhereMessage.gameSummaryRoundsDrawn: 'Rounds drawn: {count}',
+      LearnAnywhereMessage.gameSummaryUnfinishedAhead:
+          'Unfinished round: you are ahead',
+      LearnAnywhereMessage.gameSummaryUnfinishedBehind:
+          'Unfinished round: you are behind',
+      LearnAnywhereMessage.gameSummaryUnfinishedLevel:
+          'Unfinished round: level',
       LearnAnywhereMessage.gameTugOfWarRoundMarks:
           '{used} of {limit} ratings this round: {correct} correct (circles), '
           '{wrong} wrong (squares), {unused} unused (rings)',
@@ -3249,6 +3283,17 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gameTugOfWarWon: 'Gewonnen {count}',
       LearnAnywhereMessage.gameTugOfWarLost: 'Verloren {count}',
       LearnAnywhereMessage.gameTugOfWarDrawn: 'Unentschieden {count}',
+      LearnAnywhereMessage.gameSummaryTitle: 'Spiel: {game}',
+      LearnAnywhereMessage.gameSummaryRoundsWon: 'Gewonnene Runden: {count}',
+      LearnAnywhereMessage.gameSummaryRoundsLost: 'Verlorene Runden: {count}',
+      LearnAnywhereMessage.gameSummaryRoundsDrawn:
+          'Unentschiedene Runden: {count}',
+      LearnAnywhereMessage.gameSummaryUnfinishedAhead:
+          'Unbeendete Runde: Sie liegen vorn',
+      LearnAnywhereMessage.gameSummaryUnfinishedBehind:
+          'Unbeendete Runde: Sie liegen hinten',
+      LearnAnywhereMessage.gameSummaryUnfinishedLevel:
+          'Unbeendete Runde: ausgeglichen',
       LearnAnywhereMessage.gameTugOfWarRoundMarks:
           '{used} von {limit} Bewertungen dieser Runde: {correct} richtig '
           '(Kreise), {wrong} falsch (Quadrate), {unused} offen (Ringe)',

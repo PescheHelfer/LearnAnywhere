@@ -1098,9 +1098,26 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       return _EmptyLearnState(onOpenEditor: widget.onOpenEditor);
     }
     if (_completed) {
+      // The pills the session ended on; the last unit's time is in the
+      // session's by now, and the clock no longer runs.
       return _CompletionView(
         onExtend: _backToSetup,
         noneLeft: _endedWithNoneLeft,
+        pills: _StatPillRow(
+          deck: widget.deck,
+          statistics: widget.statistics,
+          levelStatistics: _levelStats,
+          levelNames: widget.levelNames,
+          entryLevelCap: widget.entryLevelCap,
+          options: widget.options,
+          parameters: _draftParameters,
+          unitSeconds: _unitSeconds,
+          sessionSeconds: _sessionSeconds,
+          statisticsSeconds: widget.statisticsSeconds,
+          totalSeconds: widget.totalSeconds,
+          timeWarning: widget.options.timeLimitReached(_unitSeconds),
+        ),
+        game: _game,
       );
     }
     if (_currentItem == null || _setupShown) {
@@ -2776,237 +2793,6 @@ final class _SessionView extends StatelessWidget {
     };
   }
 
-  /// Builds the live-stats pills: Attempts first, then mode-specific fields.
-  ///
-  /// Non-Level-Learning: Mastered / Remaining / Accuracy `x/y (z%)`. Level
-  /// Learning: one pill per level (highest support first) with the count of
-  /// units at that level and its share. The clock pill is appended for both when
-  /// enabled.
-  ///
-  /// Every pill is a **deck total in the session's direction** ([deckWideScope],
-  /// [directionViewFor]): restricting the unit range narrows what is asked, not
-  /// what is counted, so no two pills describe different populations. They are
-  /// also **derived from the statistics**, never counted per session, so they
-  /// agree with the statistics screen for the same deck — its **View** on
-  /// **Combined** for a Both session, on that direction otherwise — and survive
-  /// leaving a session or restarting the app. Level Learning reads the ladder
-  /// instead ([aggregateLadderAttempts]): only its level-0 attempts reach the
-  /// mode-agnostic statistics, so its Attempts figure is deliberately larger
-  /// than the statistics screen's total.
-  ///
-  /// The one exception is Remaining in a restricted session ([remainingReadout]):
-  /// "n (m)" adds what this session has left to ask, which reaches 0 exactly
-  /// when the drill ends. Every pill carries a tooltip saying what it counts.
-  List<Widget> _statPills(
-    LearnAnywhereLocalizations messages,
-    bool timeWarning,
-  ) {
-    final SessionParameters readoutScope = deckWideScope(parameters);
-    final StatisticsDirectionView view = directionViewFor(
-      parameters.directionSelection,
-    );
-    final int totalItems = sessionItemCount(
-      unitCount: deck.units.length,
-      parameters: readoutScope,
-    );
-    // Deck-wide drill totals in the session's direction — the same figures the
-    // statistics screen sums into Total Attempts and Correct Attempts under the
-    // matching View. Level Learning never reads them, so it never pays for the
-    // pass.
-    final StatisticsSummary? drillTotals = _isLevelLearning
-        ? null
-        : aggregateStatistics(
-            unitCount: deck.units.length,
-            statistics: statistics,
-            view: view,
-          );
-    final int attempts =
-        drillTotals?.totalAttempts ??
-        aggregateLadderAttempts(
-          levelStatistics: levelStatistics,
-          unitCount: deck.units.length,
-          view: view,
-        ).attempts;
-    final List<Widget> pills = <Widget>[
-      _StatPill(
-        label: messages.message(LearnAnywhereMessage.learnLiveAttempts),
-        value: '$attempts',
-        tooltip: messages.message(
-          _isLevelLearning
-              ? LearnAnywhereMessage.learnLiveAttemptsLevelTooltip
-              : LearnAnywhereMessage.learnLiveAttemptsTooltip,
-        ),
-      ),
-    ];
-    if (_isLevelLearning) {
-      final Map<int, int> counts = _levelCounts(readoutScope);
-      var inPool = 0;
-      for (
-        int level = kMaxSupportLevel;
-        level >= kFreeRecallLevel;
-        level -= 1
-      ) {
-        final int count = counts[level] ?? 0;
-        inPool += count;
-        final int pct = totalItems == 0
-            ? 0
-            : ((count / totalItems) * 100).round();
-        pills.add(
-          _StatPill(
-            label: levelNameFor(levelNames, level),
-            value: '$count ($pct%)',
-            tooltip: messages.message(
-              LearnAnywhereMessage.learnLiveLevelTooltip,
-            ),
-          ),
-        );
-      }
-      // Units that have left the pool (mastered at level 0).
-      final int mastered = (totalItems - inPool).clamp(0, totalItems);
-      final int masteredPct = totalItems == 0
-          ? 0
-          : ((mastered / totalItems) * 100).round();
-      pills.add(
-        _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveMastered),
-          value: '$mastered ($masteredPct%)',
-          tooltip: messages.message(
-            LearnAnywhereMessage.learnLiveMasteredLevelTooltip,
-          ),
-        ),
-      );
-    } else {
-      final RemainingReadout remaining = remainingReadout(
-        deck: deck,
-        statistics: statistics,
-        parameters: parameters,
-      );
-      final int mastered = (totalItems - remaining.inDeck).clamp(0, totalItems);
-      // Non-null in this branch: only Level Learning skips the aggregation.
-      final int correct = drillTotals!.totalCorrect;
-      final int pct = attempts == 0 ? 0 : ((correct / attempts) * 100).round();
-      pills.addAll(<Widget>[
-        _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveMastered),
-          value: '$mastered/$totalItems',
-          tooltip: messages.message(
-            LearnAnywhereMessage.learnLiveMasteredTooltip,
-          ),
-        ),
-        _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveRemaining),
-          value: remaining.text,
-          tooltip: remaining.tooltip(messages),
-        ),
-        _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveAccuracy),
-          value: '$correct/$attempts ($pct%)',
-          tooltip: messages.message(
-            LearnAnywhereMessage.learnLiveAccuracyTooltip,
-          ),
-        ),
-      ]);
-    }
-    final List<Widget> timePills = <Widget>[];
-    if (options.showUnitTime) {
-      timePills.add(
-        _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveUnitTime),
-          value: formatElapsedTime(Duration(seconds: unitSeconds)),
-          tooltip: messages.message(
-            LearnAnywhereMessage.learnLiveUnitTimeTooltip,
-          ),
-          warning: timeWarning,
-        ),
-      );
-    }
-    if (options.showSessionTime) {
-      timePills.add(
-        _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveSessionTime),
-          value: formatElapsedTime(Duration(seconds: sessionSeconds)),
-          tooltip: messages.message(
-            LearnAnywhereMessage.learnLiveSessionTimeTooltip,
-          ),
-        ),
-      );
-    }
-    if (options.showStatisticsTime) {
-      timePills.add(
-        _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveStatisticsTime),
-          value: formatElapsedTime(Duration(seconds: statisticsSeconds)),
-          tooltip: messages.message(
-            LearnAnywhereMessage.learnLiveStatisticsTimeTooltip,
-          ),
-        ),
-      );
-    }
-    if (options.showTotalTime) {
-      timePills.add(
-        _StatPill(
-          label: messages.message(LearnAnywhereMessage.learnLiveTotalTime),
-          value: formatElapsedTime(Duration(seconds: totalSeconds)),
-          tooltip: messages.message(
-            LearnAnywhereMessage.learnLiveTotalTimeTooltip,
-          ),
-        ),
-      );
-    }
-    // The clocks travel as one child of the header's Wrap: an inner Wrap is
-    // only as wide as its pills, so the group follows the counters while it
-    // fits beside them and otherwise takes a line of its own, rather than
-    // splitting across two. Wider than a whole line, it wraps within itself.
-    if (timePills.isNotEmpty) {
-      pills.add(
-        Wrap(
-          key: const Key('learnTimePills'),
-          spacing: LearnAnywhereTokens.gapSmall,
-          runSpacing: LearnAnywhereTokens.gapSmall,
-          children: timePills,
-        ),
-      );
-    }
-    return pills;
-  }
-
-  /// Counts not-yet-mastered Level-Learning units by current level.
-  ///
-  /// [readoutScope] is the deck-wide scope the pills describe, not the session's
-  /// own range — see [_statPills].
-  Map<int, int> _levelCounts(SessionParameters readoutScope) {
-    final List<SessionItem> pool = activeLevelLearningPool(
-      deck: deck,
-      statistics: statistics,
-      levelStatistics: levelStatistics,
-      parameters: readoutScope,
-      entryLevelCap: entryLevelCap,
-    );
-    final Map<int, LevelUnitStats> byIndex = <int, LevelUnitStats>{
-      for (final LevelUnitStats s in levelStatistics) s.index: s,
-    };
-    final Map<int, UnitStats> statsByIndex = <int, UnitStats>{
-      for (final UnitStats s in statistics) s.index: s,
-    };
-    final Map<int, int> counts = <int, int>{
-      for (int level = kMaxSupportLevel; level >= kFreeRecallLevel; level -= 1)
-        level: 0,
-    };
-    for (final SessionItem poolItem in pool) {
-      final LevelUnitStats? ls = byIndex[poolItem.unitIndex];
-      final LevelDirectionStats dir = ls != null
-          ? ls.statsFor(poolItem.direction)
-          : seedLevelLearningStats(
-              (statsByIndex[poolItem.unitIndex] ??
-                      UnitStats(index: poolItem.unitIndex))
-                  .statsFor(poolItem.direction),
-              entryLevelCap: entryLevelCap,
-            );
-      counts[dir.currentLevel] = (counts[dir.currentLevel] ?? 0) + 1;
-    }
-    return counts;
-  }
-
   /// Builds the bordered field grid (one row per visible field).
   Widget _fieldGrid(
     BuildContext context,
@@ -3325,11 +3111,19 @@ final class _SessionView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             // ── Header: live (global) stats on top, then the unit line ─────
-            Wrap(
-              key: const Key('learnStatPills'),
-              spacing: LearnAnywhereTokens.gapSmall,
-              runSpacing: LearnAnywhereTokens.gapSmall,
-              children: _statPills(messages, timeWarning),
+            _StatPillRow(
+              deck: deck,
+              statistics: statistics,
+              levelStatistics: levelStatistics,
+              levelNames: levelNames,
+              entryLevelCap: entryLevelCap,
+              options: options,
+              parameters: parameters,
+              unitSeconds: unitSeconds,
+              sessionSeconds: sessionSeconds,
+              statisticsSeconds: statisticsSeconds,
+              totalSeconds: totalSeconds,
+              timeWarning: timeWarning,
             ),
             const SizedBox(height: LearnAnywhereTokens.gapSmall),
             // The badge sits on the unit's own line, so it reads as part of
@@ -3501,6 +3295,290 @@ final class _SessionView extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The session's pill row: the live readouts and the time pills, as the
+/// session shows them above the card and the completion view keeps them.
+final class _StatPillRow extends StatelessWidget {
+  const _StatPillRow({
+    required this.deck,
+    required this.statistics,
+    required this.levelStatistics,
+    required this.levelNames,
+    required this.entryLevelCap,
+    required this.options,
+    required this.parameters,
+    required this.unitSeconds,
+    required this.sessionSeconds,
+    required this.statisticsSeconds,
+    required this.totalSeconds,
+    required this.timeWarning,
+  });
+
+  final LearningDeck deck;
+  final List<UnitStats> statistics;
+  final List<LevelUnitStats> levelStatistics;
+  final List<String> levelNames;
+  final int entryLevelCap;
+  final DesktopQueryOptions options;
+
+  /// The session's parameters: its mode and direction decide the pills.
+  final SessionParameters parameters;
+
+  /// How long the unit on screen has been there, uncapped.
+  final int unitSeconds;
+
+  /// The session's learning time.
+  final int sessionSeconds;
+
+  /// The current statistics' learning time.
+  final int statisticsSeconds;
+
+  /// The all-time statistics' learning time.
+  final int totalSeconds;
+
+  /// Whether the unit time pill shows the time limit as reached.
+  final bool timeWarning;
+
+  bool get _isLevelLearning => parameters.mode == SessionMode.levelLearning;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      key: const Key('learnStatPills'),
+      spacing: LearnAnywhereTokens.gapSmall,
+      runSpacing: LearnAnywhereTokens.gapSmall,
+      children: _statPills(LearnAnywhereLocalizations.of(context)),
+    );
+  }
+
+  /// Builds the live-stats pills: Attempts first, then mode-specific fields.
+  ///
+  /// Non-Level-Learning: Mastered / Remaining / Accuracy `x/y (z%)`. Level
+  /// Learning: one pill per level (highest support first) with the count of
+  /// units at that level and its share. The clock pill is appended for both when
+  /// enabled.
+  ///
+  /// Every pill is a **deck total in the session's direction** ([deckWideScope],
+  /// [directionViewFor]): restricting the unit range narrows what is asked, not
+  /// what is counted, so no two pills describe different populations. They are
+  /// also **derived from the statistics**, never counted per session, so they
+  /// agree with the statistics screen for the same deck — its **View** on
+  /// **Combined** for a Both session, on that direction otherwise — and survive
+  /// leaving a session or restarting the app. Level Learning reads the ladder
+  /// instead ([aggregateLadderAttempts]): only its level-0 attempts reach the
+  /// mode-agnostic statistics, so its Attempts figure is deliberately larger
+  /// than the statistics screen's total.
+  ///
+  /// The one exception is Remaining in a restricted session ([remainingReadout]):
+  /// "n (m)" adds what this session has left to ask, which reaches 0 exactly
+  /// when the drill ends. Every pill carries a tooltip saying what it counts.
+  List<Widget> _statPills(LearnAnywhereLocalizations messages) {
+    final SessionParameters readoutScope = deckWideScope(parameters);
+    final StatisticsDirectionView view = directionViewFor(
+      parameters.directionSelection,
+    );
+    final int totalItems = sessionItemCount(
+      unitCount: deck.units.length,
+      parameters: readoutScope,
+    );
+    // Deck-wide drill totals in the session's direction — the same figures the
+    // statistics screen sums into Total Attempts and Correct Attempts under the
+    // matching View. Level Learning never reads them, so it never pays for the
+    // pass.
+    final StatisticsSummary? drillTotals = _isLevelLearning
+        ? null
+        : aggregateStatistics(
+            unitCount: deck.units.length,
+            statistics: statistics,
+            view: view,
+          );
+    final int attempts =
+        drillTotals?.totalAttempts ??
+        aggregateLadderAttempts(
+          levelStatistics: levelStatistics,
+          unitCount: deck.units.length,
+          view: view,
+        ).attempts;
+    final List<Widget> pills = <Widget>[
+      _StatPill(
+        label: messages.message(LearnAnywhereMessage.learnLiveAttempts),
+        value: '$attempts',
+        tooltip: messages.message(
+          _isLevelLearning
+              ? LearnAnywhereMessage.learnLiveAttemptsLevelTooltip
+              : LearnAnywhereMessage.learnLiveAttemptsTooltip,
+        ),
+      ),
+    ];
+    if (_isLevelLearning) {
+      final Map<int, int> counts = _levelCounts(readoutScope);
+      var inPool = 0;
+      for (
+        int level = kMaxSupportLevel;
+        level >= kFreeRecallLevel;
+        level -= 1
+      ) {
+        final int count = counts[level] ?? 0;
+        inPool += count;
+        final int pct = totalItems == 0
+            ? 0
+            : ((count / totalItems) * 100).round();
+        pills.add(
+          _StatPill(
+            label: levelNameFor(levelNames, level),
+            value: '$count ($pct%)',
+            tooltip: messages.message(
+              LearnAnywhereMessage.learnLiveLevelTooltip,
+            ),
+          ),
+        );
+      }
+      // Units that have left the pool (mastered at level 0).
+      final int mastered = (totalItems - inPool).clamp(0, totalItems);
+      final int masteredPct = totalItems == 0
+          ? 0
+          : ((mastered / totalItems) * 100).round();
+      pills.add(
+        _StatPill(
+          label: messages.message(LearnAnywhereMessage.learnLiveMastered),
+          value: '$mastered ($masteredPct%)',
+          tooltip: messages.message(
+            LearnAnywhereMessage.learnLiveMasteredLevelTooltip,
+          ),
+        ),
+      );
+    } else {
+      final RemainingReadout remaining = remainingReadout(
+        deck: deck,
+        statistics: statistics,
+        parameters: parameters,
+      );
+      final int mastered = (totalItems - remaining.inDeck).clamp(0, totalItems);
+      // Non-null in this branch: only Level Learning skips the aggregation.
+      final int correct = drillTotals!.totalCorrect;
+      final int pct = attempts == 0 ? 0 : ((correct / attempts) * 100).round();
+      pills.addAll(<Widget>[
+        _StatPill(
+          label: messages.message(LearnAnywhereMessage.learnLiveMastered),
+          value: '$mastered/$totalItems',
+          tooltip: messages.message(
+            LearnAnywhereMessage.learnLiveMasteredTooltip,
+          ),
+        ),
+        _StatPill(
+          label: messages.message(LearnAnywhereMessage.learnLiveRemaining),
+          value: remaining.text,
+          tooltip: remaining.tooltip(messages),
+        ),
+        _StatPill(
+          label: messages.message(LearnAnywhereMessage.learnLiveAccuracy),
+          value: '$correct/$attempts ($pct%)',
+          tooltip: messages.message(
+            LearnAnywhereMessage.learnLiveAccuracyTooltip,
+          ),
+        ),
+      ]);
+    }
+    final List<Widget> timePills = <Widget>[];
+    if (options.showUnitTime) {
+      timePills.add(
+        _StatPill(
+          label: messages.message(LearnAnywhereMessage.learnLiveUnitTime),
+          value: formatElapsedTime(Duration(seconds: unitSeconds)),
+          tooltip: messages.message(
+            LearnAnywhereMessage.learnLiveUnitTimeTooltip,
+          ),
+          warning: timeWarning,
+        ),
+      );
+    }
+    if (options.showSessionTime) {
+      timePills.add(
+        _StatPill(
+          label: messages.message(LearnAnywhereMessage.learnLiveSessionTime),
+          value: formatElapsedTime(Duration(seconds: sessionSeconds)),
+          tooltip: messages.message(
+            LearnAnywhereMessage.learnLiveSessionTimeTooltip,
+          ),
+        ),
+      );
+    }
+    if (options.showStatisticsTime) {
+      timePills.add(
+        _StatPill(
+          label: messages.message(LearnAnywhereMessage.learnLiveStatisticsTime),
+          value: formatElapsedTime(Duration(seconds: statisticsSeconds)),
+          tooltip: messages.message(
+            LearnAnywhereMessage.learnLiveStatisticsTimeTooltip,
+          ),
+        ),
+      );
+    }
+    if (options.showTotalTime) {
+      timePills.add(
+        _StatPill(
+          label: messages.message(LearnAnywhereMessage.learnLiveTotalTime),
+          value: formatElapsedTime(Duration(seconds: totalSeconds)),
+          tooltip: messages.message(
+            LearnAnywhereMessage.learnLiveTotalTimeTooltip,
+          ),
+        ),
+      );
+    }
+    // The clocks travel as one child of the header's Wrap: an inner Wrap is
+    // only as wide as its pills, so the group follows the counters while it
+    // fits beside them and otherwise takes a line of its own, rather than
+    // splitting across two. Wider than a whole line, it wraps within itself.
+    if (timePills.isNotEmpty) {
+      pills.add(
+        Wrap(
+          key: const Key('learnTimePills'),
+          spacing: LearnAnywhereTokens.gapSmall,
+          runSpacing: LearnAnywhereTokens.gapSmall,
+          children: timePills,
+        ),
+      );
+    }
+    return pills;
+  }
+
+  /// Counts not-yet-mastered Level-Learning units by current level.
+  ///
+  /// [readoutScope] is the deck-wide scope the pills describe, not the session's
+  /// own range; see [_statPills].
+  Map<int, int> _levelCounts(SessionParameters readoutScope) {
+    final List<SessionItem> pool = activeLevelLearningPool(
+      deck: deck,
+      statistics: statistics,
+      levelStatistics: levelStatistics,
+      parameters: readoutScope,
+      entryLevelCap: entryLevelCap,
+    );
+    final Map<int, LevelUnitStats> byIndex = <int, LevelUnitStats>{
+      for (final LevelUnitStats s in levelStatistics) s.index: s,
+    };
+    final Map<int, UnitStats> statsByIndex = <int, UnitStats>{
+      for (final UnitStats s in statistics) s.index: s,
+    };
+    final Map<int, int> counts = <int, int>{
+      for (int level = kMaxSupportLevel; level >= kFreeRecallLevel; level -= 1)
+        level: 0,
+    };
+    for (final SessionItem poolItem in pool) {
+      final LevelUnitStats? ls = byIndex[poolItem.unitIndex];
+      final LevelDirectionStats dir = ls != null
+          ? ls.statsFor(poolItem.direction)
+          : seedLevelLearningStats(
+              (statsByIndex[poolItem.unitIndex] ??
+                      UnitStats(index: poolItem.unitIndex))
+                  .statsFor(poolItem.direction),
+              entryLevelCap: entryLevelCap,
+            );
+      counts[dir.currentLevel] = (counts[dir.currentLevel] ?? 0) + 1;
+    }
+    return counts;
   }
 }
 
@@ -4087,8 +4165,15 @@ final class _BlankInputCellState extends State<_BlankInputCell> {
   }
 }
 
+/// The end of a session: the pill row it ended on, today's message with
+/// Extend session, and with a game, the game's result in a box of its own.
 final class _CompletionView extends StatelessWidget {
-  const _CompletionView({required this.onExtend, required this.noneLeft});
+  const _CompletionView({
+    required this.onExtend,
+    required this.noneLeft,
+    required this.pills,
+    required this.game,
+  });
 
   final VoidCallback onExtend;
 
@@ -4096,16 +4181,26 @@ final class _CompletionView extends StatelessWidget {
   /// them all ([noDifficultUnitsLeft]), so it must not claim the latter.
   final bool noneLeft;
 
+  /// The session's pill row, built as during the session.
+  final Widget pills;
+
+  /// The session's game; null with Game: None, which shows no box. Only
+  /// summed up here, never changed, so Extend session carries it on.
+  final TugOfWarState? game;
+
   @override
   Widget build(BuildContext context) {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
-    return Padding(
+    final TugOfWarState? game = this.game;
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(LearnAnywhereTokens.gapLarge),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          pills,
+          const SizedBox(height: LearnAnywhereTokens.gapLarge),
           Text(
             messages.message(
               noneLeft
@@ -4122,7 +4217,70 @@ final class _CompletionView extends StatelessWidget {
               messages.message(LearnAnywhereMessage.learnExtendSession),
             ),
           ),
+          if (game != null) ...<Widget>[
+            const SizedBox(height: LearnAnywhereTokens.gapLarge),
+            _TugOfWarSummaryBox(summary: summarizeTugOfWar(game)),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// A game of Tug of War summed up, apart from the learning result: rounds
+/// won, lost and drawn, and the unfinished last round by the rope's side.
+final class _TugOfWarSummaryBox extends StatelessWidget {
+  const _TugOfWarSummaryBox({required this.summary});
+
+  final TugOfWarSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
+      context,
+    );
+    final ThemeData theme = Theme.of(context);
+    String count(LearnAnywhereMessage key, int value) =>
+        messages.message(key).replaceAll('{count}', '$value');
+    final LearnAnywhereMessage? unfinished = switch (summary.unfinished) {
+      null => null,
+      TugOfWarResult.won => LearnAnywhereMessage.gameSummaryUnfinishedAhead,
+      TugOfWarResult.lost => LearnAnywhereMessage.gameSummaryUnfinishedBehind,
+      TugOfWarResult.drawn => LearnAnywhereMessage.gameSummaryUnfinishedLevel,
+    };
+    return DecoratedBox(
+      key: const Key('learnGameSummary'),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainer,
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: LearnAnywhereTokens.smallRadius,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(LearnAnywhereTokens.gapMedium),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              messages
+                  .message(LearnAnywhereMessage.gameSummaryTitle)
+                  .replaceAll(
+                    '{game}',
+                    messages.message(LearnAnywhereMessage.learnGameTugOfWar),
+                  ),
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: LearnAnywhereTokens.gapSmall),
+            Text(count(LearnAnywhereMessage.gameSummaryRoundsWon, summary.won)),
+            Text(
+              count(LearnAnywhereMessage.gameSummaryRoundsLost, summary.lost),
+            ),
+            Text(
+              count(LearnAnywhereMessage.gameSummaryRoundsDrawn, summary.drawn),
+            ),
+            if (unfinished != null) Text(messages.message(unfinished)),
+          ],
+        ),
       ),
     );
   }

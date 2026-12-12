@@ -71,7 +71,10 @@ words.
 The game lasts as long as its session. It survives [stepping
 away](06-learning-sessions.md#stepping-away-and-coming-back) and comes back with the
 card, and **Extend session** carries on the same game and the same round. It ends with
-the session, and nothing about it is saved.
+the session, and nothing about it is saved. When the session reaches its end, the game's
+result is shown in a box of its own below **Extend session**; see
+[Finishing](06-learning-sessions.md#finishing). A session ended any other way, with
+**Start new session** for example, shows no result.
 
 ## Less motion or less picture
 

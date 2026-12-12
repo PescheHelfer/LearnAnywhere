@@ -38,6 +38,8 @@ final class _ScriptedFilePicker extends DesktopFilePicker {
 }
 
 const Key _strip = Key('learnGameStrip');
+const Key _pills = Key('learnStatPills');
+const Key _gameBox = Key('learnGameSummary');
 
 String _readout(int round, int used, int won, int lost, int drawn) =>
     'Round $round · $used/10 · Won $won · Lost $lost · Drawn $drawn';
@@ -137,9 +139,9 @@ void main() {
     expect(find.text('Check'), findsOneWidget);
   }
 
-  /// The question on screen (`q1`…`q4`), or null when no card is shown.
+  /// The question on screen (`q1`…`q9`), or null when no card is shown.
   String? question() {
-    for (var unit = 1; unit <= 4; unit += 1) {
+    for (var unit = 1; unit <= 9; unit += 1) {
       final Finder onCard = find.descendant(
         of: find.byType(LearnSessionPage),
         matching: find.text('q$unit', findRichText: true),
@@ -431,6 +433,107 @@ void main() {
     });
   });
 
+  /// Answers every card of a once-through session, in order: correct for
+  /// each `true` in [right], wrong for each `false`, moving on after each.
+  Future<void> answerAll(WidgetTester tester, List<bool> right) async {
+    for (final bool answer in right) {
+      await reveal(tester, right: answer);
+      await pressContinue(tester);
+    }
+  }
+
+  testWidgets('the completion view keeps the pill row, then the message with '
+      'Extend session, then the game box', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      File(deckPath).writeAsStringSync(encodeDeckJson(_deck(6)));
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      await startSession(tester);
+      // The pill row as the session shows it, just before the last answer.
+      await answerAll(tester, <bool>[true, true, true, true, false]);
+      final List<String> sessionPills = _pillTexts(tester);
+      expect(sessionPills, isNotEmpty);
+      await answerAll(tester, <bool>[false]);
+      expect(question(), isNull);
+
+      // Four correct won round 1; two wrong left round 2 unfinished, behind.
+      expect(find.byKey(_strip), findsNothing);
+      expect(find.byKey(_pills), findsOneWidget);
+      expect(
+        _pillTexts(tester).where((String t) => t.startsWith('Attempts')),
+        <String>['Attempts: 6'],
+      );
+      expect(_pillTexts(tester).length, sessionPills.length);
+      expect(find.byKey(_gameBox), findsOneWidget);
+      String? inBox(String text) => find
+              .descendant(of: find.byKey(_gameBox), matching: find.text(text))
+              .evaluate()
+              .isEmpty
+          ? null
+          : text;
+      expect(inBox('Game: Tug of War'), isNotNull);
+      expect(inBox('Rounds won: 1'), isNotNull);
+      expect(inBox('Rounds lost: 0'), isNotNull);
+      expect(inBox('Rounds drawn: 0'), isNotNull);
+      expect(inBox('Unfinished round: you are behind'), isNotNull);
+
+      // In order: pills, the message and Extend session, then the box.
+      final double pillsBottom = tester.getRect(find.byKey(_pills)).bottom;
+      final Rect extend = tester.getRect(find.text('Extend session'));
+      expect(pillsBottom, lessThan(extend.top));
+      expect(extend.bottom, lessThan(tester.getRect(find.byKey(_gameBox)).top));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Extend session after a mid-round end carries on the same round',
+      (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool>[true, false, true, true]);
+      expect(question(), isNull);
+      expect(find.text('Unfinished round: you are ahead'), findsOneWidget);
+      expect(find.text('Rounds won: 0'), findsOneWidget);
+
+      await tester.tap(find.text('Extend session'));
+      await settleAfterIo(tester);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(question(), 'q1');
+      // The same round, its four ratings still counted.
+      expect(find.text(_readout(1, 4, 0, 0, 0)), findsOneWidget);
+      expect(rope(tester), 2);
+      await answerAll(tester, <bool>[true]);
+      expect(find.text(_readout(1, 5, 0, 0, 0)), findsOneWidget);
+      // The rope stands at +3: one more correct reaches the win line.
+      await answerAll(tester, <bool>[true]);
+      expect(find.text(_readout(2, 0, 1, 0, 0)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('with Game: None the completion view shows the pill row and no '
+      'game box', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.none);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool>[true, false, true, true]);
+      expect(question(), isNull);
+      expect(find.text('Extend session'), findsOneWidget);
+      expect(find.byKey(_pills), findsOneWidget);
+      expect(
+        _pillTexts(tester).where((String t) => t.startsWith('Attempts')),
+        <String>['Attempts: 4'],
+      );
+      expect(find.byKey(_gameBox), findsNothing);
+      expect(find.textContaining('Rounds'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('Options ▸ Games switches animation and the compact strip, and '
       'the next start keeps both', (WidgetTester tester) async {
     await tester.runAsync(() async {
@@ -504,6 +607,14 @@ void main() {
     });
   });
 }
+
+/// The texts of the pills in the session's pill row.
+List<String> _pillTexts(WidgetTester tester) => <String>[
+  for (final Element pill in find
+      .descendant(of: find.byKey(_pills), matching: find.byType(Text))
+      .evaluate())
+    (pill.widget as Text).data ?? '',
+];
 
 /// A deck of [count] units asking `qN`, answered by `aN`.
 LearningDeck _deck(int count) {

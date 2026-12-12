@@ -405,6 +405,20 @@ stattdessen „Keine schwierigen Einheiten mehr abzufragen.“ In beiden Fällen
 **Sitzung erweitern** (oder `Enter`) drücken, um über das
 Ende hinaus weiterzumachen, statt dort aufzuhören.
 
+Das Ende der Sitzung behält die Zeile mit den Zahlen, die Sie über der Karte verfolgt
+haben, mit denselben Feldern und denselben Zeitfeldern, so wie sie nach Ihrer letzten
+Antwort standen. Darunter folgen die Meldung und **Sitzung erweitern**.
+
+Mit einem [Spiel](16-games.md) folgt ein eigener Kasten, der den Namen des Spiels trägt,
+zum Beispiel **Spiel: Tauziehen**. Er zeigt **Gewonnene Runden**, **Verlorene Runden**
+und **Unentschiedene Runden**. Wurde die letzte Runde begonnen, aber nicht beendet, fügt
+der Kasten eine Zeile nach der Seite hinzu, auf der das Seil steht: **Unbeendete Runde:
+Sie liegen vorn**, **Unbeendete Runde: Sie liegen hinten** oder **Unbeendete Runde:
+ausgeglichen**. Diese Zeile zeigt nur, wo Sie aufgehört haben: **Sitzung erweitern**
+setzt dieselbe Runde von dort aus fort. Eine Runde ohne eine einzige Bewertung ist noch
+keine Runde und bekommt keine Zeile. Das Ergebnis des Spiels zählt nie zu Ihrer
+Statistik, und steht **Spiel** auf **Kein**, gibt es keinen Kasten.
+
 Mit dem Ende ist die Sitzung beendet; verlassen Sie diesen Bildschirm, gibt es also nichts,
 wohin Sie zurückkehren könnten: **Lern ▸ Mit letzten Einstellungen lernen** startet dann
 eine neue.

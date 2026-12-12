@@ -356,5 +356,18 @@ the last difficult unit says "No difficult units left to ask." instead. Either w
 can press **Extend session** (or `Enter`) to keep going past the end rather than stopping
 there.
 
+The end of the session keeps the row of figures you were watching above the card, with
+the same pills and the same time pills, as they stood after your last answer. Below
+them come the message and **Extend session**.
+
+With a [game](16-games.md), a box of its own follows, titled with the game's name, for
+example **Game: Tug of War**. It shows **Rounds won**, **Rounds lost** and **Rounds
+drawn**. When the last round was started but not finished, the box adds a line for it by
+the side the rope is on: **Unfinished round: you are ahead**, **Unfinished round: you
+are behind** or **Unfinished round: level**. That line only shows where you stopped:
+**Extend session** carries on the same round from there. A round without a single rating
+yet is not a round and gets no line. The game's result never counts toward your
+statistics, and with **Game** set to **None** there is no box.
+
 Reaching the end ends the session, so once you leave this screen there is nothing to come
 back to: **Learn ▸ Learn with last settings** then starts a new one.

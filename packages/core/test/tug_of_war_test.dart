@@ -150,5 +150,24 @@ void main() {
         TugOfWarResult.drawn,
       );
     });
+
+    test('a round ahead is classified won, and the state carries on', () {
+      final TugOfWarState state = _play(<AttemptRating>[c, c, c, c, c, w, c]);
+      final List<bool> trail = state.roundTrail;
+      final TugOfWarSummary summary = summarizeTugOfWar(state);
+      expect((summary.won, summary.lost, summary.drawn), (1, 0, 0));
+      expect(summary.unfinished, TugOfWarResult.won);
+      // Untouched: the same round, its trail and rope, and the next rating
+      // continues it as if no summary had been asked for.
+      expect(state.round, 2);
+      expect(state.rope, 1);
+      expect(identical(state.roundTrail, trail), isTrue);
+      expect(summarizeTugOfWar(state).unfinished, TugOfWarResult.won);
+      final TugOfWarState next = applyTugOfWar(
+        state,
+        RatedAttempt(question: _question, rating: c),
+      );
+      expect((next.round, next.roundRatings, next.rope), (2, 4, 2));
+    });
   });
 }
