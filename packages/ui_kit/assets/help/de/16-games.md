@@ -48,8 +48,9 @@ eine Bewertung wählen: Bis Sie weitergehen, können Sie es sich noch anders üb
 
 Während der Sitzung zeigt eine Leiste über der Karte das Spiel. Sie bleibt stehen,
 während die Karte darunter rollt; auf **Übung einrichten** und nach dem Ende der Sitzung
-wird sie nicht angezeigt. Ist **Optionen ▸ Zentrierter Inhaltsrahmen** eingeschaltet, ist
-die Leiste so breit wie die Karte, sonst so breit wie das Fenster.
+wird sie nicht angezeigt. Sie liegt auf dem Hintergrund der Sitzung und hält sich an die
+Ränder der Karte, sodass das Bild über der Karte steht, ob **Optionen ▸ Zentrierter
+Inhaltsrahmen** eingeschaltet ist oder nicht.
 
 Die Leiste zeigt ein Bild der beiden Mannschaften. Ihre Mannschaft, in Grün, zieht von
 rechts, die gegnerische von links, jede hinter ihrer eigenen Linie und Fahne, und die
@@ -62,22 +63,30 @@ die Markierung in der Mitte), und danach kehrt es in die Mitte zurück. Nichts d
 Sie je auf: Die Zeile darunter zeigt den neuen Stand sofort, und gehen Sie weiter, bevor
 das Bild nachgekommen ist, steuert es direkt die neueste Stellung an.
 
-Unter dem Bild liest eine Zeile das Spiel vor, zum Beispiel **Runde 3 · 5/10 ·
-Gewonnen 2 · Verloren 1 · Unentschieden 0**: die Runde, wie viele ihrer zehn Bewertungen
-sie verbraucht hat, und die bisher gewonnenen, verlorenen und unentschiedenen Runden.
-Daneben steht für jede der zehn Bewertungen der Runde ein Zeichen: ein Kreis in der
-Farbe Ihrer Mannschaft für jede richtige, ein Quadrat in der Farbe der Gegner für jede
-falsche und ein leerer Ring für jede, die noch aussteht. Zeigen Sie auf die Zeichen, so
-zählt ein Tooltip sie auf.
+Unter dem Bild liest eine Zeile das Spiel in drei Teilen vor: links die Runde, zum
+Beispiel **Runde 3**; in der Mitte für jede der zehn Bewertungen der Runde ein Zeichen;
+rechts die bisher gewonnenen, verlorenen und unentschiedenen Runden, zum Beispiel
+**Gewonnen 2 · Verloren 1 · Unentschieden 0**. Die Zeichen sind ein Kreis in der Farbe
+Ihrer Mannschaft für jede richtige, ein Quadrat in der Farbe der Gegner für jede falsche
+und ein leerer Ring für jede, die noch aussteht. Zeigen Sie auf sie, so zählt ein Tooltip
+sie auf. Wo die Wörter nicht Platz haben, verkürzt sich die Runde auf **R3** und der
+Spielstand auf einen Pokal, ein Kreuz und ein Gleichheitszeichen mit den gewonnenen,
+verlorenen und unentschiedenen Runden. Ein Bildschirmleser liest die ganze Zeile in
+Worten vor.
 
-Das Bild wächst und schrumpft mit dem Fenster, bis zu einer Höhe, die es nie
-überschreitet, und es behält seine Größe, wenn Sie zoomen; der Text daneben folgt dem
-Zoom. In einem Fenster, das für ein lesbares Bild zu niedrig oder schmaler als 400 Pixel
-ist (bei größerem Zoom liegt die Grenze höher), wird die Leiste von selbst **kompakt**:
-Bild und Zeichen weichen, und nur die Zeile bleibt. In einem schmalen Fenster verkürzt
-sich die Zeile auf **R3 · 5/10**, gefolgt von einem Pokal, einem Kreuz und einem
-Gleichheitszeichen mit den gewonnenen, verlorenen und unentschiedenen Runden. Ein
-Bildschirmleser liest jedes davon in Worten vor.
+Das Bild ist so hoch, wie **Bildgröße** es festlegt, und behält diese Höhe, wenn Sie
+zoomen; der Text darunter folgt dem Zoom. In einem Fenster, das für die gewählte Größe zu
+niedrig ist, nimmt die Leiste die nächstkleinere Größe, die Platz hat. In einem
+schmaleren Fenster wird zuerst das Bild schmaler, bevor etwas anderes weicht.
+
+In einem Fenster, das selbst für **Klein** zu niedrig oder schmaler als 280 Pixel ist
+(bei größerem Zoom liegt die Grenze höher), wird die Leiste von selbst **kompakt**: Bild
+und Zeichen weichen, und eine Zeile bleibt. Sie beginnt mit einer kleinen Anzeige, einer
+Reihe von Punkten von der Linie der Gegner bis zu Ihrer, auf der die Stelle des Seils in
+der Farbe der Seilfahne leuchtet, gefolgt vom Spielstand, zum Beispiel **Runde 3 · 5/10
+· Gewonnen 2 · Verloren 1 · Unentschieden 0**, mit den Bewertungen, die die Runde von
+ihren zehn verbraucht hat. In einem schmalen Fenster verkürzt sich der Text auf **R3 ·
+5/10**, gefolgt von Pokal, Kreuz und Gleichheitszeichen.
 
 Das Spiel dauert so lange wie seine Sitzung. Es übersteht das
 [Unterbrechen](06-learning-sessions.md#unterbrechen-und-weitermachen), kehrt mit der
@@ -89,13 +98,16 @@ steht das Ergebnis des Spiels in einem eigenen Kasten unter **Sitzung erweitern*
 
 ## Weniger Bewegung, weniger Bild
 
-**Optionen ▸ Spiele...** hat zwei Schalter für die Leiste, beschrieben unter
-[Einstellungen](11-settings.md#spiele):
+**Optionen ▸ Spiele...** hat zwei Schalter und eine Auswahl für die Leiste, beschrieben
+unter [Einstellungen](11-settings.md#spiele):
 
 - Schalten Sie **Spiele animieren** aus, springt das Bild zu jeder neuen Stellung, ohne
   Gleiten und ohne Feier. Dasselbe tut es, wenn Ihr Betriebssystem so eingestellt ist,
   dass es Animationen abschaltet.
 - Schalten Sie **Kompakte Spielleiste** ein, zeigt die Leiste immer nur ihre Textzeile,
   so wie sie es in einem kleinen Fenster von selbst tut.
+- Stellen Sie **Bildgröße** auf **Klein**, die Voreinstellung, **Mittel** oder **Groß**
+  für ein niedrigeres oder höheres Bild. Ein Fenster, das dafür zu niedrig ist, zeigt die
+  nächstkleinere Größe, die Platz hat.
 
-Keiner der beiden ändert das Spiel selbst: Der Spielstand ist so oder so derselbe.
+Keine davon ändert das Spiel selbst: Der Spielstand ist so oder so derselbe.

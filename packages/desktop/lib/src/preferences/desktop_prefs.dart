@@ -37,6 +37,7 @@ final class DesktopPrefs {
   static const String _keyContentFrame = 'content_frame';
   static const String _keyAnimateGames = 'animate_games';
   static const String _keyCompactGameStrip = 'compact_game_strip';
+  static const String _keyGamePictureSize = 'game_picture_size';
   static const String _keyAutoLoadStats = 'auto_load_stats';
   static const String _keyAutoSaveStats = 'auto_save_stats';
   static const String _keyWelcome = 'welcome';
@@ -110,6 +111,22 @@ final class DesktopPrefs {
   /// Persists whether the game strip is always compact.
   void setCompactGameStrip(bool value) =>
       unawaited(_prefs.setBool(_keyCompactGameStrip, value));
+
+  /// How tall the game's picture may grow. Small unless the learner has
+  /// chosen otherwise, and Small too for anything stored that is not a size.
+  GamePictureSize get gamePictureSize {
+    final String? stored = _prefs.getString(_keyGamePictureSize);
+    for (final GamePictureSize size in GamePictureSize.values) {
+      if (size.name == stored) {
+        return size;
+      }
+    }
+    return GamePictureSize.small;
+  }
+
+  /// Persists the game's picture size.
+  void setGamePictureSize(GamePictureSize value) =>
+      unawaited(_prefs.setString(_keyGamePictureSize, value.name));
 
   // --- Start folder ---------------------------------------------------------
 

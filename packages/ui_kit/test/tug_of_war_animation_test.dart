@@ -41,7 +41,7 @@ Widget _strip(
             alignment: Alignment.topLeft,
             child: SizedBox(
               width: 800,
-              // 800 is tall enough for the full 40 px picture.
+              // 800 is tall enough for the picture.
               child: TugOfWarStrip(
                 state: state,
                 viewHeight: viewHeight,
@@ -114,7 +114,10 @@ void main() {
       await tester.pumpWidget(_strip(_after(<bool>[true, true])));
       expect(_shown(tester), 1);
       // The readout is the new state at once: only the picture moves.
-      expect(find.textContaining('2/10'), findsOneWidget);
+      expect(
+        find.byTooltip(RegExp(r'^2 of 10 ratings this round')),
+        findsOneWidget,
+      );
       await tester.pump(const Duration(milliseconds: 175));
       expect(_shown(tester), inExclusiveRange(1, 2));
       await _finishSegment(tester);

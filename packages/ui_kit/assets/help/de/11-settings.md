@@ -141,8 +141,8 @@ gezoomte Maske braucht mehr Platz.
 
 ## Spiele
 
-**Optionen ▸ Spiele...** öffnet einen Dialog mit zwei Schaltern für die Spielleiste einer
-[Lernsitzung mit Spiel](16-games.md):
+**Optionen ▸ Spiele...** öffnet einen Dialog mit zwei Schaltern und einer Auswahl für die
+Spielleiste einer [Lernsitzung mit Spiel](16-games.md):
 
 - **Spiele animieren**, von Anfang an eingeschaltet. Das Bild bewegt sich zu jeder neuen
   Stellung, und das Ende einer Runde wird gefeiert. Ausgeschaltet springt das Bild direkt
@@ -150,9 +150,15 @@ gezoomte Maske braucht mehr Platz.
   ist, dass es Animationen abschaltet, ganz gleich, was dieser Schalter sagt.
 - **Kompakte Spielleiste**, von Anfang an ausgeschaltet. Die Leiste zeigt immer nur ihre
   eine Textzeile, nie das Bild, wie viel Platz das Fenster auch hat.
+- **Bildgröße**, von Anfang an **Klein**; mit **Mittel** und **Groß** wird das Bild höher.
+  Sie ist das Höchste, was das Bild einnehmen darf: Ein Fenster, das dafür zu niedrig ist,
+  zeigt die nächstkleinere Größe, die Platz hat, und eines, das selbst für **Klein** zu
+  niedrig ist, die kompakte Leiste. Solange **Kompakte Spielleiste** eingeschaltet ist,
+  gibt es kein Bild, dessen Größe sich einstellen ließe, und die Auswahl ist nicht
+  verfügbar, bis Sie den Schalter wieder ausschalten.
 
-Beide gelten für eine laufende Sitzung, sobald Sie **OK** drücken, und beide bleiben wie
-Darstellung und Zoomstufe für den nächsten Programmstart erhalten.
+Alle drei gelten für eine laufende Sitzung, sobald Sie **OK** drücken, und alle drei
+bleiben wie Darstellung und Zoomstufe für den nächsten Programmstart erhalten.
 
 ## Sprachausgabe
 

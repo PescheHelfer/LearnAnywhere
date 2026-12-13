@@ -20,6 +20,9 @@ Widget _strip(
   required double viewHeight,
   ThemeData? theme,
   Locale locale = const Locale('en'),
+  // Medium unless a test says otherwise, as its numbers are the round ones;
+  // null leaves the strip at its own default.
+  GameStripSizing? sizing = GameStripSizing.medium,
 }) {
   return MaterialApp(
     locale: locale,
@@ -31,7 +34,13 @@ Widget _strip(
         alignment: Alignment.topLeft,
         child: SizedBox(
           width: width,
-          child: TugOfWarStrip(state: state, viewHeight: viewHeight),
+          child: sizing == null
+              ? TugOfWarStrip(state: state, viewHeight: viewHeight)
+              : TugOfWarStrip(
+                  state: state,
+                  viewHeight: viewHeight,
+                  sizing: sizing,
+                ),
         ),
       ),
     ),
@@ -56,55 +65,172 @@ double? _pictureHeight(WidgetTester tester) {
 }
 
 void main() {
-  group('the Tug of War picture is sized by the session view', () {
-    testWidgets('takes its full 40 px from an 800 px view', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _strip(_midGame, width: 800, viewHeight: 800));
-      expect(_pictureHeight(tester), 40);
-      // Taller views do not make it bigger.
-      await _pump(tester, _strip(_midGame, width: 800, viewHeight: 1200));
-      expect(_pictureHeight(tester), 40);
+  group('each picture size is one fixed height, stepping down when short', () {
+    testWidgets('Small is the default: 28 px', (WidgetTester tester) async {
+      await _pump(
+        tester,
+        _strip(_midGame, width: 800, viewHeight: 1200, sizing: null),
+      );
+      expect(_pictureHeight(tester), 28);
+      expect(GamePictureSize.small.sizing, same(GameStripSizing.small));
     });
 
-    testWidgets('shrinks gradually below that, at 5 % of the view', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _strip(_midGame, width: 800, viewHeight: 700));
-      expect(_pictureHeight(tester), closeTo(35, 0.001));
-      await _pump(tester, _strip(_midGame, width: 800, viewHeight: 613));
-      expect(_pictureHeight(tester), closeTo(30.65, 0.001));
-      await _pump(tester, _strip(_midGame, width: 800, viewHeight: 480));
-      expect(_pictureHeight(tester), closeTo(24, 0.001));
+    testWidgets('Small, Medium and Large are 28, 40 and 56 px, however tall '
+        'the view', (WidgetTester tester) async {
+      for (final (GamePictureSize size, double height)
+          in <(GamePictureSize, double)>[
+            (GamePictureSize.small, 28),
+            (GamePictureSize.medium, 40),
+            (GamePictureSize.large, 56),
+          ]) {
+        for (final double view in <double>[size.sizing.minViewHeight, 1200]) {
+          await _pump(
+            tester,
+            _strip(
+              _midGame,
+              width: 800,
+              viewHeight: view,
+              sizing: size.sizing,
+            ),
+          );
+          expect(_pictureHeight(tester), height, reason: '$size in $view');
+        }
+      }
     });
 
-    testWidgets('turns compact under a 480 px view', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _strip(_midGame, width: 800, viewHeight: 479));
+    test('a view too short steps down a size, and below Small is compact', () {
+      double? large(double view) => GameStripSizing.large.pictureHeight(view);
+      expect(large(840), 56);
+      expect(large(839), 40);
+      expect(large(680), 40);
+      expect(large(679), 28);
+      expect(large(560), 28);
+      expect(large(559), isNull);
+      expect(GameStripSizing.medium.pictureHeight(679), 28);
+      expect(GameStripSizing.small.pictureHeight(560), 28);
+      expect(GameStripSizing.small.pictureHeight(559), isNull);
+    });
+
+    testWidgets('below Small the compact line shows the gauge and the '
+        'readout', (WidgetTester tester) async {
+      await _pump(
+        tester,
+        _strip(
+          _midGame,
+          width: 800,
+          viewHeight: 559,
+          sizing: GameStripSizing.large,
+        ),
+      );
       expect(_pictureHeight(tester), isNull);
       expect(find.byType(TugOfWarRoundMarks), findsNothing);
+      expect(find.byKey(const Key('tugOfWarGauge')), findsOneWidget);
       expect(
         find.text('Round 3 · 5/10 · Won 2 · Lost 1 · Drawn 0'),
         findsOneWidget,
       );
+      // The gauge comes first, on the readout's line.
+      final Rect gauge = tester.getRect(find.byKey(const Key('tugOfWarGauge')));
+      final Rect text = tester.getRect(
+        find.text('Round 3 · 5/10 · Won 2 · Lost 1 · Drawn 0'),
+      );
+      expect(gauge.right, lessThan(text.left));
+      expect(gauge.center.dy, closeTo(text.center.dy, 1));
+    });
+  });
+
+  group('a narrowing strip narrows the picture before it turns compact', () {
+    test('the field narrows with the width, at the same height', () {
+      for (final double height in <double>[28, 40, 56]) {
+        final ({double figure, double half}) wide = tugOfWarGeometry(
+          Size(1000, height),
+          4,
+        );
+        double last = wide.half;
+        // Each size's field reaches its widest well before 400 px, Small's
+        // only just (at about 410 px).
+        for (final double width in <double>[400, 340, 280]) {
+          final ({double figure, double half}) narrow = tugOfWarGeometry(
+            Size(width, height),
+            4,
+          );
+          expect(narrow.half, lessThan(last), reason: '$height px at $width');
+          last = narrow.half;
+        }
+      }
+      // The figures keep their height while the field gives way.
+      expect(
+        tugOfWarGeometry(const Size(300, 28), 4).figure,
+        tugOfWarGeometry(const Size(1000, 28), 4).figure,
+      );
     });
 
-    testWidgets('turns compact under 400 px wide', (
+    test('the field never follows the height in a wide strip', () {
+      // A fixed height per size: nothing here shrinks with the window's
+      // height, so the field's width depends on the size alone.
+      expect(
+        tugOfWarGeometry(const Size(1000, 40), 4).half,
+        greaterThan(tugOfWarGeometry(const Size(1000, 28), 4).half),
+      );
+    });
+
+    testWidgets('the picture shows down to 280 px wide', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _strip(_midGame, width: 400, viewHeight: 800));
+      await _pump(tester, _strip(_midGame, width: 280, viewHeight: 800));
       expect(_pictureHeight(tester), 40);
-      await _pump(tester, _strip(_midGame, width: 399, viewHeight: 800));
+      expect(tester.takeException(), isNull);
+      await _pump(tester, _strip(_midGame, width: 279, viewHeight: 800));
       expect(_pictureHeight(tester), isNull);
       expect(find.text('R3 · 5/10'), findsOneWidget);
     });
+  });
 
+  group('the line beneath the picture is split three ways', () {
+    testWidgets('round at the start, marks centred, score at the end', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, _strip(_midGame, width: 800, viewHeight: 800));
+      final Rect line = tester.getRect(find.byType(TugOfWarScoreLine));
+      final Rect round = tester.getRect(find.text('Round 3'));
+      final Rect marks = tester.getRect(find.byType(TugOfWarRoundMarks));
+      final Rect score = tester.getRect(find.text('Won 2 · Lost 1 · Drawn 0'));
+      expect(round.left, line.left);
+      expect(score.right, closeTo(line.right, 0.001));
+      expect(marks.center.dx, closeTo(line.center.dx, 0.001));
+      // The ratings used are left to the marks.
+      expect(find.textContaining('5/10'), findsNothing);
+    });
+
+    testWidgets('both sides go short together when either does not fit', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        _strip(
+          _midGame,
+          width: 500,
+          viewHeight: 800,
+          locale: const Locale('de'),
+        ),
+      );
+      expect(find.text('R3'), findsOneWidget);
+      expect(find.byIcon(Icons.emoji_events), findsOneWidget);
+      expect(find.textContaining('Runde'), findsNothing);
+      final Rect line = tester.getRect(find.byType(TugOfWarScoreLine));
+      final Rect marks = tester.getRect(find.byType(TugOfWarRoundMarks));
+      expect(marks.center.dx, closeTo(line.center.dx, 0.001));
+    });
+  });
+
+  group('the picture and its line', () {
     testWidgets('keeps the picture height at 200 % zoom while the text grows', (
       WidgetTester tester,
     ) async {
       await _pump(tester, _strip(_midGame, width: 1000, viewHeight: 800));
-      final double text100 = tester.getSize(find.byType(TugOfWarReadout)).height;
+      final double text100 = tester
+          .getSize(find.byType(TugOfWarScoreLine))
+          .height;
       await _pump(
         tester,
         _strip(
@@ -116,7 +242,7 @@ void main() {
       );
       expect(_pictureHeight(tester), 40);
       expect(
-        tester.getSize(find.byType(TugOfWarReadout)).height,
+        tester.getSize(find.byType(TugOfWarScoreLine)).height,
         greaterThan(text100 * 1.8),
       );
     });
@@ -138,7 +264,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: boundary, matching: find.byType(TugOfWarReadout)),
+        find.descendant(of: boundary, matching: find.byType(TugOfWarScoreLine)),
         findsNothing,
       );
     });
@@ -263,12 +389,14 @@ void main() {
         expect(LearnAnywhereGamePalette.of(theme), same(palettes[entry.key]));
       });
 
-      test('${entry.key}: every game colour stands out from the strip', () {
+      test('${entry.key}: every game colour stands out from the session '
+          'background', () {
         final ThemeData theme = entry.value();
         final LearnAnywhereGamePalette palette = LearnAnywhereGamePalette.of(
           theme,
         );
-        final Color strip = theme.colorScheme.surfaceContainer;
+        // The strip paints no background: the session's own shows through.
+        final Color strip = theme.colorScheme.surface;
         for (final Color colour in <Color>[
           palette.learner,
           palette.opponent,
@@ -296,7 +424,7 @@ void main() {
         expect(palette.opponent, isNot(theme.colorScheme.outline));
       });
 
-      testWidgets('${entry.key}: the strip paints on surfaceContainer and '
+      testWidgets('${entry.key}: the strip paints no background and '
           'fits 360 px', (WidgetTester tester) async {
         final ThemeData theme = entry.value();
         for (final int zoom in <int>[100, 200]) {
@@ -324,19 +452,17 @@ void main() {
           _strip(_late, width: 800, viewHeight: 800, theme: theme),
         );
         expect(_pictureHeight(tester), 40);
-        final ColoredBox background = tester.widget<ColoredBox>(
-          find
-              .descendant(
-                of: find.byType(GameStrip),
-                matching: find.byType(ColoredBox),
-              )
-              .first,
-        );
-        expect(background.color, theme.colorScheme.surfaceContainer);
-        expect(
-          background.color,
-          isNot(theme.colorScheme.surfaceContainerLow),
-        );
+        // A band in the chrome's colour merged with the menu bar above it.
+        for (final Type painted in <Type>[ColoredBox, Material]) {
+          expect(
+            find.descendant(
+              of: find.byType(GameStrip),
+              matching: find.byType(painted),
+            ),
+            findsNothing,
+            reason: '$painted',
+          );
+        }
       });
     }
   });

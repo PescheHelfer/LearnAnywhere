@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_anywhere_desktop/src/lexicon/lexicon_category_selection.dart';
 import 'package:learn_anywhere_desktop/src/preferences/desktop_prefs.dart';
+import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -43,6 +44,29 @@ void main() {
     );
     expect(reopened.animateGames, isFalse);
     expect(reopened.compactGameStrip, isTrue);
+  });
+
+  test('the picture size is Small until chosen, and Small for anything '
+      'stored that is not a size', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final DesktopPrefs prefs = DesktopPrefs(
+      await SharedPreferences.getInstance(),
+    );
+    expect(prefs.gamePictureSize, GamePictureSize.small);
+
+    prefs.setGamePictureSize(GamePictureSize.large);
+    final DesktopPrefs reopened = DesktopPrefs(
+      await SharedPreferences.getInstance(),
+    );
+    expect(reopened.gamePictureSize, GamePictureSize.large);
+
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'game_picture_size': 'huge',
+    });
+    final DesktopPrefs edited = DesktopPrefs(
+      await SharedPreferences.getInstance(),
+    );
+    expect(edited.gamePictureSize, GamePictureSize.small);
   });
 
   test("the lexicon's ticked categories are kept with their mask, and any "

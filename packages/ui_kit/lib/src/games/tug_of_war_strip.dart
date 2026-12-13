@@ -12,9 +12,9 @@ import 'game_strip.dart';
 /// The game strip of Tug of War: draws whatever [state] it is handed, and
 /// reads nothing back (ADR-0009).
 ///
-/// With room, the picture of the two teams with the readout and the round's
-/// marks beneath it; in a short or narrow session view, or when told to be
-/// [compact], the readout alone (see [GameStripSizing]).
+/// With room, the picture of the two teams with the [TugOfWarScoreLine]
+/// beneath it; in a short or narrow session view, or when told to be
+/// [compact], the [TugOfWarCompactLine] alone (see [GameStripSizing]).
 ///
 /// The readout shows each new state at once; the picture follows it in
 /// segments of [segmentDuration]: the rope slides there, and when the state
@@ -28,7 +28,7 @@ class TugOfWarStrip extends StatefulWidget {
     super.key,
     required this.state,
     required this.viewHeight,
-    this.sizing = GameStripSizing.desktop,
+    this.sizing = GameStripSizing.small,
     this.shortBelow = 420,
     this.animate = true,
     this.compact = false,
@@ -212,7 +212,6 @@ class _TugOfWarStripState extends State<TugOfWarStrip>
         final bool short =
             constraints.maxWidth <
             LearnAnywhereZoom.scaleBox(context, widget.shortBelow);
-        final Widget readout = TugOfWarReadout(state: state, short: short);
         return GameStrip(
           viewHeight: widget.viewHeight,
           sizing: widget.sizing,
@@ -221,17 +220,8 @@ class _TugOfWarStripState extends State<TugOfWarStrip>
             animation: _controller,
             builder: (BuildContext context, Widget? child) => _picture(state),
           ),
-          readout: Row(
-            children: <Widget>[
-              Expanded(child: readout),
-              const SizedBox(width: 8),
-              TugOfWarRoundMarks(
-                trail: state.roundTrail,
-                roundLimit: state.rules.roundLimit,
-              ),
-            ],
-          ),
-          compactLine: readout,
+          readout: TugOfWarScoreLine(state: state, short: short),
+          compactLine: TugOfWarCompactLine(state: state, short: short),
         );
       },
     );
@@ -280,37 +270,289 @@ class TugOfWarReadout extends StatelessWidget {
       context,
     );
     final TextStyle style = gameReadoutStyle(context);
-    String round(LearnAnywhereMessage key) => messages
-        .message(key)
-        .replaceAll('{round}', '${state.round}')
-        .replaceAll('{used}', '${state.roundRatings}')
-        .replaceAll('{limit}', '${state.rules.roundLimit}');
-    String count(LearnAnywhereMessage key, int value) =>
-        messages.message(key).replaceAll('{count}', '$value');
-    final String won = count(LearnAnywhereMessage.gameTugOfWarWon, state.won);
-    final String lost = count(LearnAnywhereMessage.gameTugOfWarLost, state.lost);
-    final String drawn = count(
-      LearnAnywhereMessage.gameTugOfWarDrawn,
-      state.drawn,
-    );
-    final String long = <String>[
-      round(LearnAnywhereMessage.gameTugOfWarRound),
-      won,
-      lost,
-      drawn,
-    ].join(' · ');
+    final String long = _longReadout(messages, state);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         if (!short &&
             _fits(context, long, style, constraints.maxWidth)) {
           return Text(long, style: style, maxLines: 1);
         }
-        final double iconSize = style.fontSize! * 1.25;
-        Widget score(IconData icon, int value, String label) => Semantics(
+        // Shrinks as a last resort rather than overflow: a long game at a
+        // high zoom outgrows even the short form in the narrowest strip.
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                messages
+                    .message(LearnAnywhereMessage.gameTugOfWarRoundShort)
+                    .replaceAll('{round}', '${state.round}')
+                    .replaceAll('{used}', '${state.roundRatings}')
+                    .replaceAll('{limit}', '${state.rules.roundLimit}'),
+                style: style,
+                maxLines: 1,
+              ),
+              const SizedBox(width: 8),
+              _IconScores(state: state),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The compact strip of Tug of War: a small gauge of where the rope stands,
+/// then the game read out in one line ([TugOfWarReadout]).
+///
+/// The gauge is a row of dots, one per step from win line to win line: each
+/// team's win line a bar in its colour, the rope's place the flag's colour,
+/// the middle a little stronger than the rest. It is sized from the readout
+/// text, so it follows the zoom, and a screen reader skips it: the picture
+/// it stands in for is not read out either.
+class TugOfWarCompactLine extends StatelessWidget {
+  /// Creates the compact line of [state].
+  const TugOfWarCompactLine({
+    super.key,
+    required this.state,
+    this.short = false,
+  });
+
+  /// The game as it stands.
+  final TugOfWarState state;
+
+  /// Whether the readout takes its short form even where the long one fits.
+  final bool short;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final double height = gameReadoutStyle(context).fontSize! * 1.3;
+    final int winLine = state.rules.winLine;
+    return Row(
+      children: <Widget>[
+        ExcludeSemantics(
+          child: CustomPaint(
+            key: const Key('tugOfWarGauge'),
+            size: Size(height * 0.75 * (2 * winLine + 1), height),
+            painter: _TugOfWarGaugePainter(
+              rope: state.rope,
+              winLine: winLine,
+              palette: LearnAnywhereGamePalette.of(theme),
+              neutral: theme.colorScheme.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: TugOfWarReadout(state: state, short: short)),
+      ],
+    );
+  }
+}
+
+final class _TugOfWarGaugePainter extends CustomPainter {
+  const _TugOfWarGaugePainter({
+    required this.rope,
+    required this.winLine,
+    required this.palette,
+    required this.neutral,
+  });
+
+  final int rope;
+  final int winLine;
+  final LearnAnywhereGamePalette palette;
+
+  /// The dots' colour (the normal foreground, faded).
+  final Color neutral;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final int slots = 2 * winLine + 1;
+    final double w = size.width / slots;
+    final double cy = size.height / 2;
+    final double r = math.min(w, size.height) * 0.28;
+    for (int i = 0; i < slots; i++) {
+      final int step = i - winLine;
+      final double x = w * (i + 0.5);
+      if (step == -winLine || step == winLine) {
+        canvas.drawLine(
+          Offset(x, cy - r * 1.6),
+          Offset(x, cy + r * 1.6),
+          Paint()
+            ..color = step < 0 ? palette.opponent : palette.learner
+            ..strokeWidth = math.max(2, r * 0.8)
+            ..strokeCap = StrokeCap.round,
+        );
+      } else if (step == rope) {
+        canvas
+          ..drawCircle(Offset(x, cy), r * 1.45, Paint()..color = palette.marker)
+          ..drawCircle(
+            Offset(x, cy),
+            r * 1.45,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.2
+              ..color = palette.markerEdge,
+          );
+      } else {
+        canvas.drawCircle(
+          Offset(x, cy),
+          r * 0.6,
+          Paint()..color = neutral.withValues(alpha: step == 0 ? 0.8 : 0.45),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TugOfWarGaugePainter old) =>
+      old.rope != rope ||
+      old.winLine != winLine ||
+      old.palette != palette ||
+      old.neutral != neutral;
+}
+
+/// Tug of War read out beneath its picture, split three ways: the round at
+/// the start, the round's marks in the middle, and the rounds won, lost and
+/// drawn at the end, "Round 3 ··· Won 2 · Lost 1 · Drawn 0".
+///
+/// When either side does not fit its half, both take their short forms, "R3"
+/// and a trophy, a cross and an equals icon with the counts. The ratings used
+/// of the round are left to the marks; a screen reader hears the whole state
+/// as one line, the same words as [TugOfWarReadout]'s long form.
+class TugOfWarScoreLine extends StatelessWidget {
+  /// Creates the score line of [state].
+  const TugOfWarScoreLine({super.key, required this.state, this.short = false});
+
+  /// The game as it stands.
+  final TugOfWarState state;
+
+  /// Whether to take the short forms even where the long ones would fit.
+  final bool short;
+
+  /// The gap between the marks and the text on either side of them.
+  static const double _gap = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
+      context,
+    );
+    final TextStyle style = gameReadoutStyle(context);
+    String round(LearnAnywhereMessage key) =>
+        messages.message(key).replaceAll('{round}', '${state.round}');
+    final String longStart = round(LearnAnywhereMessage.gameTugOfWarRoundNumber);
+    final String longEnd = _scoreWords(messages, state).join(' · ');
+    final Widget marks = TugOfWarRoundMarks(
+      trail: state.roundTrail,
+      roundLimit: state.rules.roundLimit,
+    );
+    return Semantics(
+      container: true,
+      label: _longReadout(messages, state),
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double half =
+              (constraints.maxWidth -
+                      TugOfWarRoundMarks.widthFor(
+                        context,
+                        state.rules.roundLimit,
+                      ) -
+                      2 * _gap) /
+                  2;
+          final bool long =
+              !short &&
+              _fits(context, longStart, style, half) &&
+              _fits(context, longEnd, style, half);
+          // Each side shrinks as a last resort rather than overflow.
+          Widget side(Widget child, AlignmentDirectional alignment) =>
+              Expanded(
+                child: Align(
+                  alignment: alignment,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: alignment,
+                    child: child,
+                  ),
+                ),
+              );
+          return Row(
+            children: <Widget>[
+              side(
+                Text(
+                  long
+                      ? longStart
+                      : round(LearnAnywhereMessage.gameTugOfWarRoundNumberShort),
+                  style: style,
+                  maxLines: 1,
+                ),
+                AlignmentDirectional.centerStart,
+              ),
+              const SizedBox(width: _gap),
+              marks,
+              const SizedBox(width: _gap),
+              side(
+                long
+                    ? Text(longEnd, style: style, maxLines: 1)
+                    : _IconScores(state: state),
+                AlignmentDirectional.centerEnd,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// "Won 2", "Lost 1" and "Drawn 0" for [state].
+List<String> _scoreWords(
+  LearnAnywhereLocalizations messages,
+  TugOfWarState state,
+) {
+  String count(LearnAnywhereMessage key, int value) =>
+      messages.message(key).replaceAll('{count}', '$value');
+  return <String>[
+    count(LearnAnywhereMessage.gameTugOfWarWon, state.won),
+    count(LearnAnywhereMessage.gameTugOfWarLost, state.lost),
+    count(LearnAnywhereMessage.gameTugOfWarDrawn, state.drawn),
+  ];
+}
+
+/// The whole state in one line, "Round 3 · 5/10 · Won 2 · Lost 1 · Drawn 0".
+String _longReadout(LearnAnywhereLocalizations messages, TugOfWarState state) {
+  final String round = messages
+      .message(LearnAnywhereMessage.gameTugOfWarRound)
+      .replaceAll('{round}', '${state.round}')
+      .replaceAll('{used}', '${state.roundRatings}')
+      .replaceAll('{limit}', '${state.rules.roundLimit}');
+  return <String>[round, ..._scoreWords(messages, state)].join(' · ');
+}
+
+/// The rounds won, lost and drawn as a trophy, a cross and an equals icon,
+/// each with its count and labelled in words for screen readers.
+class _IconScores extends StatelessWidget {
+  const _IconScores({required this.state});
+
+  final TugOfWarState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle style = gameReadoutStyle(context);
+    final List<String> words = _scoreWords(
+      LearnAnywhereLocalizations.of(context),
+      state,
+    );
+    final double iconSize = style.fontSize! * 1.25;
+    Widget score(IconData icon, int value, String label, {bool first = false}) =>
+        Semantics(
           label: label,
           excludeSemantics: true,
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 8),
+            padding: EdgeInsetsDirectional.only(start: first ? 0 : 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -321,47 +563,29 @@ class TugOfWarReadout extends StatelessWidget {
             ),
           ),
         );
-        // Shrinks as a last resort rather than overflow: a long game at a
-        // high zoom outgrows even the short form in the narrowest strip.
-        return FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                round(LearnAnywhereMessage.gameTugOfWarRoundShort),
-                style: style,
-                maxLines: 1,
-              ),
-              score(Icons.emoji_events, state.won, won),
-              score(Icons.close, state.lost, lost),
-              // The Material font has no equals sign; its two bars read as
-              // one.
-              score(Icons.drag_handle, state.drawn, drawn),
-            ],
-          ),
-        );
-      },
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        score(Icons.emoji_events, state.won, words[0], first: true),
+        score(Icons.close, state.lost, words[1]),
+        // The Material font has no equals sign; its two bars read as one.
+        score(Icons.drag_handle, state.drawn, words[2]),
+      ],
     );
   }
+}
 
-  static bool _fits(
-    BuildContext context,
-    String text,
-    TextStyle style,
-    double width,
-  ) {
-    final TextPainter painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final bool fits = painter.width <= width;
-    painter.dispose();
-    return fits;
-  }
+/// Whether [text] in [style] fits on one line [width] wide.
+bool _fits(BuildContext context, String text, TextStyle style, double width) {
+  final TextPainter painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final bool fits = painter.width <= width;
+  painter.dispose();
+  return fits;
 }
 
 /// The current round's ratings as marks, one per rating of the round limit:
@@ -384,6 +608,14 @@ class TugOfWarRoundMarks extends StatelessWidget {
   /// The ratings a round takes at most.
   final int roundLimit;
 
+  /// One mark's side, from the readout text's size in [context].
+  static double _markSize(BuildContext context) =>
+      gameReadoutStyle(context).fontSize! * 0.6;
+
+  /// The width the marks of a [roundLimit]-rating round take in [context].
+  static double widthFor(BuildContext context, int roundLimit) =>
+      roundLimit * _markSize(context) * 1.3;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -391,7 +623,7 @@ class TugOfWarRoundMarks extends StatelessWidget {
       theme,
     );
     final Color ring = LearnAnywhereChromeTheme.mutedForegroundOf(theme);
-    final double size = gameReadoutStyle(context).fontSize! * 0.6;
+    final double size = _markSize(context);
     final int correct = trail.where((bool c) => c).length;
     final String tooltip = LearnAnywhereLocalizations.of(context)
         .message(LearnAnywhereMessage.gameTugOfWarRoundMarks)
@@ -489,6 +721,38 @@ class TugOfWarPicture extends StatelessWidget {
   }
 }
 
+const double _tugOfWarPad = 3;
+const double _tugOfWarGap = 6;
+
+/// How [TugOfWarPicture] lays itself out in a box of [size]: the height of
+/// its figures, and the half-width of the field from the centre marker to
+/// either win line.
+///
+/// The field is as wide as the figures make it, never wider than about
+/// `winLine` figure heights a side, so a wide strip keeps the picture
+/// together in its middle. A narrower box narrows the field first, then the
+/// figures, before the strip gives the picture up; a lower box makes the
+/// figures, and with them the field, smaller.
+@visibleForTesting
+({double figure, double half}) tugOfWarGeometry(Size size, int winLine) {
+  const double minStep = 8;
+  final double w = size.width;
+  // Aspect-aware: the figures shrink before the rope's travel gets short.
+  final double figure = math.max(
+    10,
+    math.min(
+      size.height - 2 * _tugOfWarPad,
+      (w / 2 - _tugOfWarPad - _tugOfWarGap - 2 * winLine * minStep) / 1.75,
+    ),
+  );
+  // The back figure, its foot and its leaned-back head need about 1.75 of
+  // its height.
+  double half = (w / 2 - _tugOfWarPad - _tugOfWarGap - figure * 1.75) / 2;
+  half = math.min(half, winLine * figure * 0.9);
+  half = math.max(half, winLine * 4.0);
+  return (figure: figure, half: half);
+}
+
 final class _TugOfWarPainter extends CustomPainter {
   const _TugOfWarPainter({
     required this.position,
@@ -520,20 +784,12 @@ final class _TugOfWarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final double w = size.width;
     final double h = size.height;
-    const double pad = 3;
-    const double gap = 6;
-    const double minStep = 8;
+    const double pad = _tugOfWarPad;
+    const double gap = _tugOfWarGap;
     final double groundY = h - pad;
-    // Aspect-aware: the figures shrink before the rope's travel gets short.
-    final double fh = math.max(
-      10,
-      math.min(h - 2 * pad, (w / 2 - pad - gap - 2 * winLine * minStep) / 1.75),
-    );
+    final (:double figure, :double half) = tugOfWarGeometry(size, winLine);
+    final double fh = figure;
     final double sp = fh * 0.5;
-    // The back figure, its foot and its leaned-back head need about 1.75 fh.
-    double half = (w / 2 - pad - gap - fh * 1.75) / 2;
-    half = math.min(half, winLine * fh * 0.9);
-    half = math.max(half, winLine * 4.0);
     final double cx = w / 2;
     final double off = position * half / winLine;
     final double ropeY = groundY - fh * 0.5;

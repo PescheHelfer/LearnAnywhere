@@ -45,8 +45,8 @@ until you move on, you can still change your mind.
 
 During the session a strip above the card shows the game. It stays put while the card
 scrolls beneath it, and it is not shown on **Practice setup** or when the session is
-finished. With **Options ▸ Centred content frame** on, the strip is as wide as the card;
-with it off, as wide as the window.
+finished. It sits on the session's own background and keeps to the card's edges, so the
+picture stands over the card whether **Options ▸ Centred content frame** is on or off.
 
 The strip shows a picture of the two teams. Your team, in green, pulls from the right,
 the opponent's from the left, each behind its own line and flag, and the small flag on
@@ -58,20 +58,27 @@ and then it goes back to the middle. None of this ever holds you up: the line be
 shows the new score at once, and if you move on before the picture has caught up, it
 heads straight for the latest position.
 
-Beneath the picture a line reads the game out, for example **Round 3 · 5/10 · Won 2 ·
-Lost 1 · Drawn 0**: the round, the ratings it has used of its ten, and the rounds won,
-lost and drawn so far. Next to it, one mark for each of the round's ten ratings: a
-circle in your team's colour for each correct, a square in the opponent's colour for
-each wrong, and an empty ring for each rating still to come. Point at the marks for a
-tooltip that counts them out.
+Beneath the picture a line reads the game out in three parts: the round on the left, for
+example **Round 3**; in the middle one mark for each of the round's ten ratings; and on
+the right the rounds won, lost and drawn so far, for example **Won 2 · Lost 1 · Drawn
+0**. The marks are a circle in your team's colour for each correct, a square in the
+opponent's colour for each wrong, and an empty ring for each rating still to come. Point
+at them for a tooltip that counts them out. Where the words do not fit, the round
+shortens to **R3** and the score to a trophy, a cross and an equals sign with the rounds
+won, lost and drawn. A screen reader reads the whole line out in words.
 
-The picture grows and shrinks with the window, up to a height it never passes, and it
-keeps its size when you zoom; the text beside it follows the zoom. In a window too short
-for a readable picture, or narrower than 400 pixels (more when you zoom in), the strip
-turns **compact** by itself: the picture and the marks give way, and only the line remains. In a narrow
-window the line shortens to **R3 · 5/10**, followed by a trophy, a cross and an equals
-sign with the rounds won, lost and drawn. A screen reader reads each of them out in
-words.
+The picture is as tall as **Picture size** says, and it keeps that height when you zoom;
+the text beneath it follows the zoom. In a window too short for the size you chose, the
+strip takes the next smaller size that fits. In a narrower window the picture gets
+narrower before anything else gives way.
+
+In a window too short even for **Small**, or narrower than 280 pixels (more when you zoom
+in), the strip turns **compact** by itself: the picture and the marks give way, and one
+line remains. It starts with a small gauge, a row of dots from the opponent's line to
+yours with the rope's place in the colour of the rope's flag, followed by the score, for
+example **Round 3 · 5/10 · Won 2 · Lost 1 · Drawn 0**, with the ratings the round has
+used of its ten. In a narrow window the text shortens to **R3 · 5/10**, followed by the
+trophy, the cross and the equals sign.
 
 The game lasts as long as its session. It survives [stepping
 away](06-learning-sessions.md#stepping-away-and-coming-back) and comes back with the
@@ -83,7 +90,7 @@ result is shown in a box of its own below **Extend session**; see
 
 ## Less motion or less picture
 
-**Options ▸ Games...** has two switches for the strip, described under
+**Options ▸ Games...** has two switches and a choice for the strip, described under
 [Settings](11-settings.md#games):
 
 - Switch **Animate games** off and the picture jumps to each new position, with no
@@ -91,5 +98,7 @@ result is shown in a box of its own below **Extend session**; see
   animations off.
 - Switch **Compact game strip** on and the strip always shows only its line of text, as
   it does by itself in a small window.
+- Set **Picture size** to **Small**, the default, **Medium** or **Large** for a lower or
+  taller picture. A window too short for it shows the next smaller size that fits.
 
-Neither changes the game itself: the score is the same either way.
+None of them changes the game itself: the score is the same either way.

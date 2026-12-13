@@ -47,6 +47,15 @@ const String _gameChangedNote =
 String _readout(int round, int used, int won, int lost, int drawn) =>
     'Round $round · $used/10 · Won $won · Lost $lost · Drawn $drawn';
 
+/// The strip reading out [text]: the compact strip's one line, or the line
+/// beneath the picture, split three ways, which a screen reader hears as
+/// that same line.
+Finder _readsOut(String text) => find.byWidgetPredicate(
+  (Widget widget) =>
+      (widget is Text && widget.data == text) ||
+      (widget is Semantics && widget.properties.label == text),
+);
+
 /// Tug of War on the session screen: the Game field on Practice setup, the
 /// compact strip above the card, and a game that moves only on Continue.
 void main() {
@@ -298,7 +307,7 @@ void main() {
       await tester.tap(find.text('Start session'));
       await settleAfterIo(tester);
       expect(find.byKey(_strip), findsOneWidget);
-      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 0, 0, 0, 0)), findsOneWidget);
 
       await reveal(
         tester,
@@ -309,9 +318,9 @@ void main() {
           LogicalKeyboardKey.f5,
         ],
       );
-      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 0, 0, 0, 0)), findsOneWidget);
       await pressContinue(tester);
-      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 1, 0, 0, 0)), findsOneWidget);
       expect(rope(tester), 1);
 
       // A no count moves nothing, even on Continue.
@@ -321,7 +330,7 @@ void main() {
         keys: <LogicalKeyboardKey>[LogicalKeyboardKey.f7],
       );
       await pressContinue(tester);
-      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 1, 0, 0, 0)), findsOneWidget);
       expect(rope(tester), 1);
 
       // A wrong answer rated actually correct counts as correct.
@@ -330,9 +339,9 @@ void main() {
         right: false,
         keys: <LogicalKeyboardKey>[LogicalKeyboardKey.f6],
       );
-      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 1, 0, 0, 0)), findsOneWidget);
       await pressContinue(tester);
-      expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 2, 0, 0, 0)), findsOneWidget);
       expect(rope(tester), 2);
 
       await reveal(tester, right: false);
@@ -355,23 +364,24 @@ void main() {
         matching: find.byType(TugOfWarPicture),
       );
       expect(picture, findsOneWidget);
-      // 5 % of the session view, which is the window less the menu and the
-      // status bar.
-      expect(tester.getSize(picture).height, inInclusiveRange(24, 40));
+      // Small, the default: 28 px in a session view (the window less the
+      // menu and the status bar) of 560 px or more.
+      expect(tester.getSize(picture).height, 28);
       // Above the card: the strip ends where the answer field has not begun.
       expect(
         tester.getRect(find.byKey(_strip)).bottom,
         lessThan(tester.getRect(find.byType(TextField).first).top),
       );
-      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 0, 0, 0, 0)), findsOneWidget);
 
-      // Too short for a 24 px picture: the strip reads the game out in one
-      // line instead.
+      // Too short for even the Small picture: the strip reads the game out
+      // in one line instead, after the rope's gauge.
       tester.view.physicalSize = const Size(1280, 480);
       await settle(tester);
       expect(picture, findsNothing);
       expect(find.byKey(_strip), findsOneWidget);
-      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(find.byKey(const Key('tugOfWarGauge')), findsOneWidget);
+      expect(_readsOut(_readout(1, 0, 0, 0, 0)), findsOneWidget);
 
       tester.view.physicalSize = const Size(1280, 800);
       await settle(tester);
@@ -391,14 +401,14 @@ void main() {
       await pressContinue(tester);
       await reveal(tester, right: true);
       await pressContinue(tester);
-      expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 2, 0, 0, 0)), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await settleAfterIo(tester);
       expect(question(), isNull);
       await pickMenuItem(tester, 'Learn', 'Continue');
       expect(question(), 'q3');
-      expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 2, 0, 0, 0)), findsOneWidget);
 
       // The game is fixed once the session starts: with Game changed on
       // Practice setup, Continue is unavailable, by button, by F3 and by
@@ -421,11 +431,11 @@ void main() {
       await tester.tap(find.text('Continue'));
       await settleAfterIo(tester);
       expect(question(), 'q3');
-      expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 2, 0, 0, 0)), findsOneWidget);
 
       await reveal(tester, right: false);
       await pressContinue(tester);
-      expect(find.text(_readout(1, 3, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 3, 0, 0, 0)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -452,7 +462,7 @@ void main() {
       await settleAfterIo(tester);
       expect(question(), 'q1');
       expect(find.byKey(_strip), findsOneWidget);
-      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 0, 0, 0, 0)), findsOneWidget);
 
       // The new session's own game: Practice setup shows it, with Continue.
       await pickMenuItem(tester, 'Learn', 'Practice setup');
@@ -477,7 +487,7 @@ void main() {
       await openDeck(tester);
       await startSession(tester);
       await answerAll(tester, <bool>[true]);
-      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 1, 0, 0, 0)), findsOneWidget);
 
       await pickMenuItem(tester, 'Learn', 'Practice setup');
       await tester.tap(find.text('Once through'));
@@ -500,7 +510,7 @@ void main() {
       );
       expect(question(), isNotNull);
       // The same game, the same round.
-      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 1, 0, 0, 0)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -547,7 +557,7 @@ void main() {
       await chooseGame(tester, 'Tug of War');
       await tester.tap(find.text('Start session'));
       await settleAfterIo(tester);
-      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 0, 0, 0, 0)), findsOneWidget);
       // Started again: only the settling since the start has counted.
       expect(sessionSeconds(), lessThanOrEqualTo(3));
       expect(tester.takeException(), isNull);
@@ -567,7 +577,7 @@ void main() {
             in statistics(tester))
           unit.$2.attempts + unit.$3.attempts,
       ].fold<int>(0, (int sum, int n) => sum + n), 0);
-      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 1, 0, 0, 0)), findsOneWidget);
       expect(rope(tester), -1);
       expect(tester.takeException(), isNull);
     });
@@ -596,7 +606,7 @@ void main() {
       await pickMenuItem(tester, 'Learn', 'Learn with last settings');
       expect(question(), 'q1');
       expect(find.byKey(_strip), findsOneWidget);
-      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 0, 0, 0, 0)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -662,13 +672,13 @@ void main() {
       await settleAfterIo(tester);
       expect(question(), 'q1');
       // The same round, its four ratings still counted.
-      expect(find.text(_readout(1, 4, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 4, 0, 0, 0)), findsOneWidget);
       expect(rope(tester), 2);
       await answerAll(tester, <bool>[true]);
-      expect(find.text(_readout(1, 5, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 5, 0, 0, 0)), findsOneWidget);
       // The rope stands at +3: one more correct reaches the win line.
       await answerAll(tester, <bool>[true]);
-      expect(find.text(_readout(2, 0, 1, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(2, 0, 1, 0, 0)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -733,7 +743,7 @@ void main() {
       expect(strip().animate, isFalse);
       expect(strip().compact, isTrue);
       expect(picture, findsNothing);
-      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      expect(_readsOut(_readout(1, 0, 0, 0, 0)), findsOneWidget);
       expect(prefs.animateGames, isFalse);
       expect(prefs.compactGameStrip, isTrue);
 
@@ -765,6 +775,116 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('Options ▸ Games sets the picture size, which waits while the '
+      'strip is compact, and the next start keeps it', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      TugOfWarStrip strip() => tester.widget<TugOfWarStrip>(find.byKey(_strip));
+      DropdownButtonFormField<GamePictureSize> sizeField() =>
+          tester.widget<DropdownButtonFormField<GamePictureSize>>(
+            find.byKey(const Key('gamesPictureSize')),
+          );
+      Future<void> pressOk() async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('OK'),
+          ),
+        );
+        await settleAfterIo(tester);
+      }
+
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      await startSession(tester);
+      expect(strip().sizing, same(GameStripSizing.small));
+
+      await pickMenuItem(tester, 'Options', 'Games...');
+      expect(find.text('Picture size'), findsOneWidget);
+      expect(sizeField().onChanged, isNotNull);
+      await tester.tap(find.byKey(const Key('gamesPictureSize')));
+      await settle(tester);
+      await tester.tap(find.text('Large').last);
+      await settle(tester);
+      await pressOk();
+      // The running session's strip takes it at once.
+      expect(question(), 'q1');
+      expect(strip().sizing, same(GameStripSizing.large));
+      expect(prefs.gamePictureSize, GamePictureSize.large);
+      // Large needs an 840 px session view: this one steps down to Medium.
+      expect(
+        tester
+            .getSize(
+              find.descendant(
+                of: find.byKey(_strip),
+                matching: find.byType(TugOfWarPicture),
+              ),
+            )
+            .height,
+        40,
+      );
+
+      // Compact draws no picture: the size has nothing to say meanwhile.
+      await pickMenuItem(tester, 'Options', 'Games...');
+      await tester.tap(find.text('Compact game strip'));
+      await settle(tester);
+      expect(sizeField().onChanged, isNull);
+      await pressOk();
+      expect(strip().compact, isTrue);
+      expect(prefs.gamePictureSize, GamePictureSize.large);
+
+      // The next program start, on the same preferences.
+      await openDeck(tester);
+      await startSession(tester);
+      expect(strip().sizing, same(GameStripSizing.large));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  for (final bool framed in <bool>[false, true]) {
+    testWidgets('the strip keeps to the card\'s edges in a wide window, '
+        '${framed ? 'in' : 'without'} the centred content frame', (
+      WidgetTester tester,
+    ) async {
+      await tester.runAsync(() async {
+        prefs.setContentFrameEnabled(framed);
+        writeSettings(GameChoice.tugOfWar);
+        await openDeck(tester);
+        await startSession(tester);
+        tester.view.physicalSize = const Size(1800, 800);
+        await settle(tester);
+
+        final double frame = tester
+            .widget<LearnSessionPage>(find.byType(LearnSessionPage))
+            .contentFrameWidth!;
+        // The deck is narrower than the window, or the test proves nothing.
+        expect(frame, lessThan(1800 - 200));
+        final Rect strip = tester.getRect(find.byKey(_strip));
+        final Rect pills = tester.getRect(find.byKey(_pills));
+        final Rect field = tester.getRect(find.byType(TextField).first);
+        // It starts where the pills and the card start, and is as wide as
+        // the frame leaves the card: never centred on the window, so the
+        // picture stands over the card.
+        expect(strip.left, pills.left);
+        expect(
+          strip.width,
+          closeTo(frame - LearnAnywhereTokens.contentFrameMargin, 0.001),
+        );
+        expect(strip.right, greaterThan(field.left));
+        expect(strip.center.dx, lessThan(framed ? 900 : 1800 / 2 - 200));
+        expect(
+          find.descendant(
+            of: find.byKey(_strip),
+            matching: find.byType(TugOfWarPicture),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    });
+  }
 }
 
 /// The texts of the pills in the session's pill row.

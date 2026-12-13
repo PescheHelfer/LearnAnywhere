@@ -1,53 +1,95 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/learn_anywhere_zoom.dart';
 
+/// The learner's **picture size**: how tall the game's picture is drawn. A
+/// ceiling: a session view too short for it steps down to a smaller size,
+/// and below the smallest the strip is compact. The compact strip, asked
+/// for, overrides it.
+enum GamePictureSize {
+  /// 28 px: the default.
+  small(GameStripSizing.small),
+
+  /// 40 px.
+  medium(GameStripSizing.medium),
+
+  /// 56 px.
+  large(GameStripSizing.large);
+
+  const GamePictureSize(this.sizing);
+
+  /// The numbers this size draws the picture with.
+  final GameStripSizing sizing;
+}
+
 /// The numbers that decide how tall a game's picture is drawn, and when the
 /// strip gives it up for its one line of text.
 ///
-/// Parameters rather than constants, so each shell passes its own: [desktop]
-/// holds the desktop's.
+/// Fixed heights in steps, never a share of the view: a picture shrinking
+/// with the window saved only a few pixels, while the line beneath it and
+/// the strip's padding stayed. A step down frees 12 to 16 px at once.
+///
+/// Parameters rather than constants, so each shell passes its own: [small],
+/// [medium] and [large] are the desktop's, one per [GamePictureSize].
 @immutable
 final class GameStripSizing {
   /// Creates a sizing.
   const GameStripSizing({
-    required this.share,
-    required this.minPicture,
-    required this.maxPicture,
+    required this.height,
+    required this.minViewHeight,
     required this.narrowWidth,
+    this.smaller,
   });
 
-  /// The desktop's numbers: 5 % of the session view, 24 to 40 px, compact
-  /// under 400 px wide.
-  static const GameStripSizing desktop = GameStripSizing(
-    share: 0.05,
-    minPicture: 24,
-    maxPicture: 40,
-    narrowWidth: 400,
+  /// 28 px, in a session view of 560 px or more.
+  static const GameStripSizing small = GameStripSizing(
+    height: 28,
+    minViewHeight: 560,
+    narrowWidth: 280,
   );
 
-  /// The share of the session view's height the picture takes.
-  final double share;
+  /// 40 px, in a session view of 680 px or more; else as [small].
+  static const GameStripSizing medium = GameStripSizing(
+    height: 40,
+    minViewHeight: 680,
+    narrowWidth: 280,
+    smaller: small,
+  );
 
-  /// The smallest picture still drawn; a smaller one makes the strip compact.
-  final double minPicture;
+  /// 56 px, in a session view of 840 px or more; else as [medium].
+  static const GameStripSizing large = GameStripSizing(
+    height: 56,
+    minViewHeight: 840,
+    narrowWidth: 280,
+    smaller: medium,
+  );
 
-  /// The tallest the picture gets, however tall the view.
-  final double maxPicture;
+  /// The picture's height. Never scaled by the zoom.
+  final double height;
+
+  /// The shortest session view, strip included, this size is drawn in: the
+  /// whole strip stays within about a tenth of it.
+  final double minViewHeight;
 
   /// The strip width, at 100 % zoom, below which the strip is compact. A
   /// layout breakpoint, so it grows with the zoom (ADR-0002); the picture
-  /// itself does not.
+  /// itself does not. Above it, a narrowing strip narrows the picture first.
   final double narrowWidth;
 
+  /// The size to step down to in a view shorter than [minViewHeight], or
+  /// null when the strip turns compact instead.
+  final GameStripSizing? smaller;
+
   /// The picture's height in a session view [viewHeight] tall, strip
-  /// included, or null when it would be under [minPicture]. Gradual, never
-  /// snapped to steps, and never scaled by the zoom.
+  /// included: this size's, or the largest smaller one's that the view is
+  /// tall enough for, or null when it is too short for any.
   double? pictureHeight(double viewHeight) {
-    final double height = math.min(viewHeight * share, maxPicture);
-    return height < minPicture ? null : height;
+    for (GameStripSizing? size = this; size != null; size = size.smaller) {
+      if (viewHeight >= size.minViewHeight) {
+        return size.height;
+      }
+    }
+    return null;
   }
 
   /// The picture's height in a strip [width] wide, in a session view
@@ -66,12 +108,16 @@ final class GameStripSizing {
   }
 }
 
-/// The band that shows a learning session's game, shell-agnostic.
+/// The strip that shows a learning session's game, shell-agnostic.
 ///
 /// It shows and decides nothing: each game hands it what to draw. With room
 /// it draws the game's [picture] with the [readout] beneath it; in a short
 /// or narrow session view, or whenever it is told to be [compact], it is a
 /// **compact strip**, its one [compactLine].
+///
+/// It paints no background of its own and keeps no side margins: it sits on
+/// the session's background, and the shell lines it up with the card's edges.
+/// A band in the chrome's colour merged with the menu bar above it.
 class GameStrip extends StatelessWidget {
   /// Creates a strip for a session view [viewHeight] tall.
   const GameStrip({
@@ -80,7 +126,7 @@ class GameStrip extends StatelessWidget {
     required this.readout,
     required this.compactLine,
     required this.viewHeight,
-    this.sizing = GameStripSizing.desktop,
+    this.sizing = GameStripSizing.small,
     this.compact = false,
   });
 
@@ -103,53 +149,45 @@ class GameStrip extends StatelessWidget {
   /// learner's own choice, for less picture.
   final bool compact;
 
-  static const EdgeInsets _padding = EdgeInsets.symmetric(
-    horizontal: 12,
-    vertical: 4,
-  );
+  static const EdgeInsets _padding = EdgeInsets.symmetric(vertical: 4);
 
   @override
   Widget build(BuildContext context) {
-    // surfaceContainer, never surfaceContainerLow: Dark Blue leaves the
-    // latter at the seed's grey.
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) {
-          final double? height = sizing.pictureHeightIn(
-            context,
-            width: constraints.maxWidth,
-            viewHeight: viewHeight,
-            compact: compact,
-          );
-          if (height == null) {
-            return Padding(
-              padding: _padding,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: compactLine,
-              ),
-            );
-          }
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double? height = sizing.pictureHeightIn(
+          context,
+          width: constraints.maxWidth,
+          viewHeight: viewHeight,
+          compact: compact,
+        );
+        if (height == null) {
           return Padding(
             padding: _padding,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                // Repainting the picture never repaints the card, nor the
-                // other way round.
-                SizedBox(
-                  height: height,
-                  child: RepaintBoundary(child: picture),
-                ),
-                const SizedBox(height: 2),
-                readout,
-              ],
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: compactLine,
             ),
           );
-        },
-      ),
+        }
+        return Padding(
+          padding: _padding,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // Repainting the picture never repaints the card, nor the
+              // other way round.
+              SizedBox(
+                height: height,
+                child: RepaintBoundary(child: picture),
+              ),
+              const SizedBox(height: 2),
+              readout,
+            ],
+          ),
+        );
+      },
     );
   }
 }

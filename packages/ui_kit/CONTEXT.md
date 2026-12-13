@@ -8,9 +8,10 @@ implemented or what the product should do. What a game *is* belongs to core; see
 Use these words as written. If a concept you need is not here, either you are inventing
 language the project does not use, or there is a real gap worth adding.
 
-**Game strip** — the band that shows the learning session's game: a picture of the game
+**Game strip** — the strip that shows the learning session's game: a picture of the game
 and a line of text that reads the same state out. It sits with the card it belongs to,
-never over it, and takes only the space it is given. It shows; it decides nothing, and
+on the same background and within the same edges, never over it, and takes only the
+space it is given. Not a toolbar: it is content, never chrome. It shows; it decides nothing, and
 nothing in it is a statistic. In German **Spielleiste**. Not a progress bar: it says how
 the game stands, never how much of the session is left.
 
@@ -18,3 +19,7 @@ the game stands, never how much of the session is left.
 game, same state, nothing lost but the drawing. The program chooses it when there is not
 room enough for the picture, and the learner can ask for it always. In German **kompakte
 Spielleiste**.
+
+**Picture size** — how tall the game strip's picture is drawn: Small, Medium or Large, one
+fixed height each. A ceiling: a window too short for it takes the next smaller size, and
+the compact strip overrides it. Never a share of the window. In German **Bildgröße**.

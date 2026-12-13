@@ -131,8 +131,8 @@ more room.
 
 ## Games
 
-**Options ▸ Games...** opens a dialog with two switches for the game strip of a
-[learning session with a game](16-games.md):
+**Options ▸ Games...** opens a dialog with two switches and a choice for the game strip
+of a [learning session with a game](16-games.md):
 
 - **Animate games**, on from the start. The picture moves to each new position, and a
   round's end is celebrated. Switched off, the picture jumps straight to each new
@@ -140,9 +140,14 @@ more room.
   whatever this switch says.
 - **Compact game strip**, off from the start. The strip always shows only its one line of
   text, never the picture, however much room the window has.
+- **Picture size**, **Small** from the start; **Medium** and **Large** draw the picture
+  taller. It is the most the picture may take: a window too short for it shows the next
+  smaller size that fits, and one too short even for **Small** shows the compact strip.
+  While **Compact game strip** is on, there is no picture to size, and the choice is
+  unavailable until you switch it off again.
 
-Both apply to a running session as soon as you press **OK**, and both are kept for the
-next start of the program, like the theme and the zoom level.
+All three apply to a running session as soon as you press **OK**, and all three are kept
+for the next start of the program, like the theme and the zoom level.
 
 ## Speech
 

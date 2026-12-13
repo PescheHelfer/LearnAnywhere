@@ -62,8 +62,9 @@ void main() {
       WidgetTester tester,
     ) async {
       // The test font draws every glyph a full em wide, so the long line
-      // needs about 500 px here: the breakpoint is moved out of its way.
-      await _pump(tester, _strip(_midGame, width: 610, shortBelow: 600));
+      // needs about 500 px here, and the gauge before it about 115 more: the
+      // breakpoint is moved out of their way.
+      await _pump(tester, _strip(_midGame, width: 720, shortBelow: 600));
       expect(
         find.text('Round 3 · 5/10 · Won 2 · Lost 1 · Drawn 0'),
         findsOneWidget,
@@ -72,8 +73,31 @@ void main() {
       expect(find.text('R3 · 5/10'), findsOneWidget);
     });
 
+    testWidgets('starts with a gauge of the rope, which a screen reader '
+        'skips', (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await _pump(tester, _strip(_midGame, width: 800));
+      final Finder gauge = find.byKey(const Key('tugOfWarGauge'));
+      expect(gauge, findsOneWidget);
+      // One dot a step from win line to win line, nine for a win line of 4.
+      final Size size = tester.getSize(gauge);
+      expect(size.width / size.height, closeTo(0.75 * 9, 0.001));
+      expect(
+        find.ancestor(of: gauge, matching: find.byType(ExcludeSemantics)),
+        findsWidgets,
+      );
+      expect(
+        find.bySemanticsLabel('Round 3 · 5/10 · Won 2 · Lost 1 · Drawn 0'),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
     testWidgets('reads the long form in German', (WidgetTester tester) async {
-      await _pump(tester, _strip(_midGame, width: 800, locale: const Locale('de')));
+      tester.view.physicalSize = const Size(1000, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await _pump(tester, _strip(_midGame, width: 900, locale: const Locale('de')));
       expect(
         find.text(
           'Runde 3 · 5/10 · Gewonnen 2 · Verloren 1 · Unentschieden 0',

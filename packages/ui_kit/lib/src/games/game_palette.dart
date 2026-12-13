@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 /// Every theme builder sets it, like `LearnAnywhereFormatColours`: the team
 /// colours have no [ColorScheme] role that stays apart from the chrome on all
 /// four themes. They are graphics, never text, and each stands at least 3:1
-/// against the strip's `surfaceContainer` (the playground measured 4.4–9:1);
-/// the flag on the rope by its fill or else by its [markerEdge].
+/// against the session's background, `surface`, which the strip paints
+/// nothing over; the flag on the rope by its fill or else by its
+/// [markerEdge].
 /// [ColorScheme.outline] is never one of them: it fails on both custom themes.
 @immutable
 final class LearnAnywhereGamePalette

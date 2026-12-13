@@ -493,6 +493,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   // of this program, like theme and zoom, never in the settings file.
   late bool _animateGames;
   late bool _compactGameStrip;
+  late GamePictureSize _gamePictureSize;
   // Bumped by Learn ▸ Practice setup; makes an already-open learn page drop
   // back to its practice setup.
   int _learnResetSignal = 0;
@@ -797,6 +798,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     _startFolder = widget.prefs.startFolder;
     _animateGames = widget.prefs.animateGames;
     _compactGameStrip = widget.prefs.compactGameStrip;
+    _gamePictureSize = widget.prefs.gamePictureSize;
     // Re-seed the default deck's mask in the active UI language, and apply the
     // persisted auto-load/auto-save statistics toggles (C11; both default on).
     _document =
@@ -1114,13 +1116,15 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
 
   // --- Games ------------------------------------------------------------------
 
-  /// Options ▸ Games: whether games animate and whether the game strip is
-  /// always compact. Takes effect on the running session's strip at once.
+  /// Options ▸ Games: whether games animate, whether the game strip is
+  /// always compact, and how tall its picture may grow. Takes effect on the
+  /// running session's strip at once.
   Future<void> _promptGamesSettings() async {
     final GamesSettings? chosen = await showGamesSettingsDialog(
       context,
       animate: _animateGames,
       compact: _compactGameStrip,
+      size: _gamePictureSize,
     );
     if (!mounted) {
       return;
@@ -1129,9 +1133,11 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       setState(() {
         _animateGames = chosen.animate;
         _compactGameStrip = chosen.compact;
+        _gamePictureSize = chosen.size;
       });
       widget.prefs.setAnimateGames(chosen.animate);
       widget.prefs.setCompactGameStrip(chosen.compact);
+      widget.prefs.setGamePictureSize(chosen.size);
     }
     // Launched from the MenuBar, outside the content FocusScope.
     _restoreContentFocus();
@@ -3079,7 +3085,13 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
                     context,
                     messages,
                     _DesktopRoute.learn,
-                    _learnPage(hidden: !learnInFront),
+                    _learnPage(
+                      hidden: !learnInFront,
+                      contentFrameWidth: _deckContentFrameWidth(
+                        context,
+                        messages,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -3348,8 +3360,13 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
 
   /// The learn page, which holds the learning session. [hidden] while another
   /// screen is in front of it (see [_framedContentForRoute]).
-  Widget _learnPage({required bool hidden}) {
+  ///
+  /// [contentFrameWidth] is the deck-derived width the content frame gives
+  /// the session, measured whether or not the frame is on: the game strip
+  /// lines up with the card by it either way.
+  Widget _learnPage({required bool hidden, double? contentFrameWidth}) {
     return LearnSessionPage(
+      contentFrameWidth: contentFrameWidth,
       deck: _document.deck,
       statistics: _document.statistics,
       statisticsSeconds: _document.statisticsSeconds,
@@ -3358,6 +3375,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       speechSettings: _settings.speech,
       animateGames: _animateGames,
       compactGameStrip: _compactGameStrip,
+      gamePictureSize: _gamePictureSize,
       levelStatistics: _document.levelStatistics,
       levelNames: widget.locale.languageCode == 'de'
           ? _settings.levelNamesDe

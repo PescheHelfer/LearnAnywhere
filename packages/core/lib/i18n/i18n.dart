@@ -486,6 +486,18 @@ enum LearnAnywhereMessage {
   /// Games dialog switch: the game strip always shows its one line.
   gamesSettingsCompact,
 
+  /// Games dialog: the label of the picture size choice.
+  gamesSettingsPictureSize,
+
+  /// Games dialog: the small picture size, the default.
+  gamesSettingsPictureSmall,
+
+  /// Games dialog: the medium picture size.
+  gamesSettingsPictureMedium,
+
+  /// Games dialog: the large picture size.
+  gamesSettingsPictureLarge,
+
   /// Theme control label.
   themeLabel,
 
@@ -815,6 +827,13 @@ enum LearnAnywhereMessage {
   /// The short form of [gameTugOfWarRound], for a narrow strip. Same
   /// placeholders.
   gameTugOfWarRoundShort,
+
+  /// The round alone, at the start of the line beneath the picture, where
+  /// the marks show the ratings used: `{round}`.
+  gameTugOfWarRoundNumber,
+
+  /// The short form of [gameTugOfWarRoundNumber]: `{round}`.
+  gameTugOfWarRoundNumberShort,
 
   /// Rounds won, in the readout and as the trophy icon's screen-reader label.
   /// Placeholder: {count}.
@@ -2117,6 +2136,10 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gamesSettingsTitle: 'Games',
       LearnAnywhereMessage.gamesSettingsAnimate: 'Animate games',
       LearnAnywhereMessage.gamesSettingsCompact: 'Compact game strip',
+      LearnAnywhereMessage.gamesSettingsPictureSize: 'Picture size',
+      LearnAnywhereMessage.gamesSettingsPictureSmall: 'Small',
+      LearnAnywhereMessage.gamesSettingsPictureMedium: 'Medium',
+      LearnAnywhereMessage.gamesSettingsPictureLarge: 'Large',
       LearnAnywhereMessage.themeLabel: '&Theme', // T
       LearnAnywhereMessage.themeSystem: '&System', // S
       LearnAnywhereMessage.themeLight: 'Lig&ht', // H
@@ -2317,6 +2340,8 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnGameTugOfWar: 'Tug of War',
       LearnAnywhereMessage.gameTugOfWarRound: 'Round {round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundShort: 'R{round} · {used}/{limit}',
+      LearnAnywhereMessage.gameTugOfWarRoundNumber: 'Round {round}',
+      LearnAnywhereMessage.gameTugOfWarRoundNumberShort: 'R{round}',
       LearnAnywhereMessage.gameTugOfWarWon: 'Won {count}',
       LearnAnywhereMessage.gameTugOfWarLost: 'Lost {count}',
       LearnAnywhereMessage.gameTugOfWarDrawn: 'Drawn {count}',
@@ -3067,6 +3092,10 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gamesSettingsTitle: 'Spiele',
       LearnAnywhereMessage.gamesSettingsAnimate: 'Spiele animieren',
       LearnAnywhereMessage.gamesSettingsCompact: 'Kompakte Spielleiste',
+      LearnAnywhereMessage.gamesSettingsPictureSize: 'Bildgröße',
+      LearnAnywhereMessage.gamesSettingsPictureSmall: 'Klein',
+      LearnAnywhereMessage.gamesSettingsPictureMedium: 'Mittel',
+      LearnAnywhereMessage.gamesSettingsPictureLarge: 'Groß',
       LearnAnywhereMessage.themeLabel: '&Darstellung', // D
       LearnAnywhereMessage.themeSystem: 'S&ystem', // Y (avoids S = Sprache label)
       LearnAnywhereMessage.themeLight: '&Hell', // H
@@ -3287,6 +3316,8 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnGameTugOfWar: 'Tauziehen',
       LearnAnywhereMessage.gameTugOfWarRound: 'Runde {round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundShort: 'R{round} · {used}/{limit}',
+      LearnAnywhereMessage.gameTugOfWarRoundNumber: 'Runde {round}',
+      LearnAnywhereMessage.gameTugOfWarRoundNumberShort: 'R{round}',
       LearnAnywhereMessage.gameTugOfWarWon: 'Gewonnen {count}',
       LearnAnywhereMessage.gameTugOfWarLost: 'Verloren {count}',
       LearnAnywhereMessage.gameTugOfWarDrawn: 'Unentschieden {count}',

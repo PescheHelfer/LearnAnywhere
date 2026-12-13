@@ -44,6 +44,8 @@ final class LearnSessionPage extends StatefulWidget {
     this.speechSettings = const SpeechSettings(),
     this.animateGames = true,
     this.compactGameStrip = false,
+    this.gamePictureSize = GamePictureSize.small,
+    this.contentFrameWidth,
     super.key,
   });
 
@@ -194,6 +196,14 @@ final class LearnSessionPage extends StatefulWidget {
 
   /// Whether the game strip always shows its one line (Options ▸ Games).
   final bool compactGameStrip;
+
+  /// How tall the game's picture may grow (Options ▸ Games).
+  final GamePictureSize gamePictureSize;
+
+  /// The width the content frame gives this deck's session, frame or no
+  /// frame: the game strip keeps to it so it lines up with the card. Null
+  /// lets the strip take the whole view.
+  final double? contentFrameWidth;
 
   @override
   State<LearnSessionPage> createState() => _LearnSessionPageState();
@@ -1312,6 +1322,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       game: _game,
       animateGames: widget.animateGames,
       compactGameStrip: widget.compactGameStrip,
+      gamePictureSize: widget.gamePictureSize,
+      contentFrameWidth: widget.contentFrameWidth,
       sessionSeconds: _sessionSeconds + runningSeconds,
       statisticsSeconds: widget.statisticsSeconds + runningSeconds,
       totalSeconds: widget.totalSeconds + runningSeconds,
@@ -2773,6 +2785,8 @@ final class _SessionView extends StatelessWidget {
     required this.game,
     required this.animateGames,
     required this.compactGameStrip,
+    required this.gamePictureSize,
+    required this.contentFrameWidth,
     required this.sessionSeconds,
     required this.statisticsSeconds,
     required this.totalSeconds,
@@ -2847,6 +2861,12 @@ final class _SessionView extends StatelessWidget {
 
   /// See [LearnSessionPage.compactGameStrip].
   final bool compactGameStrip;
+
+  /// See [LearnSessionPage.gamePictureSize].
+  final GamePictureSize gamePictureSize;
+
+  /// See [LearnSessionPage.contentFrameWidth].
+  final double? contentFrameWidth;
 
   /// The session's learning time so far, the unit on screen included.
   final int sessionSeconds;
@@ -3410,21 +3430,43 @@ final class _SessionView extends StatelessWidget {
       return card;
     }
     // The strip is pinned above the card and never scrolls with it, so it
-    // neither covers the card nor moves its focus. Its picture takes a share
-    // of the whole session view, the strip included, and gives way to the
-    // compact strip when the view is too short or too narrow.
+    // neither covers the card nor moves its focus. Its picture is drawn at
+    // the chosen size, steps down a size in a view too short for it, and
+    // gives way to the compact strip when the view is too short or too
+    // narrow for any.
+    //
+    // It sits on the session's own background and keeps to the card's
+    // edges: the deck's frame width, less the margin the frame keeps for the
+    // card's padding and scrollbar, so its picture is centred over the card
+    // with or without the centred frame.
+    final double? frame = contentFrameWidth;
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          TugOfWarStrip(
-            key: const Key('learnGameStrip'),
-            state: game,
-            viewHeight: constraints.maxHeight,
-            animate: animateGames,
-            compact: compactGameStrip,
+          Align(
+            alignment: AlignmentDirectional.topStart,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: frame ?? double.infinity,
+              ),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: LearnAnywhereTokens.gapLarge,
+                  top: LearnAnywhereTokens.gapSmall,
+                  end: LearnAnywhereTokens.gapLarge + LearnAnywhereTokens.gapMedium,
+                ),
+                child: TugOfWarStrip(
+                  key: const Key('learnGameStrip'),
+                  state: game,
+                  viewHeight: constraints.maxHeight,
+                  sizing: gamePictureSize.sizing,
+                  animate: animateGames,
+                  compact: compactGameStrip,
+                ),
+              ),
+            ),
           ),
-          const Divider(height: 1),
           Expanded(child: card),
         ],
       ),
