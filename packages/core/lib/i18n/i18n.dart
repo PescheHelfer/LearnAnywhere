@@ -878,6 +878,10 @@ enum LearnAnywhereMessage {
   /// statistics.
   learnStartNewSessionTooltip,
 
+  /// Practice setup over a session, when Game differs from the session's own
+  /// game: why Continue is unavailable.
+  learnContinueGameChanged,
+
   /// Prompt section label.
   learnPrompt,
 
@@ -2340,6 +2344,9 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnStartNewSessionTooltip:
           'Ends the current session and starts a new one with these settings. '
           'The statistics are kept.',
+      LearnAnywhereMessage.learnContinueGameChanged:
+          'The game was changed. Start a new session to play it, or set Game '
+          'back to continue.',
       LearnAnywhereMessage.learnPrompt: 'Prompt',
       LearnAnywhereMessage.learnYourAnswer: 'Your answer',
       LearnAnywhereMessage.learnSolution: 'Solution',
@@ -3308,6 +3315,9 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnStartNewSessionTooltip:
           'Beendet die aktuelle Sitzung und startet eine neue mit diesen '
           'Einstellungen. Die Statistik bleibt erhalten.',
+      LearnAnywhereMessage.learnContinueGameChanged:
+          'Das Spiel wurde geändert. Starten Sie eine neue Sitzung, um es zu '
+          'spielen, oder stellen Sie Spiel zurück, um fortzusetzen.',
       LearnAnywhereMessage.learnPrompt: 'Frage',
       LearnAnywhereMessage.learnYourAnswer: 'Ihre Antwort',
       LearnAnywhereMessage.learnSolution: 'Lösung',

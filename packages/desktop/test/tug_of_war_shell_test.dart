@@ -40,6 +40,9 @@ final class _ScriptedFilePicker extends DesktopFilePicker {
 const Key _strip = Key('learnGameStrip');
 const Key _pills = Key('learnStatPills');
 const Key _gameBox = Key('learnGameSummary');
+const String _gameChangedNote =
+    'The game was changed. Start a new session to play it, or set Game back '
+    'to continue.';
 
 String _readout(int round, int used, int won, int lost, int drawn) =>
     'Round $round · $used/10 · Won $won · Lost $lost · Drawn $drawn';
@@ -172,6 +175,22 @@ void main() {
       await settle(tester);
     }
   }
+
+  /// Picks [label] in the Game field of Practice setup.
+  Future<void> chooseGame(WidgetTester tester, String label) async {
+    await tester.tap(find.byType(DropdownButtonFormField<GameChoice>));
+    await settle(tester);
+    await tester.tap(find.text(label).last);
+    await settleAfterIo(tester);
+  }
+
+  /// The Continue button on Practice setup over a session.
+  FilledButton continueButton(WidgetTester tester) => tester.widget<FilledButton>(
+    find.ancestor(
+      of: find.text('Continue'),
+      matching: find.byWidgetPredicate((Widget w) => w is FilledButton),
+    ),
+  );
 
   Future<void> pressContinue(WidgetTester tester) async {
     await tester.tap(find.text('Continue'));
@@ -367,13 +386,24 @@ void main() {
       expect(question(), 'q3');
       expect(find.text(_readout(1, 2, 0, 0, 0)), findsOneWidget);
 
-      // The game is fixed once the session starts: Continue drops a Game
-      // changed on Practice setup.
+      // The game is fixed once the session starts: with Game changed on
+      // Practice setup, Continue is unavailable, by button, by F3 and by
+      // Learn > Continue, and the setup says why.
       await pickMenuItem(tester, 'Learn', 'Practice setup');
-      await tester.tap(find.byType(DropdownButtonFormField<GameChoice>));
-      await settle(tester);
-      await tester.tap(find.text('None').last);
+      await chooseGame(tester, 'None');
+      expect(continueButton(tester).onPressed, isNull);
+      expect(find.text(_gameChangedNote), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f3);
       await settleAfterIo(tester);
+      expect(question(), isNull);
+      await pickMenuItem(tester, 'Learn', 'Continue');
+      expect(question(), isNull);
+      expect(find.text(_gameChangedNote), findsOneWidget);
+
+      // Set back to the session's own game, Continue returns.
+      await chooseGame(tester, 'Tug of War');
+      expect(find.text(_gameChangedNote), findsNothing);
+      expect(continueButton(tester).onPressed, isNotNull);
       await tester.tap(find.text('Continue'));
       await settleAfterIo(tester);
       expect(question(), 'q3');
@@ -382,6 +412,46 @@ void main() {
       await reveal(tester, right: false);
       await pressContinue(tester);
       expect(find.text(_readout(1, 3, 0, 0, 0)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a game picked while a session exists starts with Start new '
+      'session', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.none);
+      await openDeck(tester);
+      await startSession(tester);
+      await reveal(tester, right: true);
+      await pressContinue(tester);
+      expect(find.byKey(_strip), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      expect(continueButton(tester).onPressed, isNotNull);
+      await chooseGame(tester, 'Tug of War');
+      expect(continueButton(tester).onPressed, isNull);
+      expect(find.text(_gameChangedNote), findsOneWidget);
+
+      await tester.tap(find.text('Start new session'));
+      await settleAfterIo(tester);
+      expect(question(), 'q1');
+      expect(find.byKey(_strip), findsOneWidget);
+      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+
+      // The new session's own game: Practice setup shows it, with Continue.
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      expect(
+        tester
+            .widget<DropdownButtonFormField<GameChoice>>(
+              find.byType(DropdownButtonFormField<GameChoice>),
+            )
+            .initialValue,
+        GameChoice.tugOfWar,
+      );
+      expect(continueButton(tester).onPressed, isNotNull);
+      expect(find.text(_gameChangedNote), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

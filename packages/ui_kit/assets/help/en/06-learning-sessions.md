@@ -25,6 +25,11 @@ settings: anything you changed on this screen in the meantime is dropped. **Star
 session** ends the session and starts a new one with the settings as they now stand here;
 its tooltip says so, and that the statistics are kept.
 
+**Game** is the one exception: a session keeps the game it started with, so when you
+pick another game here, **Continue** is unavailable, and so are `F3` and **Learn ▸
+Continue**. A note below the buttons says why. **Start new session** starts the new
+game; setting **Game** back to the session's own game brings **Continue** back.
+
 **Learn ▸ Learn with last settings** skips this screen and starts a session straight
 away, with the choices you last made here. While a session exists the entry reads
 **Learn ▸ Continue** and takes you back to its card instead.

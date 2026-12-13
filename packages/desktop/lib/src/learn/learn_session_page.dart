@@ -836,8 +836,11 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   /// Whatever the setup form was changed to is dropped. The session runs on
   /// with its own parameters, and the form and the shell's last settings
   /// return to them.
+  ///
+  /// Refused while [_gameChanged]: a session keeps the game it started with,
+  /// and dropping the one the form now names would be silent.
   void _resumeSession() {
-    if (_currentItem == null) {
+    if (_currentItem == null || _gameChanged) {
       return;
     }
     final _SessionSetup? setup = _sessionSetup;
@@ -1184,6 +1187,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         },
         onStartSession: _startSession,
         onContinueSession: _setupShown ? _resumeSession : null,
+        gameChanged: _gameChanged,
         onCancel: _stepAway,
       );
     }
@@ -1302,6 +1306,15 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       endIndex: end,
       threshold: _thresholdPercent / 100,
     );
+  }
+
+  /// Whether the setup shown over a session names another game than the
+  /// session's own, so only Start new session can play it.
+  bool get _gameChanged {
+    final _SessionSetup? setup = _sessionSetup;
+    return _setupShown &&
+        setup != null &&
+        _draftParameters.game != setup.parameters.game;
   }
 
   /// Whether **Difficult units only** is on and leaves nothing to ask in the
@@ -2281,6 +2294,7 @@ final class _SetupView extends StatelessWidget {
     required this.onThresholdChanged,
     required this.onStartSession,
     this.onContinueSession,
+    this.gameChanged = false,
     required this.onCancel,
   });
 
@@ -2320,6 +2334,10 @@ final class _SetupView extends StatelessWidget {
   /// Resumes the session that exists; null when none does. While set, the
   /// setup offers Continue and Start new session instead of Start session.
   final VoidCallback? onContinueSession;
+
+  /// Whether Game differs from the game of the session that exists:
+  /// Continue is then unavailable, and the setup says why.
+  final bool gameChanged;
   final VoidCallback onCancel;
 
   @override
@@ -2566,7 +2584,7 @@ final class _SetupView extends StatelessWidget {
               // F3 and Enter resume: the safe choice is the one under the
               // keys, and ending a session takes a deliberate click.
               FilledButton.icon(
-                onPressed: onContinue,
+                onPressed: gameChanged ? null : onContinue,
                 icon: const Icon(Icons.play_arrow),
                 label: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -2606,6 +2624,13 @@ final class _SetupView extends StatelessWidget {
             ),
           ],
         ),
+        if (onContinue != null && gameChanged)
+          Padding(
+            padding: const EdgeInsets.only(top: LearnAnywhereTokens.gapSmall),
+            child: Text(
+              messages.message(LearnAnywhereMessage.learnContinueGameChanged),
+            ),
+          ),
       ],
     );
   }

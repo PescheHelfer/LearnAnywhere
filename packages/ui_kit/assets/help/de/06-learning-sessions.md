@@ -27,6 +27,12 @@ wird verworfen. **Neue Sitzung starten** beendet die Sitzung und startet eine ne
 Einstellungen, wie sie hier jetzt stehen; ihr Tooltip sagt das, und dass die Statistik
 erhalten bleibt.
 
+**Spiel** ist die eine Ausnahme: Eine Sitzung behält das Spiel, mit dem sie begonnen hat.
+Wählen Sie hier ein anderes Spiel, ist **Fortsetzen** nicht verfügbar, ebenso wenig `F3`
+und **Lern ▸ Fortsetzen**. Ein Hinweis unter den Schaltflächen sagt, warum. **Neue
+Sitzung starten** startet das neue Spiel; stellen Sie **Spiel** auf das Spiel der Sitzung
+zurück, ist **Fortsetzen** wieder da.
+
 **Lern ▸ Mit letzten Einstellungen lernen** überspringt diesen Bildschirm und startet
 sofort eine Sitzung mit den Einstellungen, die Sie hier zuletzt gewählt haben. Solange
 eine Sitzung besteht, heißt der Eintrag **Lern ▸ Fortsetzen** und führt stattdessen

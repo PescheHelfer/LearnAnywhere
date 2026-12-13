@@ -14,7 +14,9 @@ Sitzungsbildschirm genau so aus, als gäbe es keine Spiele.
 Die Wahl wird gemerkt wie die anderen Einstellungen der Übung: **Lern ▸ Mit letzten
 Einstellungen lernen** verwendet sie, und ebenso der nächste Programmstart. Eine Sitzung
 behält das Spiel, mit dem sie begonnen hat. Ändern Sie das Feld auf **Übung einrichten**,
-während eine Sitzung besteht, wirkt das erst mit **Neue Sitzung starten**. Tauziehen
+während eine Sitzung besteht, ist **Fortsetzen** nicht verfügbar, bis Sie entweder **Neue
+Sitzung starten** drücken, was das neue Spiel spielt, oder das Feld zurückstellen; siehe
+[Eine Sitzung einrichten](06-learning-sessions.md#eine-sitzung-einrichten). Tauziehen
 funktioniert in jedem Modus.
 
 ## Tauziehen
