@@ -70,7 +70,11 @@ void main() {
   });
 
   /// Once through in the deck's own order, so every question is predictable.
-  void writeSettings(GameChoice game, {bool holdBackEveryWrong = false}) {
+  void writeSettings(
+    GameChoice game, {
+    bool holdBackEveryWrong = false,
+    bool showSessionTime = false,
+  }) {
     File(settingsPath).writeAsStringSync(
       encodeSettingsJson(
         LearnAnywhereSettings(
@@ -80,6 +84,7 @@ void main() {
           // A ceiling of 0 keeps every wrong out of the statistics.
           wrongAnswerCeilingEnabled: holdBackEveryWrong,
           wrongAnswerCeiling: holdBackEveryWrong ? 0 : 10,
+          showSessionTime: showSessionTime,
         ),
       ),
     );
@@ -195,6 +200,15 @@ void main() {
   Future<void> pressContinue(WidgetTester tester) async {
     await tester.tap(find.text('Continue'));
     await settleAfterIo(tester);
+  }
+
+  /// Answers every card of a once-through session, in order: correct for
+  /// each `true` in [right], wrong for each `false`, moving on after each.
+  Future<void> answerAll(WidgetTester tester, List<bool> right) async {
+    for (final bool answer in right) {
+      await reveal(tester, right: answer);
+      await pressContinue(tester);
+    }
   }
 
   /// The counters the shell holds, as the session page is handed them.
@@ -456,6 +470,90 @@ void main() {
     });
   });
 
+  testWidgets('a Mode changed on Practice setup carries the session on in '
+      'the new mode, with its game', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool>[true]);
+      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await tester.tap(find.text('Once through'));
+      await settle(tester);
+      await tester.tap(find.text('Level learning').last);
+      await settleAfterIo(tester);
+      expect(continueButton(tester).onPressed, isNotNull);
+      await tester.tap(find.text('Continue'));
+      await settleAfterIo(tester);
+      // The start's own question about statistics from another mode comes
+      // with a new mode on Continue too.
+      expect(find.text('Statistics from a different mode'), findsOneWidget);
+      await tester.tap(find.text('Use for levels'));
+      await settleAfterIo(tester);
+      expect(
+        tester.widget<LearnSessionPage>(find.byType(LearnSessionPage))
+            .parameters
+            .mode,
+        SessionMode.levelLearning,
+      );
+      expect(question(), isNotNull);
+      // The same game, the same round.
+      expect(find.text(_readout(1, 1, 0, 0, 0)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Extend session with another game starts a new session', (
+    WidgetTester tester,
+  ) async {
+    /// The Session time pill, in seconds.
+    int sessionSeconds() {
+      final String text = find
+          .textContaining('Session time: ')
+          .evaluate()
+          .map((Element e) => (e.widget as Text).data ?? '')
+          .single;
+      final Match m = RegExp(r'(\d+):(\d\d)').firstMatch(text)!;
+      return int.parse(m[1]!) * 60 + int.parse(m[2]!);
+    }
+
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.tugOfWar, showSessionTime: true);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool>[true, false, true, true]);
+      expect(find.text('Unfinished round: you are ahead'), findsOneWidget);
+      expect(sessionSeconds(), greaterThanOrEqualTo(6));
+
+      // Extend without the game: none on the card, and the session time
+      // starts again.
+      await tester.tap(find.text('Extend session'));
+      await settleAfterIo(tester);
+      await chooseGame(tester, 'None');
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(question(), 'q1');
+      expect(find.byKey(_strip), findsNothing);
+      // Started again: only the settling since the start has counted.
+      expect(sessionSeconds(), lessThanOrEqualTo(3));
+      await answerAll(tester, <bool>[true, true, true, true]);
+      expect(find.byKey(_gameBox), findsNothing);
+
+      // Extend with Tug of War again: a new game, not the old round.
+      await tester.tap(find.text('Extend session'));
+      await settleAfterIo(tester);
+      await chooseGame(tester, 'Tug of War');
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(find.text(_readout(1, 0, 0, 0, 0)), findsOneWidget);
+      // Started again: only the settling since the start has counted.
+      expect(sessionSeconds(), lessThanOrEqualTo(3));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('a wrong the wrong-answer ceiling keeps out of the statistics '
       'still pulls the rope', (WidgetTester tester) async {
     await tester.runAsync(() async {
@@ -502,15 +600,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
-
-  /// Answers every card of a once-through session, in order: correct for
-  /// each `true` in [right], wrong for each `false`, moving on after each.
-  Future<void> answerAll(WidgetTester tester, List<bool> right) async {
-    for (final bool answer in right) {
-      await reveal(tester, right: answer);
-      await pressContinue(tester);
-    }
-  }
 
   testWidgets('the completion view keeps the pill row, then the message with '
       'Extend session, then the game box', (WidgetTester tester) async {

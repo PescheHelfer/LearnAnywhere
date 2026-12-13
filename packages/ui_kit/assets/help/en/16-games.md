@@ -16,7 +16,10 @@ settings** uses it, and so does the next start of the program. A session keeps t
 it started with. When you change the field on **Practice setup** while a session exists,
 **Continue** is unavailable until you either press **Start new session**, which plays the
 new game, or set the field back; see [Setting up a
-session](06-learning-sessions.md#setting-up-a-session). Tug of War works in every mode.
+session](06-learning-sessions.md#setting-up-a-session). The other fields don't touch the
+game: changed on **Practice setup**, **Continue** takes them, and the game and its round
+carry on. **Extend session** with another game is a new session too. Tug of War works in
+every mode.
 
 ## Tug of War
 

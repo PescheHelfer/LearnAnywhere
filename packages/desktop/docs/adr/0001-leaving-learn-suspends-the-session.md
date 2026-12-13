@@ -31,6 +31,12 @@ statistics, or closing the program.**
 
 - **Practice setup offers both Continue and Start new session.** A tooltip on Start new
   session says it ends the current session and keeps the statistics.
+- **Continue takes the setup as it now stands, except the game** (2026-12-13). The game
+  sees only ratings (ADR-0009), so range, mode or Difficult units only can change under
+  it: an ordered mode keeps what it asked and asks the rest of the new scope, and a new
+  mode draws afresh, as Extend session does. A changed Game makes Continue unavailable,
+  because a game covers a whole session; Extend session with another game is a new
+  session. Before this, Continue silently dropped every setup edit.
 - **Clearing or loading the current statistics ends the session**, whether it is running
   or suspended. Its confirmation says so. A game must never outlive the statistics it
   was played against. Clearing the all-time statistics decides nothing and ends nothing.

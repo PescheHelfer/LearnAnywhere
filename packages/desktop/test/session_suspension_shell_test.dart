@@ -325,44 +325,56 @@ void main() {
     });
   });
 
-  testWidgets('Continue ignores an edited setup form, and Start new session '
-      'starts from it', (WidgetTester tester) async {
+  testWidgets('Continue takes an edited setup form into the session, and '
+      'Start new session starts from it', (WidgetTester tester) async {
     await tester.runAsync(() async {
+      FilledButton continueButton() => tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Continue'),
+          matching: find.byWidgetPredicate((Widget w) => w is FilledButton),
+        ),
+      );
+
       await openDeck(tester);
-      await startSession(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await tester.enterText(find.widgetWithText(TextField, 'End unit'), '2');
+      await settle(tester);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(question(), 'q1');
       await answer(tester);
       expect(question(), 'q2');
 
-      // No unit is difficult: a session that took this edit would have
-      // nothing left to ask after the card on screen.
+      // No unit is difficult: with this edit there is nothing left to ask,
+      // so Continue is refused as Start would be.
       await pickMenuItem(tester, 'Learn', 'Practice setup');
       await tester.tap(find.textContaining('Difficult units only'));
+      await settle(tester);
+      expect(continueButton().onPressed, isNull);
+      await tester.tap(find.textContaining('Difficult units only'));
+      await settle(tester);
+      expect(continueButton().onPressed, isNotNull);
+
+      // A wider range: the same card, and the session goes on to the units
+      // it now takes in, never asking one twice.
+      await tester.enterText(find.widgetWithText(TextField, 'End unit'), '4');
       await settle(tester);
       await tester.tap(find.text('Continue'));
       await settleAfterIo(tester);
       expect(question(), 'q2');
       await answer(tester);
       expect(question(), 'q3');
+      await answer(tester);
+      expect(question(), 'q4');
+      await answer(tester);
+      expect(question(), isNull);
+      expect(find.text('Extend session'), findsOneWidget);
 
-      // The form is back to what the session runs with.
+      // Start new session still starts from the form.
       await pickMenuItem(tester, 'Learn', 'Practice setup');
-      final Switch difficultOnly = tester.widget<Switch>(
-        find.descendant(
-          of: find.ancestor(
-            of: find.textContaining('Difficult units only'),
-            matching: find.byType(Row),
-          ),
-          matching: find.byType(Switch),
-        ).first,
-      );
-      expect(difficultOnly.value, isFalse);
-
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Start unit'),
-        '4',
-      );
+      await tester.enterText(find.widgetWithText(TextField, 'Start unit'), '4');
       await settle(tester);
-      await tester.tap(find.text('Start new session'));
+      await tester.tap(find.text('Start session'));
       await settleAfterIo(tester);
       expect(question(), 'q4');
       expect(tester.takeException(), isNull);

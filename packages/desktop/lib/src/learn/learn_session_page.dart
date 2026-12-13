@@ -833,18 +833,26 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   /// Goes back to the card of the session that exists: Continue on the setup
   /// screen, and Learn ▸ Continue.
   ///
-  /// Whatever the setup form was changed to is dropped. The session runs on
-  /// with its own parameters, and the form and the shell's last settings
-  /// return to them.
+  /// What the setup form was changed to, the session takes with it
+  /// ([_takeEditedSetup]); its game, round and session time carry on. A form
+  /// left as it was changes nothing, and so does one whose edits were set
+  /// back: the session runs on with its own parameters, and the shell's last
+  /// settings return to them.
   ///
-  /// Refused while [_gameChanged]: a session keeps the game it started with,
-  /// and dropping the one the form now names would be silent.
+  /// Refused while [_continueRefused]: a session keeps the game it started
+  /// with, and a setup that leaves nothing to ask cannot go on.
   void _resumeSession() {
-    if (_currentItem == null || _gameChanged) {
+    if (_currentItem == null || _continueRefused) {
       return;
     }
     final _SessionSetup? setup = _sessionSetup;
-    if (_setupShown && setup != null) {
+    if (_setupShown && setup != null && _setupEdited) {
+      if (_draftParameters.mode != setup.parameters.mode) {
+        unawaited(_continueInNewMode());
+        return;
+      }
+      _takeEditedSetup();
+    } else if (_setupShown && setup != null) {
       final int editedStart = _startIndex;
       final int editedEnd = _endIndex;
       setState(() {
@@ -875,6 +883,63 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     }
     // A card whose unit was removed while the setup was shown gives way now.
     _drawPastRemovedUnit();
+    _reclaimFocus();
+  }
+
+  /// Carries the session on with the edited setup, in the same mode: the
+  /// card on screen stays, and the next draw follows the new settings.
+  ///
+  /// Drill mode and Level Learning draw from the settings on every card. An
+  /// ordered mode keeps what it has asked and asks the rest of the new scope
+  /// ([continuedOrder]); Level Learning seeds the ladder for it.
+  void _takeEditedSetup() {
+    setState(() {
+      _setupShown = false;
+      _sessionSetup = null;
+      _rangeEditPending = false;
+      _draftParameters = _scopedDraft();
+      if (_draftParameters.mode == SessionMode.practice ||
+          _draftParameters.mode == SessionMode.onceThrough) {
+        _order = continuedOrder(
+          deck: widget.deck,
+          order: _order,
+          position: _orderPosition,
+          parameters: _draftParameters,
+          random: _random,
+        );
+      }
+      if (_isLevelLearning) {
+        _levelStats = _materializedLevelStats();
+      }
+    });
+    // Deferred: this can run while the shell is building this page.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onParametersChanged(_draftParameters);
+      if (_isLevelLearning) {
+        widget.onLevelStatisticsChanged?.call(_levelStats);
+      }
+    });
+  }
+
+  /// Carries the session on in the mode the setup was changed to: the draw
+  /// starts afresh, as Extend session's does, and the card on screen goes
+  /// unrated. The game, its round and the session time carry on.
+  Future<void> _continueInNewMode() async {
+    // The start hook's mode warning applies as it does to any start; turning
+    // it down leaves the setup as it is.
+    final bool proceed =
+        await widget.onSessionStarted?.call(_draftParameters.mode) ?? true;
+    if (!proceed || !mounted || _currentItem == null || !_setupShown) {
+      return;
+    }
+    _setupShown = false;
+    _sessionSetup = null;
+    _rangeEditPending = false;
+    _currentUnitRemoved = false;
+    _draftParameters = _scopedDraft();
+    widget.onParametersChanged(_draftParameters);
+    _beginDraw();
     _reclaimFocus();
   }
 
@@ -1188,6 +1253,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         onStartSession: _startSession,
         onContinueSession: _setupShown ? _resumeSession : null,
         gameChanged: _gameChanged,
+        continueRefused: _continueRefused,
         onCancel: _stepAway,
       );
     }
@@ -1317,6 +1383,31 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
         _draftParameters.game != setup.parameters.game;
   }
 
+  /// Whether the setup shown over a session was changed in a field other
+  /// than Game ([_gameChanged]), so Continue carries the session on with it.
+  bool get _setupEdited {
+    final _SessionSetup? setup = _sessionSetup;
+    if (!_setupShown || setup == null) {
+      return false;
+    }
+    final SessionParameters was = setup.parameters;
+    final SessionParameters now = _scopedDraft();
+    return now.directionSelection != was.directionSelection ||
+        now.mode != was.mode ||
+        now.shuffle != was.shuffle ||
+        now.difficultOnly != was.difficultOnly ||
+        now.withInput != was.withInput ||
+        now.startIndex != was.startIndex ||
+        now.endIndex != was.endIndex ||
+        _thresholdPercent != setup.thresholdPercent ||
+        widget.entryLevelCap != setup.entryLevelCap;
+  }
+
+  /// Whether Continue is unavailable on the setup shown over a session: the
+  /// game was changed, or the edited setup leaves nothing to ask.
+  bool get _continueRefused =>
+      _gameChanged || (_setupEdited && _nothingDifficultToAsk);
+
   /// Whether **Difficult units only** is on and leaves nothing to ask in the
   /// chosen range, so the setup says so and refuses to start.
   bool get _nothingDifficultToAsk =>
@@ -1346,12 +1437,26 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     }
     _draftParameters = _scopedDraft();
     widget.onParametersChanged(_draftParameters);
+    // A game covers a whole session: Extend session with another game than
+    // the one played is a new session, its time and game from nothing.
+    final GameChoice played = _game == null
+        ? GameChoice.none
+        : GameChoice.tugOfWar;
+    if (_draftParameters.game != played) {
+      _forgetSessionProgress();
+    }
     // Extend session goes on with the game it had; a session that starts
     // here otherwise starts a new one.
     _game = switch (_draftParameters.game) {
       GameChoice.none => null,
       GameChoice.tugOfWar => _game ?? TugOfWarState.start(),
     };
+    _beginDraw();
+  }
+
+  /// Starts drawing the session's cards from [_draftParameters]: for a new
+  /// or extended session, and for one whose mode was changed on Continue.
+  void _beginDraw() {
     if (_isLevelLearning) {
       // Seed once for every in-scope unit, then persist the ladder: from here
       // on, levels come exclusively from the ladder (promotion moves one level
@@ -2295,6 +2400,7 @@ final class _SetupView extends StatelessWidget {
     required this.onStartSession,
     this.onContinueSession,
     this.gameChanged = false,
+    this.continueRefused = false,
     required this.onCancel,
   });
 
@@ -2335,9 +2441,12 @@ final class _SetupView extends StatelessWidget {
   /// setup offers Continue and Start new session instead of Start session.
   final VoidCallback? onContinueSession;
 
-  /// Whether Game differs from the game of the session that exists:
-  /// Continue is then unavailable, and the setup says why.
+  /// Whether Game differs from the game of the session that exists: the
+  /// setup says that Continue is unavailable for it.
   final bool gameChanged;
+
+  /// Whether Continue is unavailable ([gameChanged], or nothing left to ask).
+  final bool continueRefused;
   final VoidCallback onCancel;
 
   @override
@@ -2584,7 +2693,7 @@ final class _SetupView extends StatelessWidget {
               // F3 and Enter resume: the safe choice is the one under the
               // keys, and ending a session takes a deliberate click.
               FilledButton.icon(
-                onPressed: gameChanged ? null : onContinue,
+                onPressed: continueRefused ? null : onContinue,
                 icon: const Icon(Icons.play_arrow),
                 label: Column(
                   mainAxisSize: MainAxisSize.min,

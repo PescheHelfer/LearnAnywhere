@@ -2780,6 +2780,88 @@ void main() {
       expect(shuffled, hasLength(ordered.length));
     });
 
+    group('continuedOrder', () {
+      LearningDeck sixUnits() {
+        final LearningUnit unit = sampleDeck().units.first;
+        return LearningDeck(
+          mask: sampleMask(),
+          units: <LearningUnit>[for (var i = 0; i < 6; i += 1) unit],
+        );
+      }
+
+      SessionParameters range(int start, int end, {bool shuffle = false}) =>
+          SessionParameters(
+            directionSelection: DirectionSelection.direction1,
+            mode: SessionMode.onceThrough,
+            startIndex: start,
+            endIndex: end,
+            shuffle: shuffle,
+          );
+
+      List<int> units(List<SessionItem> items) => <int>[
+        for (final SessionItem item in items) item.unitIndex,
+      ];
+
+      test('keeps the asked part and appends what a wider range adds', () {
+        final LearningDeck deck = sixUnits();
+        final List<SessionItem> order = sessionItemOrder(
+          deck: deck,
+          parameters: range(1, 3),
+          random: Random(0),
+        );
+        // Units 1 and 2 asked (2 is on screen).
+        final List<SessionItem> next = continuedOrder(
+          deck: deck,
+          order: order,
+          position: 2,
+          parameters: range(1, 5),
+          random: Random(0),
+        );
+        expect(units(next), <int>[1, 2, 3, 4, 5]);
+      });
+
+      test('a narrower scope drops what is no longer asked from the rest', () {
+        final LearningDeck deck = sixUnits();
+        final List<SessionItem> order = sessionItemOrder(
+          deck: deck,
+          parameters: range(1, 6),
+          random: Random(0),
+        );
+        final List<SessionItem> next = continuedOrder(
+          deck: deck,
+          order: order,
+          position: 3,
+          parameters: range(2, 4),
+          random: Random(0),
+        );
+        // The asked part stays as it was; only unit 4 is left to ask.
+        expect(units(next), <int>[1, 2, 3, 4]);
+      });
+
+      test('never asks again what was asked, and follows Shuffle', () {
+        final LearningDeck deck = sixUnits();
+        final List<SessionItem> order = sessionItemOrder(
+          deck: deck,
+          parameters: range(1, 6, shuffle: true),
+          random: Random(4),
+        );
+        final List<SessionItem> asked = order.take(3).toList();
+        final List<SessionItem> next = continuedOrder(
+          deck: deck,
+          order: order,
+          position: 3,
+          parameters: range(1, 6),
+          random: Random(0),
+        );
+        expect(next.take(3), asked);
+        final List<SessionItem> rest = next.skip(3).toList();
+        expect(rest.toSet().intersection(asked.toSet()), isEmpty);
+        // Shuffle off: what is left comes in deck order.
+        expect(units(rest), units(rest)..sort());
+        expect(next.toSet(), itemsInScope(deck, range(1, 6)).toSet());
+      });
+    });
+
     test('once-through serves every item once, then stops', () {
       final LearningDeck deck = sampleDeck();
       const SessionParameters parameters = SessionParameters(

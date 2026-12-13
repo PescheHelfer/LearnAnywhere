@@ -735,6 +735,33 @@ List<SessionItem> sessionItemOrder({
   return List<SessionItem>.unmodifiable(items);
 }
 
+/// The order of a session that takes new [parameters] while it runs.
+///
+/// The part of [order] already asked (before [position], the item on screen
+/// included) stays as it was, so the position still points past it. What is
+/// left becomes the order [parameters] give ([sessionItemOrder]), without
+/// anything already asked: a wider scope adds its items, a narrower one drops
+/// them, and Shuffle and the direction take effect.
+List<SessionItem> continuedOrder({
+  required LearningDeck deck,
+  required List<SessionItem> order,
+  required int position,
+  required SessionParameters parameters,
+  required Random random,
+}) {
+  final List<SessionItem> asked = order.take(position).toList();
+  final Set<SessionItem> askedSet = asked.toSet();
+  return List<SessionItem>.unmodifiable(<SessionItem>[
+    ...asked,
+    for (final SessionItem item in sessionItemOrder(
+      deck: deck,
+      parameters: parameters,
+      random: random,
+    ))
+      if (!askedSet.contains(item)) item,
+  ]);
+}
+
 /// Aggregates hit-rate buckets for a unit scope and direction view.
 StatisticsSummary aggregateStatistics({
   required int unitCount,

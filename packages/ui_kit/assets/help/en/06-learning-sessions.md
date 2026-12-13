@@ -20,13 +20,24 @@ setup** screen (**Learn ▸ Practice setup**, `Alt+L` then `P`).
 
 Press **Start session** to begin. While a session exists — running, or
 [suspended](#stepping-away-and-coming-back) — this screen offers two buttons in its
-place. **Continue** (`F3`) takes you back to the card you left, with the session's own
-settings: anything you changed on this screen in the meantime is dropped. **Start new
-session** ends the session and starts a new one with the settings as they now stand here;
-its tooltip says so, and that the statistics are kept.
+place. **Continue** (`F3`) takes you back to the card you left, and the session carries
+on with the settings as they now stand here, together with its game and its **Session
+time**:
 
-**Game** is the one exception: a session keeps the game it started with, so when you
-pick another game here, **Continue** is unavailable, and so are `F3` and **Learn ▸
+- A wider range, **Difficult units only** switched off or a higher **Mastery threshold (%)**
+  brings more units into the session. **Once through** asks the ones it has not asked
+  yet and never asks a unit twice; a narrower scope leaves out what it no longer covers.
+- Another **Mode** starts drawing afresh in that mode, as **Extend session** does: the
+  card you left is set aside unrated. Switching to **Level learning** over statistics
+  from another mode asks the same question as starting it would.
+- Settings that leave nothing to ask, such as **Difficult units only** with no difficult
+  unit, make **Continue** unavailable, as they do **Start session**.
+
+**Start new session** ends the session and starts a new one with the settings as they now
+stand here; its tooltip says so, and that the statistics are kept.
+
+**Game** is the exception: a session keeps the game it started with, so when you pick
+another game here, **Continue** is unavailable, and so are `F3` and **Learn ▸
 Continue**. A note below the buttons says why. **Start new session** starts the new
 game; setting **Game** back to the session's own game brings **Continue** back.
 
@@ -370,7 +381,9 @@ example **Game: Tug of War**. It shows **Rounds won**, **Rounds lost** and **Rou
 drawn**. When the last round was started but not finished, the box adds a line for it by
 the side the rope is on: **Unfinished round: you are ahead**, **Unfinished round: you
 are behind** or **Unfinished round: level**. That line only shows where you stopped:
-**Extend session** carries on the same round from there. A round without a single rating
+**Extend session** carries on the same round from there. Pick another **Game** before
+starting again and it is a new session instead: the new game, or none, and **Session
+time** from zero. A round without a single rating
 yet is not a round and gets no line. The game's result never counts toward your
 statistics, and with **Game** set to **None** there is no box.
 

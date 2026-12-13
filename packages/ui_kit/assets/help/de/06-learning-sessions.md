@@ -22,12 +22,26 @@ dann `E`).
 **Sitzung starten** beginnt die Sitzung. Solange eine Sitzung besteht — laufend oder
 [unterbrochen](#unterbrechen-und-weitermachen) —, bietet dieser Bildschirm an ihrer
 Stelle zwei Schaltflächen. **Fortsetzen** (`F3`) führt zurück zur Karte, bei der Sie
-waren, mit den Einstellungen der Sitzung selbst: Was Sie hier inzwischen geändert haben,
-wird verworfen. **Neue Sitzung starten** beendet die Sitzung und startet eine neue mit den
+waren, und die Sitzung geht mit den Einstellungen weiter, wie sie hier jetzt stehen,
+zusammen mit ihrem Spiel und ihrer **Sitzungszeit**:
+
+- Ein größerer Bereich, ausgeschaltetes **Nur schwierige Einheiten** oder eine höhere
+  **Beherrschungsschwelle (%)** nimmt mehr Einheiten in die Sitzung auf. **Einmal
+  durchgehen** fragt die ab, die es noch nicht gefragt hat, und fragt keine Einheit
+  zweimal; ein kleinerer Umfang lässt weg, was er nicht mehr umfasst.
+- Ein anderer **Modus** beginnt in diesem Modus neu zu ziehen, wie es **Sitzung
+  erweitern** tut: Die Karte, bei der Sie waren, wird unbewertet beiseitegelegt. Ein
+  Wechsel zu **Stufenlernen** über einer Statistik aus einem anderen Modus stellt
+  dieselbe Frage wie dessen Start.
+- Einstellungen, die nichts mehr abzufragen lassen, etwa **Nur schwierige Einheiten**
+  ohne schwierige Einheit, machen **Fortsetzen** unverfügbar, wie sie es mit **Sitzung
+  starten** tun.
+
+**Neue Sitzung starten** beendet die Sitzung und startet eine neue mit den
 Einstellungen, wie sie hier jetzt stehen; ihr Tooltip sagt das, und dass die Statistik
 erhalten bleibt.
 
-**Spiel** ist die eine Ausnahme: Eine Sitzung behält das Spiel, mit dem sie begonnen hat.
+**Spiel** ist die Ausnahme: Eine Sitzung behält das Spiel, mit dem sie begonnen hat.
 Wählen Sie hier ein anderes Spiel, ist **Fortsetzen** nicht verfügbar, ebenso wenig `F3`
 und **Lern ▸ Fortsetzen**. Ein Hinweis unter den Schaltflächen sagt, warum. **Neue
 Sitzung starten** startet das neue Spiel; stellen Sie **Spiel** auf das Spiel der Sitzung
@@ -421,7 +435,9 @@ und **Unentschiedene Runden**. Wurde die letzte Runde begonnen, aber nicht beend
 der Kasten eine Zeile nach der Seite hinzu, auf der das Seil steht: **Unbeendete Runde:
 Sie liegen vorn**, **Unbeendete Runde: Sie liegen hinten** oder **Unbeendete Runde:
 ausgeglichen**. Diese Zeile zeigt nur, wo Sie aufgehört haben: **Sitzung erweitern**
-setzt dieselbe Runde von dort aus fort. Eine Runde ohne eine einzige Bewertung ist noch
+setzt dieselbe Runde von dort aus fort. Wählen Sie vor dem erneuten Start ein anderes
+**Spiel**, ist es stattdessen eine neue Sitzung: mit dem neuen Spiel oder keinem, und die
+**Sitzungszeit** beginnt bei null. Eine Runde ohne eine einzige Bewertung ist noch
 keine Runde und bekommt keine Zeile. Das Ergebnis des Spiels zählt nie zu Ihrer
 Statistik, und steht **Spiel** auf **Kein**, gibt es keinen Kasten.
 

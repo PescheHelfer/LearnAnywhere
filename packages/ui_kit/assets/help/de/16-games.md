@@ -16,8 +16,11 @@ Einstellungen lernen** verwendet sie, und ebenso der nächste Programmstart. Ein
 behält das Spiel, mit dem sie begonnen hat. Ändern Sie das Feld auf **Übung einrichten**,
 während eine Sitzung besteht, ist **Fortsetzen** nicht verfügbar, bis Sie entweder **Neue
 Sitzung starten** drücken, was das neue Spiel spielt, oder das Feld zurückstellen; siehe
-[Eine Sitzung einrichten](06-learning-sessions.md#eine-sitzung-einrichten). Tauziehen
-funktioniert in jedem Modus.
+[Eine Sitzung einrichten](06-learning-sessions.md#eine-sitzung-einrichten). Die anderen
+Felder berühren das Spiel nicht: Auf **Übung einrichten** geändert, übernimmt sie
+**Fortsetzen**, und das Spiel und seine Runde gehen weiter. **Sitzung erweitern** mit
+einem anderen Spiel ist ebenfalls eine neue Sitzung. Tauziehen funktioniert in jedem
+Modus.
 
 ## Tauziehen
 
