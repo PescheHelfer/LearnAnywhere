@@ -1,6 +1,6 @@
 # ADR-0009 — Games see only committed ratings, through pure rules in core
 
-**Status:** accepted (2026-12-07)
+**Status:** accepted (2026-12-07), amended 2026-12-17 (Territory's askable questions)
 **Scope:** system-wide. `packages/core` owns the game rules, `packages/ui_kit` the strip
 that draws them, and each shell feeds its own ratings in. Tug of War comes first;
 Territory, Expedition and the Android companion are expected to follow on the same
@@ -81,3 +81,28 @@ and no correction event.**
   carries the record's meaning rather than the learner's.
 - **Giving *Almost* its own game effect.** The learner already decides what an *Almost*
   was. Scoring it separately would put a second judgement on the screen beside theirs.
+
+## Amendment (2026-12-17) — Territory is told the askable questions
+
+Territory needs more than the start input this ADR foresaw. Its board is laid out for
+the questions the session can ask, and that set changes while the session runs:
+**Extend session** with a wider range, **Continue** after editing the setup, units
+added or deleted while the session was suspended, and a *Difficult units only* session
+whose flags change. A board fixed at the start would leave the new part of an extended
+session out of the game.
+
+- **A game may receive the session's askable questions**: once when the session
+  starts, and again whenever the session page changes them. The page already computes
+  that set at each of these points; it hands the game the result, as it hands it a
+  rated attempt at Continue.
+- **An update only adds or removes places.** A newly askable question gets an empty
+  place; one that drops out before it was rated gives its empty place back; a rated
+  question keeps its place and its state, unless its unit was deleted. An update never
+  changes the state of a question that stays, so ratings remain the only thing that
+  moves the game.
+- **Questions are followed by content.** The game names questions by unit position,
+  like the session's order. After deck edits the page carries the game's questions over
+  with the same `UnitsChange` it uses for its order, so an edited unit keeps its place
+  and its state.
+- **Everything above still holds**: one apply per committed rating, nothing flows back,
+  nothing is stored. Tug of War ignores the askable questions.

@@ -211,5 +211,31 @@ without touching a win line, the side the rope stands on decides, and the middle
 draw. A *no count* rating does not count toward it. Never call it a "cap": the cap is
 learning time's. In German **Rundenlimit**.
 
+**Territory** (the game) — a game played on one row of at most ten **territories**. Each
+question of the session belongs to one territory, and each territory shows how many of
+its questions the learner's latest rating has made correct or wrong. A repeated question
+changes its own share and never adds one, so the board shows where the session stands,
+not how much was answered. In German **Eroberung**.
+
+**Territory** (one piece) — one hexagon of the Territory game: a fixed group of the
+session's questions. The board is laid out when the session starts, for the questions
+it can ask then (in Drill mode and Level learning a question already mastered is not
+one), split as evenly as possible over at most ten territories, the larger ones first.
+A question takes a place in the first territory with room left at its first rating, a
+*no count* included, and keeps it for the rest of the session. Questions that become
+askable later add places and never move one; a question whose unit is deleted leaves
+its territory. In German **Gebiet**.
+
+**Open** — a question of a territory that no correct or wrong rating has decided: not
+met yet, or rated only *no count*. Its other states are **correct** and **wrong**, by
+its latest rating; a *no count* leaves the state as it was. Never "unanswered": a *no
+count* was answered. In German **offen**.
+
+**Claimed**, **advancing**, **contested**, **neutral** — the state of a whole territory,
+decided in this order: contested when any of its questions is wrong, claimed when every
+one is correct, advancing when some are correct and the rest open, neutral when all are
+open. A wrong is never final, so a territory with every question wrong is contested, not
+lost. In German **erobert**, **im Vormarsch**, **umkämpft**, **neutral**.
+
 A game is presentation, like speech: a game result is not a measure of mastery, and no
 figure of a game is a statistic.
