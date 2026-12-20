@@ -6,8 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_anywhere_core/core.dart';
 import 'package:learn_anywhere_desktop/main.dart';
+import 'package:learn_anywhere_desktop/src/editor/unit_editor_page.dart';
 import 'package:learn_anywhere_desktop/src/file_operations/desktop_file_picker.dart';
 import 'package:learn_anywhere_desktop/src/learn/learn_session_page.dart';
+import 'package:learn_anywhere_desktop/src/lexicon/lexicon_page.dart';
+import 'package:learn_anywhere_desktop/src/mask_editor/mask_editor_page.dart';
 import 'package:learn_anywhere_desktop/src/preferences/desktop_prefs.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 import 'package:path/path.dart' as p;
@@ -842,6 +845,105 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('a session in the centred content frame survives the window '
+      'narrowing below the frame and widening past it again', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      prefs.setContentFrameEnabled(true);
+      writeSettings(GameChoice.tugOfWar);
+      await openDeck(tester);
+      tester.view.physicalSize = const Size(1800, 800);
+      await settle(tester);
+      await startSession(tester);
+      await reveal(tester, right: true);
+      await pressContinue(tester);
+      final String? asked = question();
+      expect(asked, 'q2');
+
+      final double frame = tester
+          .widget<LearnSessionPage>(find.byType(LearnSessionPage))
+          .contentFrameWidth!;
+      // One window either side of the frame, or the test proves nothing.
+      // The deck is narrower than the wide window, or the test proves nothing.
+      expect(frame, lessThan(1800 - 200));
+      for (final double width in <double>[frame - 150, 1800]) {
+        tester.view.physicalSize = Size(width, 800);
+        await settle(tester);
+        expect(question(), asked, reason: 'at a $width-wide window');
+        expect(find.text('Check'), findsOneWidget, reason: 'at $width');
+        expect(find.byKey(_strip), findsOneWidget, reason: 'at $width');
+        expect(find.text('Start session'), findsNothing, reason: 'at $width');
+        expect(
+          find.byKey(_pills),
+          findsOneWidget,
+          reason: 'the session, not its setup, at $width',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  // The other stateful screens under the frame hold their edits in State too:
+  // an unsaved unit, a mask being changed, a Lexicon search being typed.
+  for (final (String screen, Type page, String? menu, String item)
+      in const <(String, Type, String?, String)>[
+        ('Unit Editor', UnitEditorPage, 'Edit', 'Unit editor'),
+        ('Mask Editor', MaskEditorPage, 'Edit', 'Mask Editor'),
+        ('Lexicon', LexiconPage, null, 'Lexicon'),
+      ]) {
+    testWidgets('typing in the $screen survives the window crossing the '
+        'centred content frame, both ways', (WidgetTester tester) async {
+      await tester.runAsync(() async {
+        prefs.setContentFrameEnabled(true);
+        writeSettings(GameChoice.none);
+        await openDeck(tester);
+        tester.view.physicalSize = const Size(2400, 900);
+        await settle(tester);
+        if (menu == null) {
+          await tester.tap(find.text(item).first);
+          await settleAfterIo(tester);
+        } else {
+          await pickMenuItem(tester, menu, item);
+        }
+        if (page == MaskEditorPage) {
+          // The fixture deck has no mask file yet; the Mask Editor offers to
+          // create one from the deck first.
+          expect(find.text('Please confirm'), findsOneWidget);
+          await tester.tap(find.text('Continue'));
+          await settleAfterIo(tester);
+        }
+        const String typed = 'unsaved edit';
+        await tester.enterText(find.byType(TextField).first, typed);
+        await settle(tester);
+        expect(find.text(typed), findsOneWidget);
+        // The editors write each keystroke through to the shell, so their
+        // text alone would survive a remount; their State would not.
+        final State original = tester.state(find.byType(page));
+
+        final double frame = tester
+            .widget<ContentFrame>(find.byType(ContentFrame))
+            .maxWidth;
+        expect(frame, lessThan(2400 - 200));
+        for (final double width in <double>[frame - 100, 2400]) {
+          tester.view.physicalSize = Size(width, 900);
+          await settle(tester);
+          expect(
+            find.text(typed),
+            findsOneWidget,
+            reason: 'the $screen at a $width-wide window',
+          );
+          expect(
+            tester.state(find.byType(page)),
+            same(original),
+            reason: 'the $screen kept, not rebuilt, at $width',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    });
+  }
 
   for (final bool framed in <bool>[false, true]) {
     testWidgets('the strip keeps to the card\'s edges in a wide window, '

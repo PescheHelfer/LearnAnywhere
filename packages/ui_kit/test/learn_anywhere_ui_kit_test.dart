@@ -466,6 +466,57 @@ void main() {
       }
     });
 
+    testWidgets('keeps its child alive while the window crosses the frame '
+        'width, both ways', (WidgetTester tester) async {
+      // A screen under the frame (a session in progress, an unsaved edit)
+      // holds its state in a State object. Narrowing or widening the window
+      // past the frame width must not swap that State for a fresh one.
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Future<void> pumpAt(double surface, {bool enabled = true}) async {
+        tester.view.physicalSize = Size(surface, 400);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ContentFrame(
+                maxWidth: 900,
+                enabled: enabled,
+                child: const _Counter(key: childKey),
+              ),
+            ),
+          ),
+        );
+      }
+
+      await pumpAt(1600);
+      final State<_Counter> original = tester.state(find.byKey(childKey));
+      await tester.tap(find.byKey(childKey));
+      await tester.pump();
+      expect(find.text('1'), findsOneWidget);
+
+      for (final double surface in <double>[700, 1600, 900, 901, 320]) {
+        await pumpAt(surface);
+        expect(
+          tester.state(find.byKey(childKey)),
+          same(original),
+          reason: 'after resizing to $surface',
+        );
+        expect(find.text('1'), findsOneWidget, reason: 'at $surface');
+      }
+
+      // Switching centring off and on again keeps it too, at either width.
+      for (final double surface in <double>[1600, 700]) {
+        await pumpAt(surface, enabled: false);
+        await pumpAt(surface);
+        expect(
+          tester.state(find.byKey(childKey)),
+          same(original),
+          reason: 'after toggling the frame at $surface',
+        );
+      }
+    });
+
     testWidgets('takes the whole surface when switched off',
         (WidgetTester tester) async {
       await pumpFrame(tester, surface: 1600, maxWidth: 900, enabled: false);
@@ -1361,6 +1412,26 @@ final class _LocalizationProbe extends StatelessWidget {
       ).message(LearnAnywhereMessage.learnPrompt),
     );
   }
+}
+
+/// A stand-in for a stateful screen: a tap count that lives only in its
+/// [State], so a remount shows as the count falling back to zero.
+final class _Counter extends StatefulWidget {
+  const _Counter({super.key});
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+final class _CounterState extends State<_Counter> {
+  int _taps = 0;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () => setState(() => _taps++),
+    child: SizedBox.expand(child: Text('$_taps')),
+  );
 }
 
 /// A `FlutterTts` that answers the way the plugin does, with no host behind it.
