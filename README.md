@@ -65,8 +65,9 @@ with several steps. Learn Anywhere was made for this kind of material.
   look at the statistics, only suspends a session: **Learn ▸ Continue** brings back the
   same card, with its order and session time intact.
 - **A game while you learn, if you like.** Choose *Tug of War* on the setup screen and a
-  line above the card keeps score as your ratings pull a rope back and forth. The game
-  only watches: what is asked, judged and recorded stays exactly the same.
+  line above the card keeps score as your ratings pull a rope back and forth, or
+  *Territory* to claim the session's questions on a row of up to ten territories. The
+  game only watches: what is asked, judged and recorded stays exactly the same.
 - **Several card shapes in one deck.** A mask holds up to 20 categories, each with
   its own set of fields. Simple vocabulary, a six-line conjugation table and a
   three-step process can live side by side in the same file, and each is asked in

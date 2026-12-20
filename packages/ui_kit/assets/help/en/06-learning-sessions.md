@@ -10,7 +10,7 @@ setup** screen (**Learn ▸ Practice setup**, `Alt+L` then `P`).
 |---|---|
 | **Direction** | Which of the mask's two directions to be asked in, or **Both** to mix them |
 | **Mode** | **Level learning**, **Drill mode**, **Endless mode** or **Once through** — see below |
-| **Game** | Beside **Mode**: **None**, or **Tug of War** to play a small game that reacts to your ratings and decides nothing — see [Games](16-games.md) |
+| **Game** | Beside **Mode**: **None**, or **Tug of War** or **Territory** to play a small game that reacts to your ratings and decides nothing — see [Games](16-games.md) |
 | **Entry level** | Level Learning only — caps how much support a newly seeded unit may start with; see [Level learning](07-level-learning.md) |
 | **Shuffle units** | Ask in random order instead of deck order |
 | **Difficult units only ({count})** | Ask only the units that are difficult, each only in the direction it is difficult in, in every mode; the count shows how many there are — see [Asking difficult units only](#asking-difficult-units-only) |
@@ -376,8 +376,8 @@ The end of the session keeps the row of figures you were watching above the card
 the same pills and the same time pills, as they stood after your last answer. Below
 them come the message and **Extend session**.
 
-With a [game](16-games.md), a box of its own follows, titled with the game's name, for
-example **Game: Tug of War**. It shows **Rounds won**, **Rounds lost** and **Rounds
+With [Tug of War](16-games.md#tug-of-war), a box of its own follows, titled with the
+game's name, **Game: Tug of War**. It shows **Rounds won**, **Rounds lost** and **Rounds
 drawn**. When the last round was started but not finished, the box adds a line for it by
 the side the rope is on: **Unfinished round: you are ahead**, **Unfinished round: you
 are behind** or **Unfinished round: level**. That line only shows where you stopped:
@@ -385,7 +385,7 @@ are behind** or **Unfinished round: level**. That line only shows where you stop
 starting again and it is a new session instead: the new game, or none, and **Session
 time** from zero. A round without a single rating
 yet is not a round and gets no line. The game's result never counts toward your
-statistics, and with **Game** set to **None** there is no box.
+statistics, and with **Game** set to **None** or **Territory** there is no box.
 
 Reaching the end ends the session, so once you leave this screen there is nothing to come
 back to: **Learn ▸ Learn with last settings** then starts a new one.

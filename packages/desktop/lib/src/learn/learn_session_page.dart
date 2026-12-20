@@ -519,7 +519,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   // session. Changed only at the commit point, and read only by the strip:
   // nothing that draws, evaluates or records a question looks at it
   // (ADR-0009).
-  TugOfWarState? _game;
+  SessionGame? _game;
 
   // Level Learning: at level 3 the full solution is shown first; the student
   // presses "Hide & type" to memorize it, then types it from an empty field.
@@ -1451,24 +1451,30 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     widget.onParametersChanged(_draftParameters);
     // A game covers a whole session: Extend session with another game than
     // the one played is a new session, its time and game from nothing.
-    final GameChoice played = _game == null
-        ? GameChoice.none
-        : GameChoice.tugOfWar;
+    final GameChoice played = _game?.choice ?? GameChoice.none;
     if (_draftParameters.game != played) {
       _forgetSessionProgress();
     }
     // Extend session goes on with the game it had; a session that starts
-    // here otherwise starts a new one.
+    // here otherwise starts a new one. A new Territory board is laid out
+    // once the draw knows what the session can ask.
     _game = switch (_draftParameters.game) {
       GameChoice.none => null,
-      GameChoice.tugOfWar => _game ?? TugOfWarState.start(),
+      GameChoice.tugOfWar => _game ?? TugOfWarGame(TugOfWarState.start()),
+      GameChoice.territory => _game,
     };
-    _beginDraw();
+    _beginDraw(
+      layOutBoard:
+          _draftParameters.game == GameChoice.territory && _game == null,
+    );
   }
 
   /// Starts drawing the session's cards from [_draftParameters]: for a new
   /// or extended session, and for one whose mode was changed on Continue.
-  void _beginDraw() {
+  ///
+  /// [layOutBoard] starts a Territory game for the questions the session can
+  /// ask now, once the ladder and the order they depend on are in place.
+  void _beginDraw({bool layOutBoard = false}) {
     if (_isLevelLearning) {
       // Seed once for every in-scope unit, then persist the ladder: from here
       // on, levels come exclusively from the ladder (promotion moves one level
@@ -1482,8 +1488,48 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       random: _random,
     );
     _orderPosition = 0;
+    if (layOutBoard) {
+      _game = TerritoryGame(
+        TerritoryState.start(_askableQuestions(widget.statistics)),
+      );
+    }
     _viewMode = _AnswerViewMode.correction;
     _selectNextItem();
+  }
+
+  /// The questions the session can ask at its next draw, from [statistics]
+  /// as the draw reads them: what a Territory board is laid out for.
+  ///
+  /// - Once through: the order's questions that are in the current scope;
+  /// - Endless mode: the questions in the current scope;
+  /// - Drill mode: the active drill pool;
+  /// - Level learning: the active Level-Learning pool.
+  List<SessionItem> _askableQuestions(List<UnitStats> statistics) {
+    return switch (_draftParameters.mode) {
+      SessionMode.onceThrough => () {
+        final Set<SessionItem> inScope = itemsInScope(
+          widget.deck,
+          _draftParameters,
+        ).toSet();
+        return <SessionItem>[
+          for (final SessionItem item in _order)
+            if (inScope.contains(item)) item,
+        ];
+      }(),
+      SessionMode.practice => itemsInScope(widget.deck, _draftParameters),
+      SessionMode.superQuery => activeSuperQueryPool(
+        deck: widget.deck,
+        statistics: statistics,
+        parameters: _draftParameters,
+      ),
+      SessionMode.levelLearning => activeLevelLearningPool(
+        deck: widget.deck,
+        statistics: statistics,
+        levelStatistics: _levelStats,
+        parameters: _draftParameters,
+        entryLevelCap: widget.entryLevelCap,
+      ),
+    };
   }
 
   void _backToSetup() {
@@ -2111,13 +2157,9 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     // The one place a game moves: the rating is committed and recorded, and
     // the game takes it as the learner gave it, so a wrong the ceiling kept
     // out of the statistics is still a wrong (ADR-0009).
-    final TugOfWarState? game = _game;
-    if (game != null) {
-      _game = applyTugOfWar(
-        game,
-        RatedAttempt(question: item, rating: _selectedRating, level: level),
-      );
-    }
+    _game = _game?.apply(
+      RatedAttempt(question: item, rating: _selectedRating, level: level),
+    );
     _sessionSeconds += learningSeconds;
     _selectNextItem(statistics: recorded);
   }
@@ -2561,6 +2603,12 @@ final class _SetupView extends StatelessWidget {
                       messages.message(LearnAnywhereMessage.learnGameTugOfWar),
                     ),
                   ),
+                  DropdownMenuItem<GameChoice>(
+                    value: GameChoice.territory,
+                    child: Text(
+                      messages.message(LearnAnywhereMessage.learnGameTerritory),
+                    ),
+                  ),
                 ],
                 onChanged: onGameChanged,
               ),
@@ -2854,7 +2902,7 @@ final class _SessionView extends StatelessWidget {
 
   /// The session's game, drawn in the strip above the card; null with
   /// Game: None.
-  final TugOfWarState? game;
+  final SessionGame? game;
 
   /// See [LearnSessionPage.animateGames].
   final bool animateGames;
@@ -3425,7 +3473,7 @@ final class _SessionView extends StatelessWidget {
         ),
       ),
     );
-    final TugOfWarState? game = this.game;
+    final SessionGame? game = this.game;
     if (game == null) {
       return card;
     }
@@ -3456,14 +3504,24 @@ final class _SessionView extends StatelessWidget {
                   top: LearnAnywhereTokens.gapSmall,
                   end: LearnAnywhereTokens.gapLarge + LearnAnywhereTokens.gapMedium,
                 ),
-                child: TugOfWarStrip(
-                  key: const Key('learnGameStrip'),
-                  state: game,
-                  viewHeight: constraints.maxHeight,
-                  sizing: gamePictureSize.sizing,
-                  animate: animateGames,
-                  compact: compactGameStrip,
-                ),
+                child: switch (game) {
+                  TugOfWarGame(:final TugOfWarState state) => TugOfWarStrip(
+                    key: const Key('learnGameStrip'),
+                    state: state,
+                    viewHeight: constraints.maxHeight,
+                    sizing: gamePictureSize.sizing,
+                    animate: animateGames,
+                    compact: compactGameStrip,
+                  ),
+                  TerritoryGame(:final TerritoryState state) => TerritoryStrip(
+                    key: const Key('learnGameStrip'),
+                    state: state,
+                    viewHeight: constraints.maxHeight,
+                    sizing: gamePictureSize.sizing,
+                    animate: animateGames,
+                    compact: compactGameStrip,
+                  ),
+                },
               ),
             ),
           ),
@@ -4362,14 +4420,14 @@ final class _CompletionView extends StatelessWidget {
 
   /// The session's game; null with Game: None, which shows no box. Only
   /// summed up here, never changed, so Extend session carries it on.
-  final TugOfWarState? game;
+  final SessionGame? game;
 
   @override
   Widget build(BuildContext context) {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
-    final TugOfWarState? game = this.game;
+    final SessionGame? game = this.game;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(LearnAnywhereTokens.gapLarge),
       child: Column(
@@ -4393,9 +4451,10 @@ final class _CompletionView extends StatelessWidget {
               messages.message(LearnAnywhereMessage.learnExtendSession),
             ),
           ),
-          if (game != null) ...<Widget>[
+          // Territory's box comes with its completion view.
+          if (game case TugOfWarGame(:final TugOfWarState state)) ...<Widget>[
             const SizedBox(height: LearnAnywhereTokens.gapLarge),
-            _TugOfWarSummaryBox(summary: summarizeTugOfWar(game)),
+            _TugOfWarSummaryBox(summary: summarizeTugOfWar(state)),
           ],
         ],
       ),

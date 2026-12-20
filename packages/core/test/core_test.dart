@@ -3000,11 +3000,23 @@ void main() {
       );
     });
 
+    test('Territory round-trips by name too', () {
+      const LearnAnywhereSettings settings = LearnAnywhereSettings(
+        game: GameChoice.territory,
+      );
+      expect(encodeSettings(settings)['game'], 'territory');
+      expect(
+        decodeSettingsJson(encodeSettingsJson(settings)).game,
+        GameChoice.territory,
+      );
+    });
+
     test('a missing or unknown game decodes to none', () {
       expect(const LearnAnywhereSettings().game, GameChoice.none);
       for (final String json in <String>[
         '{"format": "learn-anywhere/settings", "version": 1}',
         '{"format": "learn-anywhere/settings", "version": 1, "game": "x"}',
+        '{"format": "learn-anywhere/settings", "version": 1, "game": "ex"}',
         '{"format": "learn-anywhere/settings", "version": 1, "game": 3}',
       ]) {
         expect(decodeSettingsJson(json).game, GameChoice.none, reason: json);

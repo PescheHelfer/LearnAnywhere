@@ -1,0 +1,589 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:learn_anywhere_core/core.dart';
+import 'package:learn_anywhere_desktop/main.dart';
+import 'package:learn_anywhere_desktop/src/file_operations/desktop_file_picker.dart';
+import 'package:learn_anywhere_desktop/src/learn/learn_session_page.dart';
+import 'package:learn_anywhere_desktop/src/preferences/desktop_prefs.dart';
+import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A [DesktopFilePicker] whose open dialog answers with whatever
+/// [nextOpenPath] holds at the time; every other dialog is cancelled.
+final class _ScriptedFilePicker extends DesktopFilePicker {
+  String? nextOpenPath;
+
+  @override
+  Future<String?> openPath({
+    required String extension,
+    required String typeLabel,
+    String? initialDirectory,
+  }) async => nextOpenPath;
+
+  @override
+  Future<String?> savePath({
+    required String extension,
+    required String typeLabel,
+    required String suggestedName,
+    String? initialDirectory,
+  }) async => null;
+
+  @override
+  Future<String?> pickDirectory({String? initialDirectory}) async => null;
+}
+
+const Key _strip = Key('learnGameStrip');
+const String _gameChangedNote =
+    'The game was changed. Start a new session to play it, or set Game back '
+    'to continue.';
+
+/// The counts line: territories claimed, advancing, contested and neutral.
+String _counts(int claimed, int advancing, int contested, int neutral) =>
+    'Claimed $claimed · Advancing $advancing · Contested $contested · '
+    'Neutral $neutral';
+
+/// The strip reading out [text].
+Finder _readsOut(String text) => find.descendant(
+  of: find.byKey(_strip),
+  matching: find.text(text),
+);
+
+/// Territory on the session screen: the Game field on Practice setup, the
+/// row of territories above the card, and counts that move only on Continue.
+void main() {
+  late DesktopPrefs prefs;
+  late Directory temp;
+  late String settingsPath;
+  late String deckPath;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    prefs = DesktopPrefs(await SharedPreferences.getInstance());
+    prefs.setAutoLoadStats(false);
+    prefs.setAutoSaveStats(false);
+    temp = Directory.systemTemp.createTempSync('la_territory_');
+    settingsPath = p.join(temp.path, 'settings.json');
+    deckPath = p.join(temp.path, 'deck.vok');
+    File(deckPath).writeAsStringSync(encodeDeckJson(_deck(4)));
+    addTearDown(() {
+      if (temp.existsSync()) temp.deleteSync(recursive: true);
+    });
+  });
+
+  /// Once through in the deck's own order unless [mode] says otherwise, so
+  /// every question is predictable. Level learning starts at free recall.
+  void writeSettings(
+    GameChoice game, {
+    SessionMode mode = SessionMode.onceThrough,
+    bool holdBackEveryWrong = false,
+  }) {
+    File(settingsPath).writeAsStringSync(
+      encodeSettingsJson(
+        LearnAnywhereSettings(
+          mode: mode,
+          shuffle: false,
+          game: game,
+          entryLevelCap: kFreeRecallLevel,
+          // A ceiling of 0 keeps every wrong out of the statistics.
+          wrongAnswerCeilingEnabled: holdBackEveryWrong,
+          wrongAnswerCeiling: holdBackEveryWrong ? 0 : 10,
+        ),
+      ),
+    );
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 250));
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await tester.pump();
+  }
+
+  Future<void> settleAfterIo(WidgetTester tester) async {
+    await settle(tester);
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await settle(tester);
+  }
+
+  Future<void> pickMenuItem(
+    WidgetTester tester,
+    String menu,
+    String item,
+  ) async {
+    await tester.tap(find.text(menu).first);
+    await settle(tester);
+    await tester.tap(find.text(item).last);
+    await settleAfterIo(tester);
+  }
+
+  /// Starts a fresh app instance on the shared settings file and loads the
+  /// deck.
+  Future<void> openDeck(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final _ScriptedFilePicker picker = _ScriptedFilePicker();
+    await tester.pumpWidget(
+      LearnAnywhereDesktopApp(
+        key: UniqueKey(),
+        prefs: prefs,
+        filePicker: picker,
+        settingsPath: settingsPath,
+        speechEngine: const UnavailableTtsEngine(),
+      ),
+    );
+    await settleAfterIo(tester);
+    picker.nextOpenPath = deckPath;
+    await pickMenuItem(tester, 'File', 'Load deck...');
+  }
+
+  Future<void> startSession(WidgetTester tester) async {
+    await pickMenuItem(tester, 'Learn', 'Practice setup');
+    await tester.tap(find.text('Start session'));
+    await settleAfterIo(tester);
+    expect(find.text('Check'), findsOneWidget);
+  }
+
+  /// The question on screen (`q1`…`q9`), or null when no card is shown.
+  String? question() {
+    for (var unit = 1; unit <= 9; unit += 1) {
+      final Finder onCard = find.descendant(
+        of: find.byType(LearnSessionPage),
+        matching: find.text('q$unit', findRichText: true),
+      );
+      if (onCard.evaluate().isNotEmpty) {
+        return 'q$unit';
+      }
+    }
+    return null;
+  }
+
+  /// Answers the card on screen ([right] or not) and reveals it, then
+  /// presses each of [keys] (F5–F7), without moving on.
+  Future<void> reveal(
+    WidgetTester tester, {
+    required bool right,
+    List<LogicalKeyboardKey> keys = const <LogicalKeyboardKey>[],
+  }) async {
+    final String asked = question()!;
+    await tester.enterText(
+      find.byType(TextField).first,
+      right ? asked.replaceFirst('q', 'a') : 'nonsense',
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+    await settle(tester);
+    for (final LogicalKeyboardKey key in keys) {
+      await tester.sendKeyEvent(key);
+      await settle(tester);
+    }
+  }
+
+  /// Picks [label] in the Game field of Practice setup.
+  Future<void> chooseGame(WidgetTester tester, String label) async {
+    await tester.tap(find.byType(DropdownButtonFormField<GameChoice>));
+    await settle(tester);
+    await tester.tap(find.text(label).last);
+    await settleAfterIo(tester);
+  }
+
+  /// The Continue button on Practice setup over a session.
+  FilledButton continueButton(WidgetTester tester) => tester.widget<FilledButton>(
+    find.ancestor(
+      of: find.text('Continue'),
+      matching: find.byWidgetPredicate((Widget w) => w is FilledButton),
+    ),
+  );
+
+  Future<void> pressContinue(WidgetTester tester) async {
+    await tester.tap(find.text('Continue'));
+    await settleAfterIo(tester);
+  }
+
+  /// Answers the card on screen: correct for `true`, wrong for `false`,
+  /// *no count* for null, moving on after it.
+  Future<void> answer(WidgetTester tester, bool? right) async {
+    await reveal(
+      tester,
+      right: right ?? false,
+      keys: right == null
+          ? const <LogicalKeyboardKey>[LogicalKeyboardKey.f7]
+          : const <LogicalKeyboardKey>[],
+    );
+    await pressContinue(tester);
+  }
+
+  Future<void> answerAll(WidgetTester tester, List<bool?> right) async {
+    for (final bool? each in right) {
+      await answer(tester, each);
+    }
+  }
+
+  /// The counters the shell holds, as the session page is handed them.
+  List<(int, DirectionStats, DirectionStats)> statistics(WidgetTester tester) =>
+      <(int, DirectionStats, DirectionStats)>[
+        for (final UnitStats stats in tester
+            .widget<LearnSessionPage>(find.byType(LearnSessionPage))
+            .statistics)
+          (stats.index, stats.direction1, stats.direction2),
+      ];
+
+  testWidgets('Territory is offered on Practice setup, remembered, and '
+      'started again by Learn with last settings', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.none);
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await tester.tap(find.byType(DropdownButtonFormField<GameChoice>));
+      await settle(tester);
+      // None, Tug of War, Territory, in that order.
+      final List<double> tops = <double>[
+        for (final String label in <String>['None', 'Tug of War', 'Territory'])
+          tester.getRect(find.text(label).last).top,
+      ];
+      expect(tops, orderedEquals(tops.toList()..sort()));
+      await tester.tap(find.text('Territory').last);
+      await settleAfterIo(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      final Object? saved =
+          (jsonDecode(File(settingsPath).readAsStringSync())
+              as Map<String, Object?>)['game'];
+      expect(saved, 'territory');
+
+      // The next program start.
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Learn with last settings');
+      expect(question(), 'q1');
+      expect(find.byType(TerritoryStrip), findsOneWidget);
+      expect(_readsOut(_counts(0, 0, 0, 4)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Once through: the row shows one territory per question and '
+      'the counts follow correct, wrong and no count on Continue', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      // Not on Practice setup.
+      expect(find.byKey(_strip), findsNothing);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(find.byKey(_strip), findsOneWidget);
+      final Finder row = find.descendant(
+        of: find.byKey(_strip),
+        matching: find.byType(TerritoryRow),
+      );
+      expect(row, findsOneWidget);
+      expect(tester.widget<TerritoryRow>(row).summary.territories, hasLength(4));
+      // Small, the default, above the card.
+      expect(tester.getSize(row).height, 28);
+      expect(
+        tester.getRect(find.byKey(_strip)).bottom,
+        lessThan(tester.getRect(find.byType(TextField).first).top),
+      );
+      expect(_readsOut(_counts(0, 0, 0, 4)), findsOneWidget);
+
+      await answer(tester, true);
+      expect(_readsOut(_counts(1, 0, 0, 3)), findsOneWidget);
+      await answer(tester, false);
+      expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+      // A no count places its question, open: the counts stay.
+      await answer(tester, null);
+      expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('an F5–F7 override counts only as it is continued with', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      // Right, rated actually wrong, then no count, then back: correct.
+      await reveal(
+        tester,
+        right: true,
+        keys: <LogicalKeyboardKey>[
+          LogicalKeyboardKey.f6,
+          LogicalKeyboardKey.f7,
+          LogicalKeyboardKey.f5,
+        ],
+      );
+      expect(_readsOut(_counts(0, 0, 0, 4)), findsOneWidget);
+      await pressContinue(tester);
+      expect(_readsOut(_counts(1, 0, 0, 3)), findsOneWidget);
+
+      // Right, but continued with as actually wrong.
+      await reveal(
+        tester,
+        right: true,
+        keys: <LogicalKeyboardKey>[LogicalKeyboardKey.f6],
+      );
+      expect(_readsOut(_counts(1, 0, 0, 3)), findsOneWidget);
+      await pressContinue(tester);
+      expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a wrong the wrong-answer ceiling keeps out of the statistics '
+      'still counts as wrong', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory, holdBackEveryWrong: true);
+      await openDeck(tester);
+      await startSession(tester);
+      await answer(tester, false);
+      expect(<int>[
+        for (final (int, DirectionStats, DirectionStats) unit
+            in statistics(tester))
+          unit.$2.attempts + unit.$3.attempts,
+      ].fold<int>(0, (int sum, int n) => sum + n), 0);
+      expect(_readsOut(_counts(0, 0, 1, 3)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Endless mode plays Territory by the same rules, a repeat '
+      'never adding territory', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory, mode: SessionMode.practice);
+      await openDeck(tester);
+      await startSession(tester);
+      expect(_readsOut(_counts(0, 0, 0, 4)), findsOneWidget);
+      await answerAll(tester, <bool?>[true, false, null, true]);
+      expect(_readsOut(_counts(2, 0, 1, 1)), findsOneWidget);
+      // The second pass: q1 wrong now, q2 won back.
+      expect(question(), 'q1');
+      await answer(tester, false);
+      expect(_readsOut(_counts(1, 0, 2, 1)), findsOneWidget);
+      await answer(tester, true);
+      expect(_readsOut(_counts(2, 0, 1, 1)), findsOneWidget);
+      expect(
+        tester
+            .widget<TerritoryStrip>(find.byKey(_strip))
+            .state
+            .territories,
+        hasLength(4),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  for (final (SessionMode mode, String name) in <(SessionMode, String)>[
+    (SessionMode.superQuery, 'Drill mode'),
+    (SessionMode.levelLearning, 'Level learning'),
+  ]) {
+    testWidgets('$name plays Territory, and a new session lays the board out '
+        'only for the questions not yet mastered', (WidgetTester tester) async {
+      await tester.runAsync(() async {
+        writeSettings(GameChoice.territory, mode: mode);
+        await openDeck(tester);
+        await startSession(tester);
+        expect(_readsOut(_counts(0, 0, 0, 4)), findsOneWidget);
+        // One correct masters its question, at the default threshold.
+        await answer(tester, true);
+        expect(_readsOut(_counts(1, 0, 0, 3)), findsOneWidget);
+        await answer(tester, false);
+        expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+        await answer(tester, null);
+        expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+
+        // Start new session: three questions are left to master.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await settleAfterIo(tester);
+        await pickMenuItem(tester, 'Learn', 'Practice setup');
+        await tester.tap(find.text('Start new session'));
+        await settleAfterIo(tester);
+        expect(question(), isNotNull);
+        expect(_readsOut(_counts(0, 0, 0, 3)), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    });
+  }
+
+  testWidgets('Extend session keeps the board; another game starts afresh', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool?>[true, false, true, true]);
+      expect(question(), isNull);
+
+      await tester.tap(find.text('Extend session'));
+      await settleAfterIo(tester);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(question(), 'q1');
+      // The same board, its ratings still counted.
+      expect(_readsOut(_counts(3, 0, 1, 0)), findsOneWidget);
+      // A claimed question answered wrong, a wrong one won back.
+      await answer(tester, false);
+      expect(_readsOut(_counts(2, 0, 2, 0)), findsOneWidget);
+      await answer(tester, true);
+      expect(_readsOut(_counts(3, 0, 1, 0)), findsOneWidget);
+      await answerAll(tester, <bool?>[true, true]);
+      expect(question(), isNull);
+
+      // Extend with Tug of War: a new game.
+      await tester.tap(find.text('Extend session'));
+      await settleAfterIo(tester);
+      await chooseGame(tester, 'Tug of War');
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(find.byType(TugOfWarStrip), findsOneWidget);
+      expect(find.byType(TerritoryStrip), findsNothing);
+      await answerAll(tester, <bool?>[true, true, true, true]);
+
+      // Extend with Territory again: a fresh board, not the old one.
+      await tester.tap(find.text('Extend session'));
+      await settleAfterIo(tester);
+      await chooseGame(tester, 'Territory');
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(_readsOut(_counts(0, 0, 0, 4)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Continue stays blocked while the game is changed on Practice '
+      'setup, and the board survives the detour', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool?>[true, false]);
+      expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      for (final String other in <String>['None', 'Tug of War']) {
+        await chooseGame(tester, other);
+        expect(continueButton(tester).onPressed, isNull);
+        expect(find.text(_gameChangedNote), findsOneWidget);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+      await settleAfterIo(tester);
+      expect(question(), isNull);
+
+      await chooseGame(tester, 'Territory');
+      expect(find.text(_gameChangedNote), findsNothing);
+      expect(continueButton(tester).onPressed, isNotNull);
+      await tester.tap(find.text('Continue'));
+      await settleAfterIo(tester);
+      expect(question(), 'q3');
+      expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+      await answer(tester, true);
+      expect(_readsOut(_counts(2, 0, 1, 1)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a compact strip reads the counts line alone', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      tester.view.physicalSize = const Size(1280, 480);
+      await settle(tester);
+      expect(find.byType(TerritoryRow), findsNothing);
+      expect(_readsOut(_counts(0, 0, 0, 4)), findsOneWidget);
+      tester.view.physicalSize = const Size(1280, 800);
+      await settle(tester);
+      expect(find.byType(TerritoryRow), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('nothing about the game reaches the deck or the statistics', (
+    WidgetTester tester,
+  ) async {
+    final String deckBefore = File(deckPath).readAsStringSync();
+
+    /// Plays the four questions with one fixed set of ratings.
+    Future<List<(int, DirectionStats, DirectionStats)>> play(
+      GameChoice game,
+    ) async {
+      writeSettings(game);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool?>[true, false, null, true]);
+      expect(question(), isNull);
+      return statistics(tester);
+    }
+
+    await tester.runAsync(() async {
+      final List<(int, DirectionStats, DirectionStats)> withoutGame =
+          await play(GameChoice.none);
+      final List<(int, DirectionStats, DirectionStats)> withGame = await play(
+        GameChoice.territory,
+      );
+      expect(withoutGame, isNotEmpty);
+      expect(withGame, withoutGame);
+      expect(File(deckPath).readAsStringSync(), deckBefore);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+/// A deck of [count] units asking `qN`, answered by `aN`.
+LearningDeck _deck(int count) {
+  return LearningDeck(
+    mask: const LearningMask(
+      maskId: 'm_new_territory-shell',
+      name: 'Sample',
+      direction1Label: 'Direction 1',
+      direction2Label: 'Direction 2',
+      categories: <CategoryDefinition>[
+        CategoryDefinition(
+          id: 1,
+          name: 'Default',
+          fields: <FieldDefinition>[
+            FieldDefinition(
+              id: 0,
+              name: 'Question',
+              length: 40,
+              equalGroup: 0,
+              role1: FieldRole.question,
+              role2: FieldRole.answer,
+            ),
+            FieldDefinition(
+              id: 1,
+              name: 'Answer',
+              length: 40,
+              equalGroup: 0,
+              role1: FieldRole.answer,
+              role2: FieldRole.question,
+            ),
+          ],
+        ),
+      ],
+    ),
+    units: <LearningUnit>[
+      for (var unit = 1; unit <= count; unit += 1)
+        LearningUnit(
+          categoryId: 1,
+          fields: <int, FieldValue>{
+            0: FieldValue.plain('q$unit'),
+            1: FieldValue.plain('a$unit'),
+          },
+        ),
+    ],
+  );
+}

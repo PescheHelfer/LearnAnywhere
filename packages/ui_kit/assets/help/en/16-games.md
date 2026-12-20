@@ -8,8 +8,8 @@ nothing about your learning.
 ## Choosing a game
 
 On **Practice setup**, the **Game** field next to **Mode** offers **None**, the default,
-and **Tug of War**. With **None** the session screen looks exactly as it would if games
-did not exist.
+**Tug of War** and **Territory**. With **None** the session screen looks exactly as it
+would if games did not exist.
 
 The choice is remembered like the other setup fields: **Learn ▸ Learn with last
 settings** uses it, and so does the next start of the program. A session keeps the game
@@ -18,8 +18,8 @@ it started with. When you change the field on **Practice setup** while a session
 new game, or set the field back; see [Setting up a
 session](06-learning-sessions.md#setting-up-a-session). The other fields don't touch the
 game: changed on **Practice setup**, **Continue** takes them, and the game and its round
-carry on. **Extend session** with another game is a new session too. Tug of War works in
-every mode.
+carry on. **Extend session** with another game is a new session too. Both games work in
+every mode, by the same rules in each.
 
 ## Tug of War
 
@@ -41,6 +41,39 @@ round starts at once, with the rope back in the middle.
 The rope moves when you press **Continue**, not when you pick a rating with `F5`–`F7`:
 until you move on, you can still change your mind.
 
+## Territory
+
+The session's questions are ground to win. When the session starts, the questions it can
+ask are split as evenly as possible over a row of at most ten hexagonal territories: ten
+territories for ten questions or more, one per question below that. In Drill mode and
+Level Learning a question you have already mastered is not one of them.
+
+- A question takes its place in the first territory with room left the first time you
+  rate it, and keeps it for the rest of the session, so the territories fill from left
+  to right in the order you meet the questions.
+- Each question is **correct** or **wrong** by your latest rating, or **open** while no
+  correct or wrong rating has decided it. **No count** leaves it as it was: a question
+  rated **No count** the first time takes its place but stays open.
+- A question you meet again changes its own share and never takes a second place: answer
+  a wrong one correctly and the territory wins it back.
+- As in Tug of War, how you rate a card is what counts, a wrong answer kept out of the
+  statistics by **Wrong-answer ceiling** still counts as wrong, every level of Level
+  Learning counts the same, and nothing moves until you press **Continue**.
+
+Each territory fills green from the top for its correct questions and red from the
+bottom for its wrong ones, with gray for the open ones between. Beneath the row, a line
+counts the territories by their state, for example **Claimed 3 · Advancing 2 · Contested
+1 · Neutral 4**:
+
+- **Claimed**: every question of the territory is correct.
+- **Advancing**: some are correct and the rest open.
+- **Contested**: at least one is wrong. A wrong is never final, so even a territory with
+  every question wrong is contested, not lost.
+- **Neutral**: all are open.
+
+The line counts territories, never questions or attempts, so it is no statistic. A
+session that ends early leaves the territories you never reached gray.
+
 ## The game strip
 
 During the session a strip above the card shows the game. It stays put while the card
@@ -51,6 +84,10 @@ picture stands over the card whether **Options ▸ Centred content frame** is on
 The strip shows a picture of the two teams. Your team, in green, pulls from the right,
 the opponent's from the left, each behind its own line and flag, and the small flag on
 the rope shows where it stands against the dashed marker in the middle.
+
+With **Territory**, the strip shows the row of territories instead, starting at the
+card's left edge, with the line that counts them beneath it. Both change when you press
+**Continue**.
 
 When you press **Continue** the rope slides to its new place. When a round ends, it slides
 on to the line, the winners jump for joy (after a draw the marker in the middle pulses),
@@ -78,24 +115,26 @@ line remains. It starts with a small gauge, a row of dots from the opponent's li
 yours with the rope's place in the colour of the rope's flag, followed by the score, for
 example **Round 3 · 5/10 · Won 2 · Lost 1 · Drawn 0**, with the ratings the round has
 used of its ten. In a narrow window the text shortens to **R3 · 5/10**, followed by the
-trophy, the cross and the equals sign.
+trophy, the cross and the equals sign. With Territory, the compact strip is the line that
+counts the territories.
 
 The game lasts as long as its session. It survives [stepping
 away](06-learning-sessions.md#stepping-away-and-coming-back) and comes back with the
-card, and **Extend session** carries on the same game and the same round. It ends with
-the session, and nothing about it is saved. When the session reaches its end, the game's
-result is shown in a box of its own below **Extend session**; see
+card, and **Extend session** carries on the same game, with the same round or the same
+territories. It ends with the session, and nothing about it is saved. When the session
+reaches its end, Tug of War's result is shown in a box of its own below **Extend
+session**; see
 [Finishing](06-learning-sessions.md#finishing). A session ended any other way, with
 **Start new session** for example, shows no result.
 
 ## Less motion or less picture
 
 **Options ▸ Games...** has two switches and a choice for the strip, described under
-[Settings](11-settings.md#games):
+[Settings](11-settings.md#games). They apply to Tug of War and Territory alike:
 
 - Switch **Animate games** off and the picture jumps to each new position, with no
   sliding and no celebration. It does the same when your operating system is set to turn
-  animations off.
+  animations off. Territory's row changes at once either way.
 - Switch **Compact game strip** on and the strip always shows only its line of text, as
   it does by itself in a small window.
 - Set **Picture size** to **Small**, the default, **Medium** or **Large** for a lower or

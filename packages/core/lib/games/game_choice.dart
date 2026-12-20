@@ -13,4 +13,7 @@ enum GameChoice {
 
   /// Tug of War (`applyTugOfWar`).
   tugOfWar,
+
+  /// Territory (`applyTerritory`).
+  territory,
 }

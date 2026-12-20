@@ -11,7 +11,7 @@ dann `E`).
 |---|---|
 | **Abfragerichtung** | In welche der beiden Richtungen der Maske gefragt wird, oder **Beide**, um sie zu mischen |
 | **Modus** | **Stufenlernen**, **Drill-Modus**, **Endlos-Modus** oder **Einmal durchgehen** — siehe unten |
-| **Spiel** | Neben **Modus**: **Kein**, oder **Tauziehen** für ein kleines Spiel, das auf Ihre Bewertungen reagiert und nichts entscheidet — siehe [Spiele](16-games.md) |
+| **Spiel** | Neben **Modus**: **Kein**, oder **Tauziehen** oder **Eroberung** für ein kleines Spiel, das auf Ihre Bewertungen reagiert und nichts entscheidet — siehe [Spiele](16-games.md) |
 | **Einstiegsstufe** | Nur Stufenlernen — begrenzt, mit wie viel Unterstützung eine neu eingestufte Einheit starten darf; siehe [Stufenlernen](07-level-learning.md) |
 | **Einheiten mischen** | In zufälliger statt in Dateireihenfolge fragen |
 | **Nur schwierige Einheiten ({count})** | Nur die schwierigen Einheiten fragen, jede nur in der Abfragerichtung, in der sie schwierig ist, in jedem Modus; die Zahl zeigt, wie viele es sind — siehe [Nur schwierige Einheiten abfragen](#nur-schwierige-einheiten-abfragen) |
@@ -429,8 +429,8 @@ Das Ende der Sitzung behält die Zeile mit den Zahlen, die Sie über der Karte v
 haben, mit denselben Feldern und denselben Zeitfeldern, so wie sie nach Ihrer letzten
 Antwort standen. Darunter folgen die Meldung und **Sitzung erweitern**.
 
-Mit einem [Spiel](16-games.md) folgt ein eigener Kasten, der den Namen des Spiels trägt,
-zum Beispiel **Spiel: Tauziehen**. Er zeigt **Gewonnene Runden**, **Verlorene Runden**
+Mit [Tauziehen](16-games.md#tauziehen) folgt ein eigener Kasten, der den Namen des
+Spiels trägt, **Spiel: Tauziehen**. Er zeigt **Gewonnene Runden**, **Verlorene Runden**
 und **Unentschiedene Runden**. Wurde die letzte Runde begonnen, aber nicht beendet, fügt
 der Kasten eine Zeile nach der Seite hinzu, auf der das Seil steht: **Unbeendete Runde:
 Sie liegen vorn**, **Unbeendete Runde: Sie liegen hinten** oder **Unbeendete Runde:
@@ -439,7 +439,7 @@ setzt dieselbe Runde von dort aus fort. Wählen Sie vor dem erneuten Start ein a
 **Spiel**, ist es stattdessen eine neue Sitzung: mit dem neuen Spiel oder keinem, und die
 **Sitzungszeit** beginnt bei null. Eine Runde ohne eine einzige Bewertung ist noch
 keine Runde und bekommt keine Zeile. Das Ergebnis des Spiels zählt nie zu Ihrer
-Statistik, und steht **Spiel** auf **Kein**, gibt es keinen Kasten.
+Statistik, und steht **Spiel** auf **Kein** oder **Eroberung**, gibt es keinen Kasten.
 
 Mit dem Ende ist die Sitzung beendet; verlassen Sie diesen Bildschirm, gibt es also nichts,
 wohin Sie zurückkehren könnten: **Lern ▸ Mit letzten Einstellungen lernen** startet dann

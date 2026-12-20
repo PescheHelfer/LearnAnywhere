@@ -8,6 +8,8 @@ export 'engine/engine.dart';
 export 'engine/folder_masks.dart';
 export 'engine/units_change.dart';
 export 'games/game_choice.dart';
+export 'games/session_game.dart';
+export 'games/territory.dart';
 export 'games/tug_of_war.dart';
 export 'i18n/i18n.dart';
 export 'models/local_timestamp.dart';

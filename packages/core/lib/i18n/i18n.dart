@@ -820,6 +820,25 @@ enum LearnAnywhereMessage {
   /// Game option, and the game's name: Tug of War.
   learnGameTugOfWar,
 
+  /// Game option, and the game's name: Territory.
+  learnGameTerritory,
+
+  /// Territory readout: territories claimed (every question correct).
+  /// Placeholder: {count}.
+  gameTerritoryClaimed,
+
+  /// Territory readout: territories advancing (some questions correct, the
+  /// rest open). Placeholder: {count}.
+  gameTerritoryAdvancing,
+
+  /// Territory readout: territories contested (any question wrong).
+  /// Placeholder: {count}.
+  gameTerritoryContested,
+
+  /// Territory readout: territories neutral (every question open).
+  /// Placeholder: {count}.
+  gameTerritoryNeutral,
+
   /// Tug of War readout, the round part. Placeholders: {round} (one-based),
   /// {used} (ratings the round has used), {limit} (the round limit).
   gameTugOfWarRound,
@@ -2338,6 +2357,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnGame: 'Game',
       LearnAnywhereMessage.learnGameNone: 'None',
       LearnAnywhereMessage.learnGameTugOfWar: 'Tug of War',
+      LearnAnywhereMessage.learnGameTerritory: 'Territory',
+      LearnAnywhereMessage.gameTerritoryClaimed: 'Claimed {count}',
+      LearnAnywhereMessage.gameTerritoryAdvancing: 'Advancing {count}',
+      LearnAnywhereMessage.gameTerritoryContested: 'Contested {count}',
+      LearnAnywhereMessage.gameTerritoryNeutral: 'Neutral {count}',
       LearnAnywhereMessage.gameTugOfWarRound: 'Round {round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundShort: 'R{round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundNumber: 'Round {round}',
@@ -3314,6 +3338,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.learnGame: 'Spiel',
       LearnAnywhereMessage.learnGameNone: 'Kein',
       LearnAnywhereMessage.learnGameTugOfWar: 'Tauziehen',
+      LearnAnywhereMessage.learnGameTerritory: 'Eroberung',
+      LearnAnywhereMessage.gameTerritoryClaimed: 'Erobert {count}',
+      LearnAnywhereMessage.gameTerritoryAdvancing: 'Im Vormarsch {count}',
+      LearnAnywhereMessage.gameTerritoryContested: 'Umkämpft {count}',
+      LearnAnywhereMessage.gameTerritoryNeutral: 'Neutral {count}',
       LearnAnywhereMessage.gameTugOfWarRound: 'Runde {round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundShort: 'R{round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundNumber: 'Runde {round}',

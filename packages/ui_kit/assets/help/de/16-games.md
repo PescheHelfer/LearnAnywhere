@@ -8,7 +8,7 @@ endet. Gewinnen oder Verlieren entscheidet nichts über Ihr Lernen.
 ## Ein Spiel wählen
 
 Auf **Übung einrichten** bietet das Feld **Spiel** neben **Modus** die Wahl zwischen
-**Kein**, der Voreinstellung, und **Tauziehen**. Mit **Kein** sieht der
+**Kein**, der Voreinstellung, **Tauziehen** und **Eroberung**. Mit **Kein** sieht der
 Sitzungsbildschirm genau so aus, als gäbe es keine Spiele.
 
 Die Wahl wird gemerkt wie die anderen Einstellungen der Übung: **Lern ▸ Mit letzten
@@ -19,8 +19,8 @@ Sitzung starten** drücken, was das neue Spiel spielt, oder das Feld zurückstel
 [Eine Sitzung einrichten](06-learning-sessions.md#eine-sitzung-einrichten). Die anderen
 Felder berühren das Spiel nicht: Auf **Übung einrichten** geändert, übernimmt sie
 **Fortsetzen**, und das Spiel und seine Runde gehen weiter. **Sitzung erweitern** mit
-einem anderen Spiel ist ebenfalls eine neue Sitzung. Tauziehen funktioniert in jedem
-Modus.
+einem anderen Spiel ist ebenfalls eine neue Sitzung. Beide Spiele funktionieren in jedem
+Modus, in jedem nach denselben Regeln.
 
 ## Tauziehen
 
@@ -44,6 +44,43 @@ mit dem Seil wieder in der Mitte.
 Das Seil bewegt sich, wenn Sie **Weiter** drücken, nicht schon, wenn Sie mit `F5`–`F7`
 eine Bewertung wählen: Bis Sie weitergehen, können Sie es sich noch anders überlegen.
 
+## Eroberung
+
+Die Fragen der Sitzung sind Boden, den es zu gewinnen gilt. Beim Start der Sitzung werden
+die Fragen, die sie stellen kann, so gleichmäßig wie möglich auf eine Reihe von höchstens
+zehn sechseckigen Gebieten verteilt: zehn Gebiete bei zehn Fragen oder mehr, darunter
+eines pro Frage. Im Drill-Modus und beim Stufenlernen gehört eine Frage, die Sie schon
+beherrschen, nicht dazu.
+
+- Eine Frage nimmt ihren Platz im ersten Gebiet mit freiem Platz ein, wenn Sie sie zum
+  ersten Mal bewerten, und behält ihn für den Rest der Sitzung. So füllen sich die Gebiete
+  von links nach rechts, in der Reihenfolge, in der Ihnen die Fragen begegnen.
+- Jede Frage ist nach Ihrer letzten Bewertung **richtig** oder **falsch**, oder **offen**,
+  solange keine richtige oder falsche Bewertung über sie entschieden hat. **Nicht
+  zählen** lässt sie, wie sie war: Eine Frage, die Sie beim ersten Mal mit **Nicht
+  zählen** bewerten, nimmt ihren Platz ein, bleibt aber offen.
+- Eine Frage, der Sie wieder begegnen, ändert ihren eigenen Anteil und nimmt nie einen
+  zweiten Platz ein: Beantworten Sie eine falsche richtig, gewinnt das Gebiet sie zurück.
+- Wie beim Tauziehen zählt, wie Sie eine Karte bewerten; eine falsche Antwort, die
+  **Falsch-Antworten begrenzen** aus der Statistik heraushält, zählt trotzdem als falsch;
+  beim Stufenlernen zählt jede Stufe gleich; und nichts bewegt sich, bevor Sie
+  **Weiter** drücken.
+
+Jedes Gebiet füllt sich von oben grün mit seinen richtigen Fragen und von unten rot mit
+seinen falschen, dazwischen grau mit den offenen. Unter der Reihe zählt eine Zeile die
+Gebiete nach ihrem Zustand, zum Beispiel **Erobert 3 · Im Vormarsch 2 · Umkämpft 1 ·
+Neutral 4**:
+
+- **Erobert**: Jede Frage des Gebiets ist richtig.
+- **Im Vormarsch**: Einige sind richtig, die übrigen offen.
+- **Umkämpft**: Mindestens eine ist falsch. Eine falsche Antwort ist nie endgültig,
+  darum ist selbst ein Gebiet, dessen Fragen alle falsch sind, umkämpft und nicht
+  verloren.
+- **Neutral**: Alle sind offen.
+
+Die Zeile zählt Gebiete, nie Fragen oder Versuche; sie ist also keine Statistik. Endet
+eine Sitzung früh, bleiben die Gebiete, die Sie nie erreicht haben, grau.
+
 ## Die Spielleiste
 
 Während der Sitzung zeigt eine Leiste über der Karte das Spiel. Sie bleibt stehen,
@@ -56,6 +93,10 @@ Die Leiste zeigt ein Bild der beiden Mannschaften. Ihre Mannschaft, in Grün, zi
 rechts, die gegnerische von links, jede hinter ihrer eigenen Linie und Fahne, und die
 kleine Fahne am Seil zeigt, wo es gegenüber der gestrichelten Markierung in der Mitte
 steht.
+
+Mit **Eroberung** zeigt die Leiste stattdessen die Reihe der Gebiete, beginnend am linken
+Rand der Karte, darunter die Zeile, die sie zählt. Beide ändern sich, wenn Sie **Weiter**
+drücken.
 
 Drücken Sie **Weiter**, gleitet das Seil an seinen neuen Platz. Endet eine Runde, gleitet
 es weiter bis zur Linie, die Sieger springen vor Freude (nach einem Unentschieden pulsiert
@@ -86,24 +127,28 @@ Reihe von Punkten von der Linie der Gegner bis zu Ihrer, auf der die Stelle des 
 der Farbe der Seilfahne leuchtet, gefolgt vom Spielstand, zum Beispiel **Runde 3 · 5/10
 · Gewonnen 2 · Verloren 1 · Unentschieden 0**, mit den Bewertungen, die die Runde von
 ihren zehn verbraucht hat. In einem schmalen Fenster verkürzt sich der Text auf **R3 ·
-5/10**, gefolgt von Pokal, Kreuz und Gleichheitszeichen.
+5/10**, gefolgt von Pokal, Kreuz und Gleichheitszeichen. Mit Eroberung ist die kompakte
+Leiste die Zeile, die die Gebiete zählt.
 
 Das Spiel dauert so lange wie seine Sitzung. Es übersteht das
 [Unterbrechen](06-learning-sessions.md#unterbrechen-und-weitermachen), kehrt mit der
-Karte zurück, und **Sitzung erweitern** setzt dasselbe Spiel und dieselbe Runde fort. Es
-endet mit der Sitzung, und nichts davon wird gespeichert. Erreicht die Sitzung ihr Ende,
-steht das Ergebnis des Spiels in einem eigenen Kasten unter **Sitzung erweitern**; siehe
+Karte zurück, und **Sitzung erweitern** setzt dasselbe Spiel fort, mit derselben Runde
+oder denselben Gebieten. Es endet mit der Sitzung, und nichts davon wird gespeichert.
+Erreicht die Sitzung ihr Ende, steht das Ergebnis des Tauziehens in einem eigenen Kasten
+unter **Sitzung erweitern**; siehe
 [Abschluss](06-learning-sessions.md#abschluss). Eine Sitzung, die anders endet, etwa mit
 **Neue Sitzung starten**, zeigt kein Ergebnis.
 
 ## Weniger Bewegung, weniger Bild
 
 **Optionen ▸ Spiele...** hat zwei Schalter und eine Auswahl für die Leiste, beschrieben
-unter [Einstellungen](11-settings.md#spiele):
+unter [Einstellungen](11-settings.md#spiele). Sie gelten für Tauziehen und Eroberung
+gleichermaßen:
 
 - Schalten Sie **Spiele animieren** aus, springt das Bild zu jeder neuen Stellung, ohne
   Gleiten und ohne Feier. Dasselbe tut es, wenn Ihr Betriebssystem so eingestellt ist,
-  dass es Animationen abschaltet.
+  dass es Animationen abschaltet. Die Reihe der Eroberung ändert sich so oder so
+  sofort.
 - Schalten Sie **Kompakte Spielleiste** ein, zeigt die Leiste immer nur ihre Textzeile,
   so wie sie es in einem kleinen Fenster von selbst tut.
 - Stellen Sie **Bildgröße** auf **Klein**, die Voreinstellung, **Mittel** oder **Groß**
