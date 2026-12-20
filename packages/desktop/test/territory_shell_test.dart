@@ -511,6 +511,50 @@ void main() {
     });
   });
 
+  testWidgets('the strip keeps to the card\'s edges, and a scrolling '
+      'multi-field card does not move it', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      File(deckPath).writeAsStringSync(encodeDeckJson(_tallDeck()));
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      tester.view.physicalSize = const Size(1280, 680);
+      await settle(tester);
+
+      final Finder row = find.descendant(
+        of: find.byKey(_strip),
+        matching: find.byType(TerritoryRow),
+      );
+      expect(row, findsOneWidget);
+      expect(tester.getSize(row).height, 28);
+      final Rect strip = tester.getRect(find.byKey(_strip));
+      final Rect pills = tester.getRect(find.byKey(const Key('learnStatPills')));
+      // The row starts where the card's content starts.
+      expect(strip.left, pills.left);
+      expect(tester.getRect(row).left, strip.left);
+      expect(
+        find.descendant(of: find.byKey(_strip), matching: find.byType(ColoredBox)),
+        findsNothing,
+      );
+
+      final Finder field = find.byType(TextField).first;
+      final double fieldTop = tester.getRect(field).top;
+      expect(find.byType(TextField), findsNWidgets(12));
+      await tester.drag(
+        find
+            .ancestor(of: field, matching: find.byType(SingleChildScrollView))
+            .first,
+        const Offset(0, -300),
+      );
+      await settle(tester);
+      // The card moved under the strip; the strip did not.
+      expect(tester.getRect(field).top, lessThan(fieldTop));
+      expect(tester.getRect(find.byKey(_strip)), strip);
+      expect(tester.getSize(row).height, 28);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('nothing about the game reaches the deck or the statistics', (
     WidgetTester tester,
   ) async {
@@ -582,6 +626,58 @@ LearningDeck _deck(int count) {
           fields: <int, FieldValue>{
             0: FieldValue.plain('q$unit'),
             1: FieldValue.plain('a$unit'),
+          },
+        ),
+    ],
+  );
+}
+
+
+/// A deck of four units with twelve answer fields each, a card taller than
+/// the session view.
+LearningDeck _tallDeck() {
+  final LearningDeck deck = _deck(4);
+  const int answers = 12;
+  return LearningDeck(
+    mask: LearningMask(
+      maskId: deck.mask.maskId,
+      name: deck.mask.name,
+      direction1Label: deck.mask.direction1Label,
+      direction2Label: deck.mask.direction2Label,
+      categories: <CategoryDefinition>[
+        CategoryDefinition(
+          id: 1,
+          name: 'Default',
+          fields: <FieldDefinition>[
+            const FieldDefinition(
+              id: 0,
+              name: 'Question',
+              length: 40,
+              equalGroup: 0,
+              role1: FieldRole.question,
+              role2: FieldRole.answer,
+            ),
+            for (var field = 1; field <= answers; field += 1)
+              FieldDefinition(
+                id: field,
+                name: 'Answer $field',
+                length: 40,
+                equalGroup: field,
+                role1: FieldRole.answer,
+                role2: FieldRole.question,
+              ),
+          ],
+        ),
+      ],
+    ),
+    units: <LearningUnit>[
+      for (var unit = 1; unit <= 4; unit += 1)
+        LearningUnit(
+          categoryId: 1,
+          fields: <int, FieldValue>{
+            0: FieldValue.plain('q$unit'),
+            for (var field = 1; field <= answers; field += 1)
+              field: FieldValue.plain('a$unit'),
           },
         ),
     ],

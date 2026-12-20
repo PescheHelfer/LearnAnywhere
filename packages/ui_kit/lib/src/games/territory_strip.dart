@@ -1,20 +1,21 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:learn_anywhere_core/core.dart';
 
 import '../i18n/learn_anywhere_localizations.dart';
 import 'game_palette.dart';
 import 'game_strip.dart';
+import 'territory_row.dart';
 
 /// The game strip of Territory: draws whatever [state] it is handed, and
 /// reads nothing back (ADR-0009).
 ///
-/// With room, the row of territories ([TerritoryRow]) with the counts line
-/// ([TerritoryReadout]) beneath it; in a short or narrow session view, or
-/// when told to be [compact], the counts line alone (see [GameStripSizing]).
-/// Takes the same parameters as the Tug of War strip, so every shell places
-/// either the same way.
+/// With room, the row of territories ([TerritoryRow]) at a fixed picture
+/// size, with the counts line ([TerritoryReadout]) beneath it. A strip too
+/// narrow for the row first narrows its gaps, then steps down a size; below
+/// Small, in a view too short, or when told to be [compact], it shows the
+/// [TerritoryCompactLine] instead (see [GameStripSizing]). Takes the same
+/// parameters as the Tug of War strip, so every shell places either the
+/// same way.
 class TerritoryStrip extends StatelessWidget {
   /// Creates the strip for [state], in a session view [viewHeight] tall.
   const TerritoryStrip({
@@ -39,172 +40,37 @@ class TerritoryStrip extends StatelessWidget {
   /// row snaps for now either way.
   final bool animate;
 
-  /// Whether to show the counts line alone however much room there is.
+  /// Whether to show the compact line however much room there is.
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final TerritorySummary summary = summarizeTerritory(state);
+    final int count = summary.territories.length;
     return GameStrip(
       viewHeight: viewHeight,
       sizing: sizing,
       compact: compact,
+      minPictureWidth: (double height) =>
+          TerritoryRowLayout.minWidth(count, height),
       picture: Align(
         alignment: AlignmentDirectional.centerStart,
         child: ExcludeSemantics(child: TerritoryRow(summary: summary)),
       ),
       readout: TerritoryReadout(summary: summary),
-      compactLine: TerritoryReadout(summary: summary),
+      compactLine: TerritoryCompactLine(summary: summary),
     );
   }
 }
 
-/// The territories in one row from the start edge, each a pointy-topped
-/// hexagon as tall as the space it is given: green from the top for its
-/// correct questions, red from the bottom for its wrong ones, the neutral
-/// gray between, and an outline in the text colour.
-class TerritoryRow extends StatelessWidget {
-  /// Creates the row of [summary]'s territories.
-  const TerritoryRow({super.key, required this.summary});
-
-  /// The board, summed up.
-  final TerritorySummary summary;
-
-  /// The gap between two territories.
-  static const double gap = 6;
-
-  /// A hexagon's width per unit of its height.
-  static final double widthPerHeight = math.sqrt(3) / 2;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final int count = summary.territories.length;
-        final double height = constraints.maxHeight;
-        final double natural = count == 0
-            ? 0
-            : count * height * widthPerHeight + (count - 1) * gap;
-        return CustomPaint(
-          size: Size(math.min(natural, constraints.maxWidth), height),
-          painter: _TerritoryRowPainter(
-            territories: summary.territories,
-            palette: LearnAnywhereGamePalette.of(theme),
-            line: theme.colorScheme.onSurface,
-          ),
-        );
-      },
-    );
-  }
-}
-
-final class _TerritoryRowPainter extends CustomPainter {
-  const _TerritoryRowPainter({
-    required this.territories,
-    required this.palette,
-    required this.line,
-  });
-
-  final List<TerritoryFigures> territories;
-  final LearnAnywhereGamePalette palette;
-
-  /// The outline's colour (the text colour).
-  final Color line;
-
-  static const double _outline = 1.5;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final int count = territories.length;
-    if (count == 0) {
-      return;
-    }
-    // Inset by half the outline, so the stroke stays inside the row.
-    const double inset = _outline / 2;
-    final double height = size.height - 2 * inset;
-    // A row wider than the strip narrows its hexagons rather than overflow.
-    final double width = math.min(
-      height * TerritoryRow.widthPerHeight,
-      (size.width - 2 * inset - (count - 1) * TerritoryRow.gap) / count,
-    );
-    if (width <= 0 || height <= 0) {
-      return;
-    }
-    for (var i = 0; i < count; i += 1) {
-      final TerritoryFigures figures = territories[i];
-      final Rect box = Rect.fromLTWH(
-        inset + i * (width + TerritoryRow.gap),
-        inset,
-        width,
-        height,
-      );
-      final Path hexagon = _hexagon(box);
-      canvas
-        ..save()
-        ..clipPath(hexagon);
-      final double green = box.height * figures.correct / figures.places;
-      final double red = box.height * figures.wrong / figures.places;
-      canvas
-        ..drawRect(box, Paint()..color = palette.neutral)
-        ..drawRect(
-          Rect.fromLTWH(box.left, box.top, box.width, green),
-          Paint()..color = palette.learner,
-        )
-        ..drawRect(
-          Rect.fromLTWH(box.left, box.bottom - red, box.width, red),
-          Paint()..color = palette.opponent,
-        )
-        ..restore()
-        ..drawPath(
-          hexagon,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = _outline
-            ..strokeJoin = StrokeJoin.round
-            ..color = line,
-        );
-    }
-  }
-
-  /// A pointy-topped hexagon filling [box].
-  static Path _hexagon(Rect box) {
-    final double quarter = box.height / 4;
-    return Path()
-      ..moveTo(box.center.dx, box.top)
-      ..lineTo(box.right, box.top + quarter)
-      ..lineTo(box.right, box.bottom - quarter)
-      ..lineTo(box.center.dx, box.bottom)
-      ..lineTo(box.left, box.bottom - quarter)
-      ..lineTo(box.left, box.top + quarter)
-      ..close();
-  }
-
-  @override
-  bool shouldRepaint(_TerritoryRowPainter old) =>
-      old.palette != palette ||
-      old.line != line ||
-      !_sameFigures(old.territories, territories);
-
-  static bool _sameFigures(List<TerritoryFigures> a, List<TerritoryFigures> b) {
-    if (a.length != b.length) {
-      return false;
-    }
-    for (var i = 0; i < a.length; i += 1) {
-      if (a[i].places != b[i].places ||
-          a[i].correct != b[i].correct ||
-          a[i].wrong != b[i].wrong) {
-        return false;
-      }
-    }
-    return true;
-  }
-}
-
-/// The board counted by territory state in one line, "Claimed 3 · Advancing
-/// 2 · Contested 1 · Neutral 4": territories, never questions or attempts.
-/// Zero counts are shown, so the line does not jump. A strip too narrow for
-/// it shrinks it rather than overflow.
+/// The board counted by territory state in one line: territories, never
+/// questions or attempts. Zero counts are shown, so the line does not jump.
+///
+/// The long form, "Claimed 3 · Advancing 2 · Contested 1 · Neutral 4", where
+/// it fits; otherwise the short form, a hexagon per state like the
+/// territories with its count, each read out in words to a screen reader.
+/// Icons from the bundled Material font, never text glyphs. The text follows
+/// the zoom.
 class TerritoryReadout extends StatelessWidget {
   /// Creates the counts line of [summary].
   const TerritoryReadout({super.key, required this.summary});
@@ -214,24 +80,143 @@ class TerritoryReadout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
-      context,
+    final TextStyle style = gameReadoutStyle(context);
+    final String long = _countWords(
+      LearnAnywhereLocalizations.of(context),
+      summary,
+    ).join(' · ');
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final Widget line = _fits(context, long, style, constraints.maxWidth)
+            ? Text(long, style: style, maxLines: 1)
+            // Shrinks as a last resort rather than overflow: the narrowest
+            // strip at a high zoom outgrows even the short form.
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: _IconCounts(summary: summary),
+              );
+        return Align(alignment: AlignmentDirectional.centerStart, child: line);
+      },
     );
-    String count(LearnAnywhereMessage key, int value) =>
-        messages.message(key).replaceAll('{count}', '$value');
-    final String line = <String>[
-      count(LearnAnywhereMessage.gameTerritoryClaimed, summary.claimed),
-      count(LearnAnywhereMessage.gameTerritoryAdvancing, summary.advancing),
-      count(LearnAnywhereMessage.gameTerritoryContested, summary.contested),
-      count(LearnAnywhereMessage.gameTerritoryNeutral, summary.neutral),
-    ].join(' · ');
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(line, style: gameReadoutStyle(context), maxLines: 1),
+  }
+}
+
+/// The compact strip of Territory: the board's territories in miniature
+/// ([TerritoryMiniRow]), then the counts line ([TerritoryReadout]), long
+/// where it fits, short otherwise.
+///
+/// The mini row is sized from the readout text, so it follows the zoom,
+/// shrinks only where it would take more than half the line, and a screen
+/// reader skips it: the row it stands in for is not read out
+/// either.
+class TerritoryCompactLine extends StatelessWidget {
+  /// Creates the compact line of [summary].
+  const TerritoryCompactLine({super.key, required this.summary});
+
+  /// The board, summed up.
+  final TerritorySummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final double height = gameReadoutStyle(context).fontSize! * 1.3;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) => Row(
+        children: <Widget>[
+          // Never more than half the line: in the narrowest strip at a high
+          // zoom the mini row shrinks rather than crowd the counts out.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: ExcludeSemantics(
+                child: TerritoryMiniRow(summary: summary, height: height),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: TerritoryReadout(summary: summary)),
+        ],
       ),
     );
   }
+}
+
+/// "Claimed 3", "Advancing 2", "Contested 1" and "Neutral 4" for [summary].
+List<String> _countWords(
+  LearnAnywhereLocalizations messages,
+  TerritorySummary summary,
+) {
+  String count(LearnAnywhereMessage key, int value) =>
+      messages.message(key).replaceAll('{count}', '$value');
+  return <String>[
+    count(LearnAnywhereMessage.gameTerritoryClaimed, summary.claimed),
+    count(LearnAnywhereMessage.gameTerritoryAdvancing, summary.advancing),
+    count(LearnAnywhereMessage.gameTerritoryContested, summary.contested),
+    count(LearnAnywhereMessage.gameTerritoryNeutral, summary.neutral),
+  ];
+}
+
+/// The short form: per state a hexagon coloured like the territories in
+/// it, with its count, labelled in words for screen readers. Claimed is a
+/// filled green hexagon, advancing a green outline, contested a filled red
+/// one and neutral a filled gray one.
+class _IconCounts extends StatelessWidget {
+  const _IconCounts({required this.summary});
+
+  final TerritorySummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle style = gameReadoutStyle(context);
+    final LearnAnywhereGamePalette palette = LearnAnywhereGamePalette.of(
+      Theme.of(context),
+    );
+    final List<String> words = _countWords(
+      LearnAnywhereLocalizations.of(context),
+      summary,
+    );
+    final double iconSize = style.fontSize! * 1.25;
+    final List<(IconData, Color, int)> states = <(IconData, Color, int)>[
+      (Icons.hexagon, palette.learner, summary.claimed),
+      (Icons.hexagon_outlined, palette.learner, summary.advancing),
+      (Icons.hexagon, palette.opponent, summary.contested),
+      (Icons.hexagon, palette.neutral, summary.neutral),
+    ];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (var i = 0; i < states.length; i += 1)
+          Semantics(
+            label: words[i],
+            excludeSemantics: true,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(states[i].$1, size: iconSize, color: states[i].$2),
+                  const SizedBox(width: 2),
+                  Text('${states[i].$3}', style: style, maxLines: 1),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Whether [text] in [style] fits on one line [width] wide.
+bool _fits(BuildContext context, String text, TextStyle style, double width) {
+  final TextPainter painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final bool fits = painter.width <= width;
+  painter.dispose();
+  return fits;
 }

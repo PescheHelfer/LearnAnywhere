@@ -94,17 +94,33 @@ final class GameStripSizing {
 
   /// The picture's height in a strip [width] wide, in a session view
   /// [viewHeight] tall, or null when the strip is compact: because it is
-  /// told to be, too narrow at the zoom in [context], or too short.
+  /// told to be, too narrow, or too short.
+  ///
+  /// A picture that needs a certain width at each height says so with
+  /// [minPictureWidth]: the largest size the view is tall enough for and
+  /// the strip wide enough for wins, so a narrowing strip steps the picture
+  /// down a size before it turns compact. Without it, every size shows down
+  /// to [narrowWidth] at the zoom in [context], and the picture narrows
+  /// itself to fit.
   double? pictureHeightIn(
     BuildContext context, {
     required double width,
     required double viewHeight,
     bool compact = false,
+    double Function(double height)? minPictureWidth,
   }) {
-    if (compact || width < LearnAnywhereZoom.scaleBox(context, narrowWidth)) {
+    if (compact) {
       return null;
     }
-    return pictureHeight(viewHeight);
+    final double Function(double height) minWidth =
+        minPictureWidth ??
+        (double _) => LearnAnywhereZoom.scaleBox(context, narrowWidth);
+    for (GameStripSizing? size = this; size != null; size = size.smaller) {
+      if (viewHeight >= size.minViewHeight && width >= minWidth(size.height)) {
+        return size.height;
+      }
+    }
+    return null;
   }
 }
 
@@ -128,6 +144,7 @@ class GameStrip extends StatelessWidget {
     required this.viewHeight,
     this.sizing = GameStripSizing.small,
     this.compact = false,
+    this.minPictureWidth,
   });
 
   /// The game's picture, drawn into whatever height [sizing] gives it.
@@ -149,6 +166,11 @@ class GameStrip extends StatelessWidget {
   /// learner's own choice, for less picture.
   final bool compact;
 
+  /// The width the picture needs at each height, when it cannot narrow
+  /// itself into any strip wider than [GameStripSizing.narrowWidth]; see
+  /// [GameStripSizing.pictureHeightIn].
+  final double Function(double height)? minPictureWidth;
+
   static const EdgeInsets _padding = EdgeInsets.symmetric(vertical: 4);
 
   @override
@@ -160,6 +182,7 @@ class GameStrip extends StatelessWidget {
           width: constraints.maxWidth,
           viewHeight: viewHeight,
           compact: compact,
+          minPictureWidth: minPictureWidth,
         );
         if (height == null) {
           return Padding(
