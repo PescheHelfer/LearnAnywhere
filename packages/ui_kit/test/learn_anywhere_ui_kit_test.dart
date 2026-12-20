@@ -402,6 +402,8 @@ void main() {
       required double surface,
       required double maxWidth,
       bool enabled = true,
+      AlignmentDirectional alignment = AlignmentDirectional.center,
+      TextDirection textDirection = TextDirection.ltr,
     }) async {
       tester.view.physicalSize = Size(surface, 400);
       tester.view.devicePixelRatio = 1.0;
@@ -410,13 +412,17 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: ContentFrame(
-              maxWidth: maxWidth,
-              enabled: enabled,
-              // A child that takes everything it is offered, so its rect IS
-              // the frame's rect and the margins are what is left over.
-              child: const SizedBox.expand(
-                child: ColoredBox(color: Color(0xFF000000), key: childKey),
+            body: Directionality(
+              textDirection: textDirection,
+              child: ContentFrame(
+                maxWidth: maxWidth,
+                enabled: enabled,
+                alignment: alignment,
+                // A child that takes everything it is offered, so its rect IS
+                // the frame's rect and the margins are what is left over.
+                child: const SizedBox.expand(
+                  child: ColoredBox(color: Color(0xFF000000), key: childKey),
+                ),
               ),
             ),
           ),
@@ -474,7 +480,11 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      Future<void> pumpAt(double surface, {bool enabled = true}) async {
+      Future<void> pumpAt(
+        double surface, {
+        bool enabled = true,
+        AlignmentDirectional alignment = AlignmentDirectional.center,
+      }) async {
         tester.view.physicalSize = Size(surface, 400);
         await tester.pumpWidget(
           MaterialApp(
@@ -482,6 +492,7 @@ void main() {
               body: ContentFrame(
                 maxWidth: 900,
                 enabled: enabled,
+                alignment: alignment,
                 child: const _Counter(key: childKey),
               ),
             ),
@@ -505,9 +516,12 @@ void main() {
         expect(find.text('1'), findsOneWidget, reason: 'at $surface');
       }
 
-      // Switching centring off and on again keeps it too, at either width.
+      // Switching centring off and on again keeps it too, at either width,
+      // and so does moving the frame to the start edge and back.
       for (final double surface in <double>[1600, 700]) {
         await pumpAt(surface, enabled: false);
+        await pumpAt(surface);
+        await pumpAt(surface, alignment: AlignmentDirectional.centerStart);
         await pumpAt(surface);
         expect(
           tester.state(find.byKey(childKey)),
@@ -515,6 +529,43 @@ void main() {
           reason: 'after toggling the frame at $surface',
         );
       }
+    });
+
+    testWidgets('keeps its width at the start edge when aligned there',
+        (WidgetTester tester) async {
+      await pumpFrame(
+        tester,
+        surface: 1600,
+        maxWidth: 900,
+        alignment: AlignmentDirectional.centerStart,
+      );
+      Rect child = tester.getRect(find.byKey(childKey));
+      expect(child.left, 0);
+      expect(child.width, 900);
+      expect(child.height, 400);
+
+      // The start edge follows the reading direction.
+      await pumpFrame(
+        tester,
+        surface: 1600,
+        maxWidth: 900,
+        alignment: AlignmentDirectional.centerStart,
+        textDirection: TextDirection.rtl,
+      );
+      child = tester.getRect(find.byKey(childKey));
+      expect(child.left, 700);
+      expect(child.right, 1600);
+
+      // Below its width it steps out of the way, like the centred frame.
+      await pumpFrame(
+        tester,
+        surface: 700,
+        maxWidth: 900,
+        alignment: AlignmentDirectional.centerStart,
+      );
+      child = tester.getRect(find.byKey(childKey));
+      expect(child.left, 0);
+      expect(child.width, 700);
     });
 
     testWidgets('takes the whole surface when switched off',

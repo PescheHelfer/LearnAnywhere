@@ -25,7 +25,9 @@ belongs to the program, whichever way it was installed. German: **Willkommen**.
 are copied out for the learner to practise. Once copied they are an ordinary deck and
 mask of the learner's, with statistics and flags of their own. German: **Beispiele**.
 
-**Content frame** — the centred, width-limited box a screen's content sits in. Not the
+**Content frame** — the width-limited box a screen's content sits in: centred when
+**Centred content frame** is on, otherwise held at the window's start (session and Unit
+Editor only; every other screen then spans the window). Not the
 mask, which sits inside it. Not the window, which the frame sits inside in turn. German:
 **Inhaltsrahmen**.
 

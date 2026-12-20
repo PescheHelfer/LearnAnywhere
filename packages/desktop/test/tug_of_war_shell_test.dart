@@ -12,6 +12,7 @@ import 'package:learn_anywhere_desktop/src/learn/learn_session_page.dart';
 import 'package:learn_anywhere_desktop/src/lexicon/lexicon_page.dart';
 import 'package:learn_anywhere_desktop/src/mask_editor/mask_editor_page.dart';
 import 'package:learn_anywhere_desktop/src/preferences/desktop_prefs.dart';
+import 'package:learn_anywhere_desktop/src/statistics/statistics_page.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -158,6 +159,10 @@ void main() {
     await settleAfterIo(tester);
     expect(find.text('Check'), findsOneWidget);
   }
+
+  /// The deck-derived frame width, as the shell hands it to the frame.
+  double frameWidth(WidgetTester tester) =>
+      tester.widget<ContentFrame>(find.byType(ContentFrame).last).maxWidth;
 
   /// The question on screen (`q1`…`q9`), or null when no card is shown.
   String? question() {
@@ -846,44 +851,46 @@ void main() {
     });
   });
 
-  testWidgets('a session in the centred content frame survives the window '
-      'narrowing below the frame and widening past it again', (
-    WidgetTester tester,
-  ) async {
-    await tester.runAsync(() async {
-      prefs.setContentFrameEnabled(true);
-      writeSettings(GameChoice.tugOfWar);
-      await openDeck(tester);
-      tester.view.physicalSize = const Size(1800, 800);
-      await settle(tester);
-      await startSession(tester);
-      await reveal(tester, right: true);
-      await pressContinue(tester);
-      final String? asked = question();
-      expect(asked, 'q2');
-
-      final double frame = tester
-          .widget<LearnSessionPage>(find.byType(LearnSessionPage))
-          .contentFrameWidth!;
-      // One window either side of the frame, or the test proves nothing.
-      // The deck is narrower than the wide window, or the test proves nothing.
-      expect(frame, lessThan(1800 - 200));
-      for (final double width in <double>[frame - 150, 1800]) {
-        tester.view.physicalSize = Size(width, 800);
+  // With centring off the session is framed too, held at the window's start.
+  for (final bool centred in <bool>[true, false]) {
+    testWidgets('a session ${centred ? 'in the centred' : 'at the start-held'} '
+        'content frame survives the window narrowing below the frame and '
+        'widening past it again', (
+      WidgetTester tester,
+    ) async {
+      await tester.runAsync(() async {
+        prefs.setContentFrameEnabled(centred);
+        writeSettings(GameChoice.tugOfWar);
+        await openDeck(tester);
+        tester.view.physicalSize = const Size(1800, 800);
         await settle(tester);
-        expect(question(), asked, reason: 'at a $width-wide window');
-        expect(find.text('Check'), findsOneWidget, reason: 'at $width');
-        expect(find.byKey(_strip), findsOneWidget, reason: 'at $width');
-        expect(find.text('Start session'), findsNothing, reason: 'at $width');
-        expect(
-          find.byKey(_pills),
-          findsOneWidget,
-          reason: 'the session, not its setup, at $width',
-        );
-      }
-      expect(tester.takeException(), isNull);
+        await startSession(tester);
+        await reveal(tester, right: true);
+        await pressContinue(tester);
+        final String? asked = question();
+        expect(asked, 'q2');
+
+        final double frame = frameWidth(tester);
+        // One window either side of the frame, or the test proves nothing.
+        // The deck is narrower than the wide window, or the test proves nothing.
+        expect(frame, lessThan(1800 - 200));
+        for (final double width in <double>[frame - 150, 1800]) {
+          tester.view.physicalSize = Size(width, 800);
+          await settle(tester);
+          expect(question(), asked, reason: 'at a $width-wide window');
+          expect(find.text('Check'), findsOneWidget, reason: 'at $width');
+          expect(find.byKey(_strip), findsOneWidget, reason: 'at $width');
+          expect(find.text('Start session'), findsNothing, reason: 'at $width');
+          expect(
+            find.byKey(_pills),
+            findsOneWidget,
+            reason: 'the session, not its setup, at $width',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
     });
-  });
+  }
 
   // The other stateful screens under the frame hold their edits in State too:
   // an unsaved unit, a mask being changed, a Lexicon search being typed.
@@ -958,9 +965,7 @@ void main() {
         tester.view.physicalSize = const Size(1800, 800);
         await settle(tester);
 
-        final double frame = tester
-            .widget<LearnSessionPage>(find.byType(LearnSessionPage))
-            .contentFrameWidth!;
+        final double frame = frameWidth(tester);
         // The deck is narrower than the window, or the test proves nothing.
         expect(frame, lessThan(1800 - 200));
         final Rect strip = tester.getRect(find.byKey(_strip));
@@ -987,6 +992,95 @@ void main() {
       });
     });
   }
+
+  /// Fails unless every text, button and field on [page] ends by [right].
+  void expectNothingPast(WidgetTester tester, Type page, double right) {
+    final Rect screen = tester.getRect(find.byType(page));
+    expect(screen.left, 0, reason: '$page starts at the window\'s start');
+    expect(screen.right, lessThanOrEqualTo(right), reason: '$page itself');
+    for (final Finder parts in <Finder>[
+      find.descendant(of: find.byType(page), matching: find.byType(Text)),
+      find.descendant(
+        of: find.byType(page),
+        matching: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is ButtonStyleButton || widget is TextField,
+        ),
+      ),
+    ]) {
+      for (final Element part in parts.evaluate()) {
+        final RenderBox box = part.renderObject! as RenderBox;
+        final double end = box.localToGlobal(Offset(box.size.width, 0)).dx;
+        expect(
+          end,
+          lessThanOrEqualTo(right + 0.001),
+          reason: '${part.widget} on $page',
+        );
+      }
+    }
+  }
+
+  testWidgets('without the centred frame, the session keeps to the deck '
+      'width at the window\'s start, game strip and all', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      prefs.setContentFrameEnabled(false);
+      writeSettings(GameChoice.tugOfWar, showSessionTime: true);
+      await openDeck(tester);
+      tester.view.physicalSize = const Size(2400, 900);
+      await settle(tester);
+
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      final double frame = frameWidth(tester);
+      // Far narrower than the window, or the test proves nothing.
+      expect(frame, lessThan(2400 / 2));
+      expectNothingPast(tester, LearnSessionPage, frame);
+
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(find.text('Check'), findsOneWidget);
+      expectNothingPast(tester, LearnSessionPage, frame);
+      expect(
+        tester.getRect(find.byKey(_strip)).right,
+        lessThanOrEqualTo(frame),
+      );
+      expect(tester.getRect(find.byKey(_pills)).right, lessThanOrEqualTo(frame));
+
+      // The editor on the same deck keeps the same width and start edge, so
+      // the mask does not move between learning and editing.
+      final Rect learning = tester.getRect(find.byType(LearnSessionPage));
+      await pickMenuItem(tester, 'Edit', 'Unit editor');
+      expect(frameWidth(tester), frame);
+      expectNothingPast(tester, UnitEditorPage, frame);
+      expect(tester.getRect(find.byType(UnitEditorPage)), learning);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('without the centred frame, the Lexicon, Statistics and the '
+      'Mask Editor still span the window', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      prefs.setContentFrameEnabled(false);
+      writeSettings(GameChoice.none);
+      await openDeck(tester);
+      tester.view.physicalSize = const Size(2400, 900);
+      await settle(tester);
+
+      await tester.tap(find.text('Lexicon').first);
+      await settleAfterIo(tester);
+      expect(tester.getRect(find.byType(LexiconPage)).width, 2400);
+
+      await pickMenuItem(tester, 'Statistics', 'Show statistics');
+      expect(tester.getRect(find.byType(StatisticsPage)).width, 2400);
+
+      await pickMenuItem(tester, 'Edit', 'Mask Editor');
+      await tester.tap(find.text('Continue'));
+      await settleAfterIo(tester);
+      expect(tester.getRect(find.byType(MaskEditorPage)).width, 2400);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 /// The texts of the pills in the session's pill row.

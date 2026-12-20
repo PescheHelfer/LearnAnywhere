@@ -7,8 +7,11 @@ import '../fields/field_row.dart';
 import '../theme/learn_anywhere_tokens.dart';
 import '../theme/learn_anywhere_zoom.dart';
 
-/// The *content frame*: the centred, width-limited box a screen's content sits
-/// in, so a maximised window does not pin everything to one corner.
+/// The *content frame*: the width-limited box a screen's content sits in, so a
+/// maximised window does not pin everything to one corner.
+///
+/// It is centred by default. [alignment] can hold it at the start edge
+/// instead, for a screen that should keep its width without being centred.
 ///
 /// Centring is horizontal only. Content keeps the frame's full height and is
 /// anchored to the top, deliberately: a session's feedback line appears and
@@ -31,16 +34,24 @@ final class ContentFrame extends StatelessWidget {
     required this.maxWidth,
     required this.child,
     this.enabled = true,
+    this.alignment = AlignmentDirectional.center,
     super.key,
   });
 
   /// The widest the frame may become. Wider surfaces gain margins instead.
   final double maxWidth;
 
-  /// Whether the learner wants centring at all. When false the frame keeps no
+  /// Whether the frame limits the width at all. When false the frame keeps no
   /// margins at any width, and [child] gets the constraints the frame was
-  /// given, untouched.
+  /// given, untouched. Where the limited frame sits is [alignment]'s business,
+  /// so a frame held at the start edge is still enabled.
   final bool enabled;
+
+  /// Where the frame sits across a surface wider than [maxWidth]: its `start`
+  /// is the frame's horizontal position, -1 the start edge, 0 the centre, 1
+  /// the end edge, and nothing beyond those. Its `y` is ignored, because the
+  /// frame never centres vertically.
+  final AlignmentDirectional alignment;
 
   /// The screen to frame.
   final Widget child;
@@ -55,11 +66,13 @@ final class ContentFrame extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double available = constraints.maxWidth;
-        final double margin = enabled && available.isFinite
-            ? math.max(0, (available - maxWidth) / 2)
+        final double slack = enabled && available.isFinite
+            ? math.max(0, available - maxWidth)
             : 0;
+        final double position = alignment.start.clamp(-1.0, 1.0);
+        final double start = slack * (position + 1) / 2;
         return Padding(
-          padding: EdgeInsets.symmetric(horizontal: margin),
+          padding: EdgeInsetsDirectional.only(start: start, end: slack - start),
           child: child,
         );
       },

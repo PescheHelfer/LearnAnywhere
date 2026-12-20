@@ -45,7 +45,6 @@ final class LearnSessionPage extends StatefulWidget {
     this.animateGames = true,
     this.compactGameStrip = false,
     this.gamePictureSize = GamePictureSize.small,
-    this.contentFrameWidth,
     super.key,
   });
 
@@ -199,11 +198,6 @@ final class LearnSessionPage extends StatefulWidget {
 
   /// How tall the game's picture may grow (Options ▸ Games).
   final GamePictureSize gamePictureSize;
-
-  /// The width the content frame gives this deck's session, frame or no
-  /// frame: the game strip keeps to it so it lines up with the card. Null
-  /// lets the strip take the whole view.
-  final double? contentFrameWidth;
 
   @override
   State<LearnSessionPage> createState() => _LearnSessionPageState();
@@ -1323,7 +1317,6 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       animateGames: widget.animateGames,
       compactGameStrip: widget.compactGameStrip,
       gamePictureSize: widget.gamePictureSize,
-      contentFrameWidth: widget.contentFrameWidth,
       sessionSeconds: _sessionSeconds + runningSeconds,
       statisticsSeconds: widget.statisticsSeconds + runningSeconds,
       totalSeconds: widget.totalSeconds + runningSeconds,
@@ -2786,7 +2779,6 @@ final class _SessionView extends StatelessWidget {
     required this.animateGames,
     required this.compactGameStrip,
     required this.gamePictureSize,
-    required this.contentFrameWidth,
     required this.sessionSeconds,
     required this.statisticsSeconds,
     required this.totalSeconds,
@@ -2864,9 +2856,6 @@ final class _SessionView extends StatelessWidget {
 
   /// See [LearnSessionPage.gamePictureSize].
   final GamePictureSize gamePictureSize;
-
-  /// See [LearnSessionPage.contentFrameWidth].
-  final double? contentFrameWidth;
 
   /// The session's learning time so far, the unit on screen included.
   final int sessionSeconds;
@@ -3436,35 +3425,26 @@ final class _SessionView extends StatelessWidget {
     // narrow for any.
     //
     // It sits on the session's own background and keeps to the card's
-    // edges: the deck's frame width, less the margin the frame keeps for the
-    // card's padding and scrollbar, so its picture is centred over the card
-    // with or without the centred frame.
-    final double? frame = contentFrameWidth;
+    // edges: the content frame holds the session to the deck's width, with
+    // or without centring, and the strip leaves the margin the card keeps
+    // for its padding and scrollbar, so its picture is centred over the card.
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Align(
-            alignment: AlignmentDirectional.topStart,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: frame ?? double.infinity,
-              ),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: LearnAnywhereTokens.gapLarge,
-                  top: LearnAnywhereTokens.gapSmall,
-                  end: LearnAnywhereTokens.gapLarge + LearnAnywhereTokens.gapMedium,
-                ),
-                child: TugOfWarStrip(
-                  key: const Key('learnGameStrip'),
-                  state: game,
-                  viewHeight: constraints.maxHeight,
-                  sizing: gamePictureSize.sizing,
-                  animate: animateGames,
-                  compact: compactGameStrip,
-                ),
-              ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: LearnAnywhereTokens.gapLarge,
+              top: LearnAnywhereTokens.gapSmall,
+              end: LearnAnywhereTokens.gapLarge + LearnAnywhereTokens.gapMedium,
+            ),
+            child: TugOfWarStrip(
+              key: const Key('learnGameStrip'),
+              state: game,
+              viewHeight: constraints.maxHeight,
+              sizing: gamePictureSize.sizing,
+              animate: animateGames,
+              compact: compactGameStrip,
             ),
           ),
           Expanded(child: card),
