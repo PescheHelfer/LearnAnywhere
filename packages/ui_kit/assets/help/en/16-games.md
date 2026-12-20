@@ -99,7 +99,13 @@ the rope shows where it stands against the dashed marker in the middle.
 
 With **Territory**, the strip shows the row of territories instead, starting at the
 card's left edge, with the line that counts them beneath it. Both change when you press
-**Continue**.
+**Continue**. Each territory is a hexagon outlined in the text colour, and thin lines in
+the same colour separate its green, gray and red, so the zones stay apart without relying
+on colour. Each zone's area matches its share of the territory's questions, and a zone
+with even one question always stays visible. Where the counts line does not fit, it
+shortens to four coloured hexagons, each with its count: filled green for claimed, a green
+outline for advancing, red for contested and gray for neutral. A screen reader reads each
+of them out in words.
 
 When you press **Continue** the rope slides to its new place. When a round ends, it slides
 on to the line, the winners jump for joy (after a draw the marker in the middle pulses),
@@ -119,7 +125,9 @@ won, lost and drawn. A screen reader reads the whole line out in words.
 The picture is as tall as **Picture size** says, and it keeps that height when you zoom;
 the text beneath it follows the zoom. In a window too short for the size you chose, the
 strip takes the next smaller size that fits. In a narrower window the picture gets
-narrower before anything else gives way.
+narrower before anything else gives way. Territory's hexagons keep their size instead: in
+a narrower window the gaps between them tighten first, then the row takes the next
+smaller size, and below **Small** the strip turns compact.
 
 In a window too short even for **Small**, or narrower than 280 pixels (more when you zoom
 in), the strip turns **compact** by itself: the picture and the marks give way, and one
@@ -127,8 +135,9 @@ line remains. It starts with a small gauge, a row of dots from the opponent's li
 yours with the rope's place in the colour of the rope's flag, followed by the score, for
 example **Round 3 · 5/10 · Won 2 · Lost 1 · Drawn 0**, with the ratings the round has
 used of its ten. In a narrow window the text shortens to **R3 · 5/10**, followed by the
-trophy, the cross and the equals sign. With Territory, the compact strip is the line that
-counts the territories.
+trophy, the cross and the equals sign. With Territory, the compact strip shows the
+territories in miniature, followed by the line that counts them, shortened to the coloured
+hexagons where the words do not fit.
 
 The game lasts as long as its session. It survives [stepping
 away](06-learning-sessions.md#stepping-away-and-coming-back) and comes back with the

@@ -111,7 +111,13 @@ steht.
 
 Mit **Eroberung** zeigt die Leiste stattdessen die Reihe der Gebiete, beginnend am linken
 Rand der Karte, darunter die Zeile, die sie zählt. Beide ändern sich, wenn Sie **Weiter**
-drücken.
+drücken. Jedes Gebiet ist ein Sechseck mit einem Umriss in der Textfarbe, und dünne Linien
+in derselben Farbe trennen sein Grün, Grau und Rot, sodass die Bereiche auch ohne Farbe
+auseinanderzuhalten sind. Die Fläche jedes Bereichs entspricht seinem Anteil an den Fragen
+des Gebiets, und ein Bereich mit auch nur einer Frage bleibt immer sichtbar. Wo die
+Zählzeile nicht Platz hat, verkürzt sie sich auf vier farbige Sechsecke, jedes mit seiner
+Zahl: grün gefüllt für erobert, grün umrandet für im Vormarsch, rot für umkämpft und grau
+für neutral. Ein Bildschirmleser liest jedes davon in Worten vor.
 
 Drücken Sie **Weiter**, gleitet das Seil an seinen neuen Platz. Endet eine Runde, gleitet
 es weiter bis zur Linie, die Sieger springen vor Freude (nach einem Unentschieden pulsiert
@@ -133,7 +139,10 @@ Worten vor.
 Das Bild ist so hoch, wie **Bildgröße** es festlegt, und behält diese Höhe, wenn Sie
 zoomen; der Text darunter folgt dem Zoom. In einem Fenster, das für die gewählte Größe zu
 niedrig ist, nimmt die Leiste die nächstkleinere Größe, die Platz hat. In einem
-schmaleren Fenster wird zuerst das Bild schmaler, bevor etwas anderes weicht.
+schmaleren Fenster wird zuerst das Bild schmaler, bevor etwas anderes weicht. Die Sechsecke
+der Eroberung behalten dagegen ihre Größe: In einem schmaleren Fenster rücken sie zuerst
+enger zusammen, dann nimmt die Reihe die nächstkleinere Größe, und unterhalb von **Klein**
+wird die Leiste kompakt.
 
 In einem Fenster, das selbst für **Klein** zu niedrig oder schmaler als 280 Pixel ist
 (bei größerem Zoom liegt die Grenze höher), wird die Leiste von selbst **kompakt**: Bild
@@ -142,8 +151,9 @@ Reihe von Punkten von der Linie der Gegner bis zu Ihrer, auf der die Stelle des 
 der Farbe der Seilfahne leuchtet, gefolgt vom Spielstand, zum Beispiel **Runde 3 · 5/10
 · Gewonnen 2 · Verloren 1 · Unentschieden 0**, mit den Bewertungen, die die Runde von
 ihren zehn verbraucht hat. In einem schmalen Fenster verkürzt sich der Text auf **R3 ·
-5/10**, gefolgt von Pokal, Kreuz und Gleichheitszeichen. Mit Eroberung ist die kompakte
-Leiste die Zeile, die die Gebiete zählt.
+5/10**, gefolgt von Pokal, Kreuz und Gleichheitszeichen. Mit Eroberung zeigt die kompakte
+Leiste die Gebiete im Kleinformat, gefolgt von der Zeile, die sie zählt, verkürzt auf die
+farbigen Sechsecke, wo die Wörter nicht Platz haben.
 
 Das Spiel dauert so lange wie seine Sitzung. Es übersteht das
 [Unterbrechen](06-learning-sessions.md#unterbrechen-und-weitermachen), kehrt mit der

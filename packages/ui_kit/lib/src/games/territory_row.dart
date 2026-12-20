@@ -1,0 +1,469 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/material.dart';
+import 'package:learn_anywhere_core/core.dart';
+
+import 'game_palette.dart';
+
+/// Where a territory's zones meet, measured down from the top of its
+/// hexagon: [top] is where the green ends and the gray begins, [bottom]
+/// where the gray ends and the red begins. An empty zone has no height, so
+/// with no gray the two are equal.
+@immutable
+final class TerritoryZones {
+  /// Creates the boundaries [top] and [bottom].
+  const TerritoryZones({required this.top, required this.bottom});
+
+  /// The green's lower edge.
+  final double top;
+
+  /// The red's upper edge.
+  final double bottom;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TerritoryZones && other.top == top && other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(top, bottom);
+
+  @override
+  String toString() => 'TerritoryZones(top: $top, bottom: $bottom)';
+}
+
+/// The zones of a territory of [places] questions, [correct] of them green
+/// from the top and [wrong] red from the bottom, the rest gray between, in a
+/// pointy-topped hexagon [height] tall.
+///
+/// Each zone's area matches its share of the questions, so one correct in
+/// the narrow tip is not drawn as a sliver. A zone with at least one
+/// question is at least [minZone] tall (or an even share of [height], if
+/// that is less), the difference taken from the largest zone.
+TerritoryZones territoryZones({
+  required int places,
+  required int correct,
+  required int wrong,
+  required double height,
+  double minZone = 3,
+}) {
+  if (places <= 0) {
+    return TerritoryZones(top: 0, bottom: height);
+  }
+  final List<int> counts = <int>[correct, places - correct - wrong, wrong];
+  // Green measured from the top tip, red from the bottom one; the gray is
+  // whatever lies between.
+  final List<double> zones = <double>[
+    counts[0] == 0 ? 0 : _fromTip(correct / places, height),
+    0,
+    counts[2] == 0 ? 0 : _fromTip(wrong / places, height),
+  ];
+  if (counts[1] > 0) {
+    zones[1] = height - zones[0] - zones[2];
+  } else if (counts[0] > 0 && counts[2] > 0) {
+    // No gray: the red takes up whatever rounding left between them.
+    zones[2] = height - zones[0];
+  }
+  final int filled = counts.where((int count) => count > 0).length;
+  final double floor = math.min(minZone, height / math.max(1, filled));
+  for (var i = 0; i < 3; i += 1) {
+    if (counts[i] == 0 || zones[i] >= floor) {
+      continue;
+    }
+    var largest = i == 0 ? 1 : 0;
+    for (var j = 0; j < 3; j += 1) {
+      if (j != i && zones[j] > zones[largest]) {
+        largest = j;
+      }
+    }
+    zones[largest] -= floor - zones[i];
+    zones[i] = floor;
+  }
+  return TerritoryZones(top: zones[0], bottom: zones[0] + zones[1]);
+}
+
+/// How far from its tip a pointy-topped hexagon [height] tall encloses
+/// [share] of its area. The tip's triangle, a quarter of the height, holds a
+/// sixth of the area; the straight middle half holds two thirds.
+double _fromTip(double share, double height) {
+  if (share >= 1) {
+    return height;
+  }
+  if (share <= 1 / 6) {
+    return height * math.sqrt(3 * share / 8);
+  }
+  if (share <= 5 / 6) {
+    return height * (3 * share / 4 + 1 / 8);
+  }
+  return height - height * math.sqrt(3 * (1 - share) / 8);
+}
+
+/// Where each territory of a row sits: pointy-topped hexagons as wide as
+/// [widthPerHeight] of their [height], side by side from the start edge,
+/// [gap] apart.
+///
+/// The gap is [preferredGap] where the width allows and narrows down to
+/// [minGap] where it does not; narrower still, the row does not fit at this
+/// height ([fit] returns null) and the strip steps down a size. Room for the
+/// glow is kept at either end ([endRoom]), so a lit outline never runs past
+/// the strip's edges.
+@immutable
+final class TerritoryRowLayout {
+  const TerritoryRowLayout._({
+    required this.count,
+    required this.height,
+    required this.gap,
+  });
+
+  /// The gap between two territories where there is room.
+  static const double preferredGap = 6;
+
+  /// The narrowest gap before the row steps down a size.
+  static const double minGap = 3;
+
+  /// The room kept before the first territory and after the last.
+  static const double endRoom = 3;
+
+  /// A hexagon's width per unit of its height.
+  static final double widthPerHeight = math.sqrt(3) / 2;
+
+  /// The narrowest width [count] territories [height] tall fit into.
+  static double minWidth(int count, double height) =>
+      _width(count, height, minGap);
+
+  /// [count] territories [height] tall laid out in [width], or null when
+  /// they do not fit even at [minGap].
+  static TerritoryRowLayout? fit({
+    required int count,
+    required double width,
+    required double height,
+  }) {
+    // A hair of tolerance, so the width [minWidth] names always fits.
+    if (width + 1e-9 < minWidth(count, height)) {
+      return null;
+    }
+    double gap = preferredGap;
+    if (count > 1 && width < _width(count, height, preferredGap)) {
+      gap = math.max(
+        minGap,
+        (width - 2 * endRoom - count * height * widthPerHeight) / (count - 1),
+      );
+    }
+    return TerritoryRowLayout._(count: count, height: height, gap: gap);
+  }
+
+  static double _width(int count, double height, double gap) =>
+      count * height * widthPerHeight +
+      math.max(0, count - 1) * gap +
+      2 * endRoom;
+
+  /// The number of territories.
+  final int count;
+
+  /// Each territory's height: the row's.
+  final double height;
+
+  /// The gap between two territories.
+  final double gap;
+
+  /// Each territory's width.
+  double get territoryWidth => height * widthPerHeight;
+
+  /// The width the row takes, its end room included.
+  double get width => _width(count, height, gap);
+
+  /// The box of territory [index], counting from 0 at the start edge.
+  Rect territory(int index) => Rect.fromLTWH(
+    endRoom + index * (territoryWidth + gap),
+    0,
+    territoryWidth,
+    height,
+  );
+}
+
+/// The territories in one row from the start edge, each a pointy-topped
+/// hexagon as tall as the row is given ([TerritoryRowLayout]).
+///
+/// Green from the top for a territory's correct questions, red from the
+/// bottom for its wrong ones, the neutral gray between, each zone's area its
+/// share of the questions ([territoryZones]); a 1 px line in the text colour
+/// wherever two filled zones meet, a 1.5 px outline in the same colour, and a
+/// subtle shading, light at the top and darker at the bottom. No text,
+/// numbers or texture: it has to read at 28 px.
+///
+/// It expects a width that fits its territories at its height (the strip's
+/// size decision sees to that); narrower, it keeps the narrowest gap and
+/// paints past its end.
+class TerritoryRow extends StatelessWidget {
+  /// Creates the row of [summary]'s territories.
+  const TerritoryRow({super.key, required this.summary});
+
+  /// The board, summed up.
+  final TerritorySummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final int count = summary.territories.length;
+        final double height = constraints.maxHeight;
+        final TerritoryRowLayout row =
+            TerritoryRowLayout.fit(
+              count: count,
+              width: constraints.maxWidth,
+              height: height,
+            ) ??
+            TerritoryRowLayout.fit(
+              count: count,
+              width: TerritoryRowLayout.minWidth(count, height),
+              height: height,
+            )!;
+        return CustomPaint(
+          size: Size(math.min(row.width, constraints.maxWidth), height),
+          painter: _TerritoryRowPainter(
+            territories: summary.territories,
+            zones: <TerritoryZones>[
+              for (final TerritoryFigures figures in summary.territories)
+                territoryZones(
+                  places: figures.places,
+                  correct: figures.correct,
+                  wrong: figures.wrong,
+                  height: height - _outline,
+                ),
+            ],
+            row: row,
+            palette: LearnAnywhereGamePalette.of(theme),
+            line: theme.colorScheme.onSurface,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The width of a territory's outline.
+const double _outline = 1.5;
+
+/// The width of the line between two zones.
+const double _separator = 1;
+
+final class _TerritoryRowPainter extends CustomPainter {
+  const _TerritoryRowPainter({
+    required this.territories,
+    required this.zones,
+    required this.row,
+    required this.palette,
+    required this.line,
+  });
+
+  final List<TerritoryFigures> territories;
+
+  /// Each territory's zones, in the height of its hexagon inside the
+  /// outline.
+  final List<TerritoryZones> zones;
+
+  final TerritoryRowLayout row;
+  final LearnAnywhereGamePalette palette;
+
+  /// The colour of the outlines and the lines between zones (the text
+  /// colour).
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < territories.length; i += 1) {
+      final TerritoryFigures figures = territories[i];
+      // The outline stays inside the territory's box.
+      final Rect box = row.territory(i).deflate(_outline / 2);
+      if (box.isEmpty) {
+        continue;
+      }
+      final Path hexagon = _hexagon(box);
+      final double top = box.top + zones[i].top;
+      final double bottom = box.top + zones[i].bottom;
+      canvas
+        ..save()
+        ..clipPath(hexagon);
+      _fill(canvas, box, figures, top, bottom, palette);
+      canvas.drawRect(
+        box,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color(0x38FFFFFF),
+              Color(0x00FFFFFF),
+              Color(0x00000000),
+              Color(0x29000000),
+            ],
+            stops: <double>[0, 0.45, 0.55, 1],
+          ).createShader(box),
+      );
+      final Paint separator = Paint()
+        ..color = line
+        ..strokeWidth = _separator;
+      if (figures.correct > 0 && figures.correct < figures.places) {
+        canvas.drawLine(
+          Offset(box.left, top),
+          Offset(box.right, top),
+          separator,
+        );
+      }
+      if (figures.wrong > 0 && figures.open > 0) {
+        canvas.drawLine(
+          Offset(box.left, bottom),
+          Offset(box.right, bottom),
+          separator,
+        );
+      }
+      canvas
+        ..restore()
+        ..drawPath(
+          hexagon,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = _outline
+            ..strokeJoin = StrokeJoin.round
+            ..color = line,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TerritoryRowPainter old) =>
+      old.palette != palette ||
+      old.line != line ||
+      old.row.gap != row.gap ||
+      old.row.height != row.height ||
+      !listEquals(old.zones, zones) ||
+      !_sameFigures(old.territories, territories);
+}
+
+/// Fills [box], clipped to its hexagon, with the zones of [figures]: green
+/// down to [top], red up from [bottom], gray between. The gray goes under the
+/// whole box first, so no seam of background shows where two zones meet.
+void _fill(
+  Canvas canvas,
+  Rect box,
+  TerritoryFigures figures,
+  double top,
+  double bottom,
+  LearnAnywhereGamePalette palette,
+) {
+  canvas.drawRect(box, Paint()..color = palette.neutral);
+  if (figures.correct > 0) {
+    canvas.drawRect(
+      Rect.fromLTRB(box.left, box.top, box.right, top),
+      Paint()..color = palette.learner,
+    );
+  }
+  if (figures.wrong > 0) {
+    canvas.drawRect(
+      Rect.fromLTRB(box.left, bottom, box.right, box.bottom),
+      Paint()..color = palette.opponent,
+    );
+  }
+}
+
+bool _sameFigures(List<TerritoryFigures> a, List<TerritoryFigures> b) {
+  if (a.length != b.length) {
+    return false;
+  }
+  for (var i = 0; i < a.length; i += 1) {
+    if (a[i].places != b[i].places ||
+        a[i].correct != b[i].correct ||
+        a[i].wrong != b[i].wrong) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// A pointy-topped hexagon filling [box].
+Path _hexagon(Rect box) {
+  final double quarter = box.height / 4;
+  return Path()
+    ..moveTo(box.center.dx, box.top)
+    ..lineTo(box.right, box.top + quarter)
+    ..lineTo(box.right, box.bottom - quarter)
+    ..lineTo(box.center.dx, box.bottom)
+    ..lineTo(box.left, box.bottom - quarter)
+    ..lineTo(box.left, box.top + quarter)
+    ..close();
+}
+
+/// The board's territories in miniature, for the compact line: as tall as
+/// [height], [gap] apart, filled like the row's but with no lines, outline
+/// or shading, which would not read at this size.
+class TerritoryMiniRow extends StatelessWidget {
+  /// Creates the mini row of [summary]'s territories, [height] tall.
+  const TerritoryMiniRow({
+    super.key,
+    required this.summary,
+    required this.height,
+  });
+
+  /// The space between two mini territories.
+  static const double gap = 2;
+
+  /// The board, summed up.
+  final TerritorySummary summary;
+
+  /// Each mini territory's height.
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final int count = summary.territories.length;
+    final double width = height * TerritoryRowLayout.widthPerHeight;
+    return CustomPaint(
+      size: Size(count * width + math.max(0, count - 1) * gap, height),
+      painter: _TerritoryMiniPainter(
+        territories: summary.territories,
+        palette: LearnAnywhereGamePalette.of(Theme.of(context)),
+      ),
+    );
+  }
+}
+
+final class _TerritoryMiniPainter extends CustomPainter {
+  const _TerritoryMiniPainter({
+    required this.territories,
+    required this.palette,
+  });
+
+  final List<TerritoryFigures> territories;
+  final LearnAnywhereGamePalette palette;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double height = size.height;
+    final double width = height * TerritoryRowLayout.widthPerHeight;
+    for (var i = 0; i < territories.length; i += 1) {
+      final TerritoryFigures figures = territories[i];
+      final Rect box = Rect.fromLTWH(
+        i * (width + TerritoryMiniRow.gap),
+        0,
+        width,
+        height,
+      );
+      final TerritoryZones zones = territoryZones(
+        places: figures.places,
+        correct: figures.correct,
+        wrong: figures.wrong,
+        height: height,
+      );
+      canvas
+        ..save()
+        ..clipPath(_hexagon(box));
+      _fill(canvas, box, figures, zones.top, zones.bottom, palette);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TerritoryMiniPainter old) =>
+      old.palette != palette || !_sameFigures(old.territories, territories);
+}
