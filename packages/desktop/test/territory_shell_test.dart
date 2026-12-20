@@ -81,6 +81,7 @@ void main() {
     GameChoice game, {
     SessionMode mode = SessionMode.onceThrough,
     bool holdBackEveryWrong = false,
+    bool difficultOnly = false,
   }) {
     File(settingsPath).writeAsStringSync(
       encodeSettingsJson(
@@ -92,6 +93,7 @@ void main() {
           // A ceiling of 0 keeps every wrong out of the statistics.
           wrongAnswerCeilingEnabled: holdBackEveryWrong,
           wrongAnswerCeiling: holdBackEveryWrong ? 0 : 10,
+          difficultOnly: difficultOnly,
         ),
       ),
     );
@@ -150,9 +152,9 @@ void main() {
     expect(find.text('Check'), findsOneWidget);
   }
 
-  /// The question on screen (`q1`…`q9`), or null when no card is shown.
+  /// The question on screen (`q1`…`q12`), or null when no card is shown.
   String? question() {
-    for (var unit = 1; unit <= 9; unit += 1) {
+    for (var unit = 1; unit <= 12; unit += 1) {
       final Finder onCard = find.descendant(
         of: find.byType(LearnSessionPage),
         matching: find.text('q$unit', findRichText: true),
@@ -232,6 +234,57 @@ void main() {
             .statistics)
           (stats.index, stats.direction1, stats.direction2),
       ];
+
+  /// The board the strip shows.
+  TerritoryState board(WidgetTester tester) =>
+      tester.widget<TerritoryStrip>(find.byKey(_strip)).state;
+
+  /// Each territory's places.
+  List<int> places(WidgetTester tester) => <int>[
+    for (final Territory territory in board(tester).territories)
+      territory.places,
+  ];
+
+  /// The units of the questions placed in each territory.
+  List<List<int>> placedUnits(WidgetTester tester) => <List<int>>[
+    for (final Territory territory in board(tester).territories)
+      <int>[
+        for (final SessionItem item in territory.questions.keys) item.unitIndex,
+      ],
+  ];
+
+  Future<void> setEndUnit(WidgetTester tester, int end) async {
+    await tester.enterText(find.widgetWithText(TextField, 'End unit'), '$end');
+    await settle(tester);
+  }
+
+  /// Opens the unit editor (it lands on the last unit) and steps back to the
+  /// one-based [unit] of [count].
+  Future<void> editUnit(WidgetTester tester, int unit, int count) async {
+    await pickMenuItem(tester, 'Edit', 'Unit editor');
+    for (var at = count; at > unit; at -= 1) {
+      await tester.tap(find.text('Previous'));
+      await settle(tester);
+    }
+  }
+
+  Future<void> deleteUnitInEditor(WidgetTester tester) async {
+    await tester.tap(find.text('Delete').first);
+    await settle(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Delete'),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Future<void> leaveEditorAndContinue(WidgetTester tester) async {
+    await tester.tap(find.text('Done'));
+    await settleAfterIo(tester);
+    await pickMenuItem(tester, 'Learn', 'Continue');
+  }
 
   testWidgets('Territory is offered on Practice setup, remembered, and '
       'started again by Learn with last settings', (WidgetTester tester) async {
@@ -540,10 +593,268 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('Extend session with a wider range adds territories while '
+      'there are fewer than ten', (WidgetTester tester) async {
+    File(deckPath).writeAsStringSync(encodeDeckJson(_deck(6)));
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await setEndUnit(tester, 3);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(places(tester), <int>[1, 1, 1]);
+      await answerAll(tester, <bool?>[true, false, true]);
+      expect(question(), isNull);
+
+      await tester.tap(find.text('Extend session'));
+      await settleAfterIo(tester);
+      await setEndUnit(tester, 5);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      // Two new territories after the three placed, which stay as they were.
+      expect(places(tester), <int>[1, 1, 1, 1, 1]);
+      expect(placedUnits(tester).take(3), <List<int>>[
+        <int>[1],
+        <int>[2],
+        <int>[3],
+      ]);
+      expect(_readsOut(_counts(2, 0, 1, 2)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Extend session with a wider range at ten territories adds '
+      'places to the smallest', (WidgetTester tester) async {
+    File(deckPath).writeAsStringSync(encodeDeckJson(_deck(12)));
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await setEndUnit(tester, 10);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      await answerAll(tester, List<bool?>.filled(10, true));
+      expect(question(), isNull);
+
+      await tester.tap(find.text('Extend session'));
+      await settleAfterIo(tester);
+      await setEndUnit(tester, 12);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      expect(places(tester), <int>[2, 2, 1, 1, 1, 1, 1, 1, 1, 1]);
+      // The two that grew are no longer fully claimed.
+      expect(_readsOut(_counts(8, 2, 0, 0)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Continue after an edited setup: a wider range adds its '
+      'questions at the next draw', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await setEndUnit(tester, 2);
+      await tester.tap(find.text('Start session'));
+      await settleAfterIo(tester);
+      await answer(tester, true);
+      expect(places(tester), <int>[1, 1]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await setEndUnit(tester, 4);
+      await pressContinue(tester);
+      expect(question(), 'q2');
+      await answer(tester, false);
+      expect(places(tester), <int>[1, 1, 1, 1]);
+      expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Continue after a mode change follows what the new mode can '
+      'ask', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory, mode: SessionMode.superQuery);
+      await openDeck(tester);
+      await startSession(tester);
+      // One correct masters its question.
+      await answer(tester, true);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await tester.tap(find.text('Start new session'));
+      await settleAfterIo(tester);
+      // Drill mode lays the board out for the three not yet mastered.
+      expect(places(tester), <int>[1, 1, 1]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settleAfterIo(tester);
+      await pickMenuItem(tester, 'Learn', 'Practice setup');
+      await tester.tap(find.text('Drill mode'));
+      await settle(tester);
+      await tester.tap(find.text('Endless mode').last);
+      await settle(tester);
+      await pressContinue(tester);
+      // Endless mode asks the mastered question too.
+      expect(question(), isNotNull);
+      expect(places(tester), <int>[1, 1, 1, 1]);
+      expect(_readsOut(_counts(0, 0, 0, 4)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Difficult units only: flagging adds places, unflagging gives '
+      'back the place of a question never rated', (WidgetTester tester) async {
+    File(deckPath).writeAsStringSync(
+      encodeDeckJson(_deck(4, difficult: <int>{1, 2})),
+    );
+    await tester.runAsync(() async {
+      writeSettings(
+        GameChoice.territory,
+        mode: SessionMode.practice,
+        difficultOnly: true,
+      );
+      await openDeck(tester);
+      await startSession(tester);
+      expect(places(tester), <int>[1, 1]);
+      expect(question(), 'q1');
+
+      // Flag units 3 and 4 during a break.
+      await pickMenuItem(tester, 'Edit', 'Unit editor');
+      await tester.sendKeyEvent(LogicalKeyboardKey.f12);
+      await settle(tester);
+      await tester.tap(find.text('Previous'));
+      await settle(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f12);
+      await settle(tester);
+      await leaveEditorAndContinue(tester);
+      expect(question(), 'q1');
+      await answer(tester, true);
+      expect(places(tester), <int>[1, 1, 1, 1]);
+      expect(_readsOut(_counts(1, 0, 0, 3)), findsOneWidget);
+
+      // Unflag unit 4, never rated, and unit 1, rated: only unit 4 gives its
+      // place back.
+      expect(question(), 'q2');
+      await editUnit(tester, 4, 4);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f12);
+      await settle(tester);
+      for (var i = 0; i < 3; i += 1) {
+        await tester.tap(find.text('Previous'));
+        await settle(tester);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.f12);
+      await settle(tester);
+      await leaveEditorAndContinue(tester);
+      await answer(tester, false);
+      expect(places(tester), <int>[1, 1, 1]);
+      expect(placedUnits(tester), <List<int>>[
+        <int>[1],
+        <int>[2],
+        <int>[],
+      ]);
+      expect(_readsOut(_counts(1, 0, 1, 1)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('deck edits during a break: a unit inserted ahead moves '
+      'nothing, an edited unit keeps its place and state', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool?>[true, false]);
+      expect(question(), 'q3');
+
+      await editUnit(tester, 1, 4);
+      await tester.tap(find.text('Insert before'));
+      await settle(tester);
+      await tester.enterText(_editorInput('Question'), 'q9');
+      await tester.enterText(_editorInput('Answer'), 'a9');
+      await settle(tester);
+      // On to the wrong one, q2, now unit 3.
+      for (var i = 0; i < 2; i += 1) {
+        await tester.tap(find.text('Next'));
+        await settle(tester);
+      }
+      await tester.enterText(_editorInput('Question'), 'q2 fixed');
+      await tester.enterText(_editorInput('Answer'), 'a2 fixed');
+      await settle(tester);
+      await leaveEditorAndContinue(tester);
+
+      expect(question(), 'q3');
+      expect(places(tester), <int>[1, 1, 1, 1]);
+      expect(placedUnits(tester), <List<int>>[
+        <int>[2],
+        <int>[3],
+        <int>[],
+        <int>[],
+      ]);
+      expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+      await answerAll(tester, <bool?>[true, true]);
+      expect(question(), isNull);
+      expect(find.text('Extend session'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('deck edits during a break: a deleted unit\'s questions leave, '
+      'a placed one with its place, a pending one giving its place back', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool?>[true, false]);
+      expect(question(), 'q3');
+
+      // Unit 4, never rated, and unit 1, claimed.
+      await editUnit(tester, 4, 4);
+      await deleteUnitInEditor(tester);
+      await tester.tap(find.text('Done'));
+      await settleAfterIo(tester);
+      await editUnit(tester, 1, 3);
+      await deleteUnitInEditor(tester);
+      await leaveEditorAndContinue(tester);
+
+      expect(question(), 'q3');
+      expect(places(tester), <int>[1, 1]);
+      expect(placedUnits(tester), <List<int>>[
+        <int>[1],
+        <int>[],
+      ]);
+      expect(_readsOut(_counts(0, 0, 1, 1)), findsOneWidget);
+      await answer(tester, true);
+      expect(question(), isNull);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
-/// A deck of [count] units asking `qN`, answered by `aN`.
-LearningDeck _deck(int count) {
+/// The unit editor's text field for the field named [fieldName].
+Finder _editorInput(String fieldName) {
+  return find.descendant(
+    of: find.byWidgetPredicate(
+      (Widget widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith('editor-field-') &&
+          (widget.key! as ValueKey<String>).value.endsWith('-$fieldName'),
+    ),
+    matching: find.byType(TextField),
+  );
+}
+
+/// A deck of [count] units asking `qN`, answered by `aN`; the units in
+/// [difficult] are flagged in Direction 1.
+LearningDeck _deck(int count, {Set<int> difficult = const <int>{}}) {
   return LearningDeck(
     mask: const LearningMask(
       maskId: 'm_new_territory-shell',
@@ -583,6 +894,9 @@ LearningDeck _deck(int count) {
             0: FieldValue.plain('q$unit'),
             1: FieldValue.plain('a$unit'),
           },
+          direction1Flags: difficult.contains(unit)
+              ? const DifficultFlags(manual: true)
+              : DifficultFlags.none,
         ),
     ],
   );

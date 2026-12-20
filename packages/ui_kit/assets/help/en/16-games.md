@@ -60,6 +60,18 @@ Level Learning a question you have already mastered is not one of them.
   statistics by **Wrong-answer ceiling** still counts as wrong, every level of Level
   Learning counts the same, and nothing moves until you press **Continue**.
 
+The board follows the questions the session can ask when they change: **Extend session**
+with a wider range, **Continue** on **Practice setup** after changing the settings or
+the mode, a unit marked difficult or unmarked while **Difficult units only** is on, and
+units added, edited or deleted during a break. Nothing that already has a place moves:
+
+- A new question adds a place: a new territory at the end while there are fewer than
+  ten, otherwise one more place in the territory with the fewest.
+- A question that drops out before you rated it gives its place back. One you have rated
+  keeps its place and state, as a question you mastered in Drill mode does.
+- An edited unit's questions keep their places and states. A deleted unit's questions
+  leave the board, and a territory left with no places disappears.
+
 Each territory fills green from the top for its correct questions and red from the
 bottom for its wrong ones, with gray for the open ones between. Beneath the row, a line
 counts the territories by their state, for example **Claimed 3 · Advancing 2 · Contested

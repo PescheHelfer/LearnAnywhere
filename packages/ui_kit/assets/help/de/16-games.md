@@ -66,6 +66,21 @@ beherrschen, nicht dazu.
   beim Stufenlernen zählt jede Stufe gleich; und nichts bewegt sich, bevor Sie
   **Weiter** drücken.
 
+Die Reihe folgt den Fragen, die die Sitzung stellen kann, wenn sie sich ändern:
+**Sitzung erweitern** mit einem größeren Bereich, **Fortsetzen** unter **Übung
+einrichten** nach geänderten Einstellungen oder einem anderen Modus, eine Einheit, die
+Sie als schwierig kennzeichnen oder deren Kennzeichnung Sie entfernen, während **Nur
+schwierige Einheiten** eingeschaltet ist, und Einheiten, die Sie in einer Pause
+hinzufügen, bearbeiten oder löschen. Was schon einen Platz hat, bewegt sich nicht:
+
+- Eine neue Frage fügt einen Platz hinzu: ein neues Gebiet am Ende, solange es weniger
+  als zehn sind, sonst einen Platz mehr im Gebiet mit den wenigsten Plätzen.
+- Eine Frage, die wegfällt, bevor Sie sie bewertet haben, gibt ihren Platz zurück. Eine
+  bewertete behält Platz und Zustand, so wie eine Frage, die Sie im Drill-Modus
+  beherrschen.
+- Die Fragen einer bearbeiteten Einheit behalten Platz und Zustand. Die Fragen einer
+  gelöschten Einheit verlassen die Reihe, und ein Gebiet ohne Plätze verschwindet.
+
 Jedes Gebiet füllt sich von oben grün mit seinen richtigen Fragen und von unten rot mit
 seinen falschen, dazwischen grau mit den offenen. Unter der Reihe zählt eine Zeile die
 Gebiete nach ihrem Zustand, zum Beispiel **Erobert 3 · Im Vormarsch 2 · Umkämpft 1 ·

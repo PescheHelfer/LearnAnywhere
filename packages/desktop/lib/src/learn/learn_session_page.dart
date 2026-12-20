@@ -755,6 +755,9 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   /// - edited: is dropped unrated and asked again from its question;
   /// - removed: gives way to the next question, drawn once a card would be
   ///   shown again.
+  ///
+  /// The game's questions follow through the same change, before the next
+  /// draw, also while no card is shown: Extend session goes on with the game.
   void _catchUpWithDeck() {
     final List<LearningUnit> before = _sessionUnits;
     final List<LearningUnit> after = widget.deck.units;
@@ -764,11 +767,16 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     }
     _sessionUnits = after;
     final SessionItem? item = _currentItem;
-    if (item == null) {
+    final SessionGame? game = _game;
+    if (item == null && game == null) {
       return;
     }
     final UnitsChange change = UnitsChange.between(before, after);
     if (change.changesNothing) {
+      return;
+    }
+    _game = game?.followUnitsChange(change);
+    if (item == null) {
       return;
     }
     final ({List<SessionItem> order, int position}) followedOrder = change
@@ -1456,25 +1464,20 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       _forgetSessionProgress();
     }
     // Extend session goes on with the game it had; a session that starts
-    // here otherwise starts a new one. A new Territory board is laid out
-    // once the draw knows what the session can ask.
+    // here otherwise starts a new one. A new Territory board starts empty:
+    // following the questions at the first draw lays it out.
     _game = switch (_draftParameters.game) {
       GameChoice.none => null,
       GameChoice.tugOfWar => _game ?? TugOfWarGame(TugOfWarState.start()),
-      GameChoice.territory => _game,
+      GameChoice.territory =>
+        _game ?? TerritoryGame(TerritoryState.start(const <SessionItem>[])),
     };
-    _beginDraw(
-      layOutBoard:
-          _draftParameters.game == GameChoice.territory && _game == null,
-    );
+    _beginDraw();
   }
 
   /// Starts drawing the session's cards from [_draftParameters]: for a new
   /// or extended session, and for one whose mode was changed on Continue.
-  ///
-  /// [layOutBoard] starts a Territory game for the questions the session can
-  /// ask now, once the ladder and the order they depend on are in place.
-  void _beginDraw({bool layOutBoard = false}) {
+  void _beginDraw() {
     if (_isLevelLearning) {
       // Seed once for every in-scope unit, then persist the ladder: from here
       // on, levels come exclusively from the ladder (promotion moves one level
@@ -1488,17 +1491,12 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       random: _random,
     );
     _orderPosition = 0;
-    if (layOutBoard) {
-      _game = TerritoryGame(
-        TerritoryState.start(_askableQuestions(widget.statistics)),
-      );
-    }
     _viewMode = _AnswerViewMode.correction;
     _selectNextItem();
   }
 
   /// The questions the session can ask at its next draw, from [statistics]
-  /// as the draw reads them: what a Territory board is laid out for.
+  /// as the draw reads them: what a Territory board follows.
   ///
   /// - Once through: the order's questions that are in the current scope;
   /// - Endless mode: the questions in the current scope;
@@ -1559,6 +1557,14 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   /// drill as unmastered — which served it a second time.
   void _selectNextItem({List<UnitStats>? statistics}) {
     final List<UnitStats> current = statistics ?? widget.statistics;
+    // The game follows the questions this draw can ask, from the same set
+    // the draw picks from: the first draw lays a new board out, and a wider
+    // range, an edited setup, a new mode or a changed flag all come through
+    // here. Only Territory reads the set, so only Territory pays for it.
+    final SessionGame? game = _game;
+    if (game is TerritoryGame) {
+      _game = game.followAskable(_askableQuestions(current));
+    }
     final SessionItem? next = switch (_draftParameters.mode) {
       SessionMode.superQuery => _firstSuperQueryItem(current),
       SessionMode.levelLearning => _firstLevelLearningItem(current),

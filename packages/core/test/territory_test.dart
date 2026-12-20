@@ -352,6 +352,226 @@ void main() {
     });
   });
 
+  group('Following the askable questions', () {
+    test('an unchanged set returns the identical state', () {
+      TerritoryState state = TerritoryState.start(questions(23));
+      state = play(state, <(int, AttemptRating)>[(1, c), (2, w)]);
+      expect(
+        identical(followTerritoryAskable(state, questions(23)), state),
+        isTrue,
+      );
+      // The order it comes in does not matter, nor do placed questions that
+      // are no longer askable.
+      expect(
+        identical(
+          followTerritoryAskable(
+            state,
+            questions(23).skip(2).toList().reversed,
+          ),
+          state,
+        ),
+        isTrue,
+      );
+    });
+
+    test('newcomers open new territories of one place while there are fewer '
+        'than ten, then join the territory with the fewest places', () {
+      TerritoryState state = TerritoryState.start(questions(7));
+      state = rate(state, 1, c);
+      // Seven of one; seven newcomers open three territories, then join the
+      // smallest, leftmost on a tie.
+      state = followTerritoryAskable(state, questions(14));
+      expect(places(state), <int>[2, 2, 2, 2, 1, 1, 1, 1, 1, 1]);
+      expect(state.pending, questions(14).skip(1).toSet());
+      // Nothing placed moved.
+      expect(counts(state).first, (1, 0, 1));
+      state = followTerritoryAskable(state, questions(16));
+      expect(places(state), <int>[2, 2, 2, 2, 2, 2, 1, 1, 1, 1]);
+    });
+
+    test('a pending drop-out frees a place from the territory with free '
+        'places and the most places, rightmost on a tie', () {
+      TerritoryState state = TerritoryState.start(questions(23));
+      state = play(state, <(int, AttemptRating)>[(1, c), (2, c), (3, w)]);
+      expect(places(state), <int>[3, 3, 3, 2, 2, 2, 2, 2, 2, 2]);
+      // The first territory is full; of the two others with three places,
+      // the rightmost gives one back.
+      state = followTerritoryAskable(state, questions(23).skip(1).take(21));
+      expect(places(state), <int>[3, 3, 2, 2, 2, 2, 2, 2, 2, 2]);
+      expect(state.pending, questions(22).skip(3).toSet());
+      state = followTerritoryAskable(state, questions(21));
+      expect(places(state), <int>[3, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+      // Now every territory with room has two; the rightmost gives.
+      state = followTerritoryAskable(state, questions(20));
+      expect(places(state), <int>[3, 2, 2, 2, 2, 2, 2, 2, 2, 1]);
+      expect(counts(state).first, (2, 1, 0));
+    });
+
+    test('a placed drop-out keeps its place and its state', () {
+      TerritoryState state = TerritoryState.start(questions(5));
+      state = play(state, <(int, AttemptRating)>[(1, c), (2, w), (3, n)]);
+      state = followTerritoryAskable(state, <SessionItem>[q(4), q(5)]);
+      expect(places(state), <int>[1, 1, 1, 1, 1]);
+      expect(counts(state), <(int, int, int)>[
+        (1, 0, 0),
+        (0, 1, 0),
+        (0, 0, 1),
+        (0, 0, 1),
+        (0, 0, 1),
+      ]);
+    });
+
+    test('a territory left with no places is removed', () {
+      TerritoryState state = TerritoryState.start(questions(5));
+      state = play(state, <(int, AttemptRating)>[(1, c), (2, w), (2, w)]);
+      final TerritoryMark? change = state.lastChange;
+      final TerritoryMark? touch = state.lastTouch;
+      state = followTerritoryAskable(state, <SessionItem>[q(3)]);
+      expect(places(state), <int>[1, 1, 1]);
+      expect(state.pending, <SessionItem>{q(3)});
+      expect(totals(state), (1, 0, 1, 1));
+      // The marks name the territories they named.
+      expect(state.lastChange?.territory, change?.territory);
+      expect(state.lastChange?.counter, change?.counter);
+      expect(state.lastTouch?.territory, touch?.territory);
+    });
+
+    test(
+      'drop-outs and newcomers together: places freed first, then added',
+      () {
+        TerritoryState state = TerritoryState.start(questions(3));
+        state = rate(state, 1, c);
+        state = followTerritoryAskable(state, <SessionItem>[q(1), q(2), q(9)]);
+        expect(places(state), <int>[1, 1, 1]);
+        expect(state.pending, <SessionItem>{q(2), q(9)});
+        // The question placed next takes the first free place.
+        state = rate(state, 9, w);
+        expect(counts(state), <(int, int, int)>[
+          (1, 0, 0),
+          (0, 1, 0),
+          (0, 0, 1),
+        ]);
+      },
+    );
+
+    test('following from an empty board lays it out as the start does', () {
+      for (final int count in <int>[1, 5, 10, 23, 100, 250]) {
+        final TerritoryState followed = followTerritoryAskable(
+          TerritoryState.start(const <SessionItem>[]),
+          questions(count),
+        );
+        final TerritoryState started = TerritoryState.start(questions(count));
+        expect(places(followed), places(started));
+        expect(followed.pending, started.pending);
+      }
+    });
+  });
+
+  group('Following a units change', () {
+    LearningUnit unit(String text) => LearningUnit(
+      categoryId: 0,
+      fields: <int, FieldValue>{0: FieldValue.plain(text)},
+    );
+    List<LearningUnit> units(String texts) => <LearningUnit>[
+      for (final String text in texts.split(' ')) unit(text),
+    ];
+    UnitsChange change(String before, String after) =>
+        UnitsChange.between(units(before), units(after));
+    List<List<SessionItem>> placedQuestions(
+      TerritoryState state,
+    ) => <List<SessionItem>>[
+      for (final TerritoryFigures f in summarizeTerritory(state).territories)
+        f.questions,
+    ];
+
+    test('a change that moves no question returns the identical state', () {
+      final TerritoryState state = rate(
+        TerritoryState.start(questions(3)),
+        2,
+        c,
+      );
+      expect(
+        identical(
+          followTerritoryUnitsChange(state, change('a b c', 'a b c d')),
+          state,
+        ),
+        isTrue,
+      );
+    });
+
+    test('a unit inserted ahead moves every question with its unit and '
+        'nothing on the board', () {
+      final TerritoryState state = rate(
+        TerritoryState.start(questions(3)),
+        2,
+        w,
+      );
+      final TerritoryState followed = followTerritoryUnitsChange(
+        state,
+        change('a b c', 'new a b c'),
+      );
+      expect(places(followed), <int>[1, 1, 1]);
+      expect(counts(followed).first, (0, 1, 0));
+      expect(placedQuestions(followed).first, <SessionItem>[q(3)]);
+      expect(followed.pending, <SessionItem>{q(2), q(4)});
+    });
+
+    test(
+      'an edited unit is the same question and keeps its place and state',
+      () {
+        final TerritoryState state = rate(
+          TerritoryState.start(questions(3)),
+          2,
+          c,
+        );
+        final TerritoryState followed = followTerritoryUnitsChange(
+          state,
+          change('a b c', 'a b-fixed c'),
+        );
+        expect(counts(followed).first, (1, 0, 0));
+        expect(placedQuestions(followed).first, <SessionItem>[q(2)]);
+        expect(followed.pending, <SessionItem>{q(1), q(3)});
+      },
+    );
+
+    test('a deleted unit\'s questions leave: a placed one with its place, a '
+        'pending one giving its place back', () {
+      TerritoryState state = TerritoryState.start(questions(5));
+      state = play(state, <(int, AttemptRating)>[
+        (2, c),
+        (5, c),
+        (4, w),
+        (5, c),
+      ]);
+      expect(state.lastChange?.territory, 2);
+      expect(state.lastTouch?.territory, 1);
+      // b (placed in the first territory) and c (pending) are deleted.
+      state = followTerritoryUnitsChange(state, change('a b c d e', 'a d e'));
+      // The first territory went with its only place, the others closed up;
+      // the pending question gave the rightmost free place back.
+      expect(places(state), <int>[1, 1, 1]);
+      expect(counts(state), <(int, int, int)>[(1, 0, 0), (0, 1, 0), (0, 0, 1)]);
+      expect(placedQuestions(state), <List<SessionItem>>[
+        <SessionItem>[q(3)],
+        <SessionItem>[q(2)],
+        <SessionItem>[],
+      ]);
+      expect(state.pending, <SessionItem>{q(1)});
+      // The marks follow their territories.
+      expect(state.lastChange?.territory, 1);
+      expect(state.lastTouch?.territory, 0);
+    });
+
+    test('a mark whose territory was removed is dropped', () {
+      TerritoryState state = TerritoryState.start(questions(3));
+      state = rate(state, 2, c);
+      state = followTerritoryUnitsChange(state, change('a b c', 'a c'));
+      expect(places(state), <int>[1, 1]);
+      expect(state.lastChange, isNull);
+      expect(state.pending, <SessionItem>{q(1), q(2)});
+    });
+  });
+
   test('a long random game keeps every territory within its places and the '
       'totals adding up', () {
     final Random random = Random(17);
@@ -376,6 +596,90 @@ void main() {
         summary.claimed + summary.advancing + summary.contested + summary.neutral,
         summary.territories.length,
       );
+    }
+  });
+
+  test('a long seeded run with askable changes and deck edits mixed in keeps '
+      'the invariants', () {
+    final Random random = Random(2026);
+    // Units by content: a deck edit renumbers them.
+    List<String> deck = <String>[for (var i = 1; i <= 250; i += 1) 'u$i'];
+    var fresh = 0;
+    LearningUnit unit(String text) => LearningUnit(
+      categoryId: 0,
+      fields: <int, FieldValue>{0: FieldValue.plain(text)},
+    );
+    List<SessionItem> someOf(int count) => <SessionItem>[
+      for (var i = 1; i <= count; i += 1)
+        if (random.nextInt(4) > 0) q(i),
+    ];
+    TerritoryState state = TerritoryState.start(questions(250));
+    List<SessionItem> askable = questions(250);
+    for (var i = 0; i < 1000; i += 1) {
+      final int roll = random.nextInt(40);
+      if (roll == 0) {
+        askable = someOf(deck.length);
+        state = followTerritoryAskable(state, askable);
+      } else if (roll == 1) {
+        final List<String> edited = deck.toList();
+        switch (random.nextInt(3)) {
+          case 0:
+            edited.removeAt(random.nextInt(edited.length));
+          case 1:
+            edited.insert(random.nextInt(edited.length + 1), 'new${fresh++}');
+          default:
+            final int at = random.nextInt(edited.length);
+            edited[at] = '${edited[at]}-fixed';
+        }
+        state = followTerritoryUnitsChange(
+          state,
+          UnitsChange.between(
+            <LearningUnit>[for (final String t in deck) unit(t)],
+            <LearningUnit>[for (final String t in edited) unit(t)],
+          ),
+        );
+        deck = edited;
+        askable = someOf(deck.length);
+        state = followTerritoryAskable(state, askable);
+      } else if (askable.isNotEmpty) {
+        state = applyTerritory(
+          state,
+          RatedAttempt(
+            question: askable[random.nextInt(askable.length)],
+            rating: AttemptRating
+                .values[random.nextInt(AttemptRating.values.length)],
+          ),
+        );
+      }
+      final TerritorySummary summary = summarizeTerritory(state);
+      expect(summary.territories.length, lessThanOrEqualTo(10));
+      final Set<SessionItem> placed = <SessionItem>{};
+      int free = 0;
+      for (final TerritoryFigures f in summary.territories) {
+        expect(f.places, greaterThan(0));
+        expect(f.questions.length, lessThanOrEqualTo(f.places));
+        expect(f.correct + f.wrong + f.open, f.places);
+        free += f.places - f.questions.length;
+        placed.addAll(f.questions);
+      }
+      expect(free, state.pending.length);
+      expect(state.pending.intersection(placed), isEmpty);
+      expect(state.pending.every(askable.contains), isTrue);
+      expect(
+        summary.claimed +
+            summary.advancing +
+            summary.contested +
+            summary.neutral,
+        summary.territories.length,
+      );
+      for (final TerritoryMark? mark in <TerritoryMark?>[
+        state.lastChange,
+        state.lastTouch,
+      ]) {
+        if (mark != null) {
+          expect(mark.territory, lessThan(summary.territories.length));
+        }
+      }
     }
   });
 }
