@@ -90,7 +90,12 @@ card's left edge, with the line that counts them beneath it. Both change when yo
 **Continue**. Each territory is a hexagon outlined in the text colour, and thin lines in
 the same colour separate its green, gray and red, so the zones stay apart without relying
 on colour. Each zone's area matches its share of the territory's questions, and a zone
-with even one question always stays visible. Where the counts line does not fit, it
+with even one question always stays visible. Point at a territory, or touch and hold it,
+for a tooltip that counts out what it holds, for example **Territory 4**, **8 questions**,
+**3 correct**, **2 wrong** and **3 open**. Its outline thickens while the pointer rests on
+it, and a screen reader reads each territory out the same way. Territories never take the
+keyboard focus, so typing your answer and the rating keys work wherever the pointer rests.
+Where the counts line does not fit, it
 shortens to four coloured hexagons, each with its count: filled green for claimed, a green
 outline for advancing, red for contested and gray for neutral. A screen reader reads each
 of them out in words.

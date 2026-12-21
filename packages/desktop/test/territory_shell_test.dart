@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -553,6 +554,68 @@ void main() {
       expect(tester.getSize(row).height, 28);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('with the pointer over a territory its tooltip shows and the '
+      'rating keys still work; Tab from the answer field never lands on a '
+      'territory', (WidgetTester tester) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      // Four questions: four territories of one.
+      final Finder first = find.descendant(
+        of: find.byKey(_strip),
+        matching: find.bySemanticsLabel(RegExp('^Territory 1\n')),
+      );
+      expect(first, findsOneWidget);
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(first));
+      await settle(tester);
+      expect(
+        find.text('Territory 1\n1 question\n0 correct\n0 wrong\n1 open'),
+        findsOneWidget,
+      );
+
+      // Check, actually wrong, Continue: all from the keyboard, the pointer
+      // resting on the row.
+      await reveal(
+        tester,
+        right: true,
+        keys: <LogicalKeyboardKey>[LogicalKeyboardKey.f6],
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settleAfterIo(tester);
+      expect(question(), 'q2');
+      expect(_readsOut(_counts(0, 0, 1, 3)), findsOneWidget);
+      expect(
+        find.text('Territory 1\n1 question\n0 correct\n1 wrong\n0 open'),
+        findsOneWidget,
+      );
+
+      // Tab on from the answer field, round the whole screen.
+      await tester.showKeyboard(find.byType(TextField).first);
+      await settle(tester);
+      for (var press = 0; press < 12; press += 1) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await settle(tester);
+        final BuildContext? focused =
+            FocusManager.instance.primaryFocus?.context;
+        expect(focused, isNotNull);
+        expect(
+          focused!.findAncestorWidgetOfExactType<TerritoryStrip>(),
+          isNull,
+          reason: 'Tab $press',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+    semantics.dispose();
   });
 
   testWidgets('nothing about the game reaches the deck or the statistics', (

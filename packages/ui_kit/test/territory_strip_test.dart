@@ -279,19 +279,25 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('a screen reader hears the counts, not the picture', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('a screen reader hears the counts and each territory as one '
+        'item', (WidgetTester tester) async {
       final SemanticsHandle semantics = tester.ensureSemantics();
       await _pump(tester, _strip(_midGame()));
       expect(find.bySemanticsLabel(_english), findsOneWidget);
+      // The first territory: 1 and 2 correct; the sixth untouched.
       expect(
-        find.ancestor(
-          of: find.byType(TerritoryRow),
-          matching: find.byType(ExcludeSemantics),
+        find.bySemanticsLabel(
+          'Territory 1\n2 questions\n2 correct\n0 wrong\n0 open',
         ),
-        findsWidgets,
+        findsOneWidget,
       );
+      expect(
+        find.bySemanticsLabel(
+          'Territory 6\n2 questions\n0 correct\n0 wrong\n2 open',
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('^Territory ')), findsNWidgets(10));
       semantics.dispose();
     });
   });

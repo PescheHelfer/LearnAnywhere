@@ -99,7 +99,12 @@ Rand der Karte, darunter die Zeile, die sie zählt. Beide ändern sich, wenn Sie
 drücken. Jedes Gebiet ist ein Sechseck mit einem Umriss in der Textfarbe, und dünne Linien
 in derselben Farbe trennen sein Grün, Grau und Rot, sodass die Bereiche auch ohne Farbe
 auseinanderzuhalten sind. Die Fläche jedes Bereichs entspricht seinem Anteil an den Fragen
-des Gebiets, und ein Bereich mit auch nur einer Frage bleibt immer sichtbar. Wo die
+des Gebiets, und ein Bereich mit auch nur einer Frage bleibt immer sichtbar. Zeigen Sie
+auf ein Gebiet oder halten Sie es gedrückt, so zählt ein Tooltip auf, was es enthält, zum
+Beispiel **Gebiet 4**, **8 Fragen**, **3 richtig**, **2 falsch** und **3 offen**. Solange
+der Zeiger darauf ruht, wird sein Umriss kräftiger, und ein Bildschirmleser liest jedes
+Gebiet ebenso vor. Gebiete erhalten nie den Tastaturfokus, sodass die Eingabe Ihrer
+Antwort und die Bewertungstasten funktionieren, wo auch immer der Zeiger ruht. Wo die
 Zählzeile nicht Platz hat, verkürzt sie sich auf vier farbige Sechsecke, jedes mit seiner
 Zahl: grün gefüllt für erobert, grün umrandet für im Vormarsch, rot für umkämpft und grau
 für neutral. Ein Bildschirmleser liest jedes davon in Worten vor.

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:learn_anywhere_core/core.dart';
 
+import '../i18n/learn_anywhere_localizations.dart';
 import 'game_palette.dart';
 
 /// Where a territory's zones meet, measured down from the top of its
@@ -191,6 +192,12 @@ final class TerritoryRowLayout {
 /// subtle shading, light at the top and darker at the bottom. No text,
 /// numbers or texture: it has to read at 28 px.
 ///
+/// Each territory carries what it holds ([territoryTooltip]) as a tooltip,
+/// shown on hover and on long press, and as its screen-reader label, one
+/// item per territory. While the pointer is over a territory its outline is
+/// drawn 2 px wide. Territories are never focusable, so Tab and the rating
+/// keys go on working however the pointer rests.
+///
 /// It expects a width that fits its territories at its height (the strip's
 /// size decision sees to that); narrower, it keeps the narrowest gap and
 /// paints past its end.
@@ -204,6 +211,9 @@ class TerritoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
+      context,
+    );
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final int count = summary.territories.length;
@@ -219,7 +229,7 @@ class TerritoryRow extends StatelessWidget {
               width: TerritoryRowLayout.minWidth(count, height),
               height: height,
             )!;
-        return CustomPaint(
+        final Widget picture = CustomPaint(
           size: Size(math.min(row.width, constraints.maxWidth), height),
           painter: _TerritoryRowPainter(
             territories: summary.territories,
@@ -237,9 +247,155 @@ class TerritoryRow extends StatelessWidget {
             line: theme.colorScheme.onSurface,
           ),
         );
+        return _TerritoryTargets(
+          row: row,
+          labels: <String>[
+            for (final TerritoryFigures figures in summary.territories)
+              territoryTooltip(messages, figures),
+          ],
+          line: theme.colorScheme.onSurface,
+          child: picture,
+        );
       },
     );
   }
+}
+
+/// What territory [figures] holds, in five lines: its number, its
+/// questions (free places included), and how many of them are correct,
+/// wrong and open. The tooltip of the territory and its screen-reader label.
+String territoryTooltip(
+  LearnAnywhereLocalizations messages,
+  TerritoryFigures figures,
+) {
+  String count(LearnAnywhereMessage key, int value) =>
+      messages.message(key).replaceAll('{count}', '$value');
+  return <String>[
+    messages
+        .message(LearnAnywhereMessage.gameTerritoryNumber)
+        .replaceAll('{number}', '${figures.number}'),
+    if (figures.places == 1)
+      messages.message(LearnAnywhereMessage.gameTerritoryOneQuestion)
+    else
+      count(LearnAnywhereMessage.gameTerritoryQuestions, figures.places),
+    count(LearnAnywhereMessage.gameTerritoryCorrect, figures.correct),
+    count(LearnAnywhereMessage.gameTerritoryWrong, figures.wrong),
+    count(LearnAnywhereMessage.gameTerritoryOpen, figures.open),
+  ].join('\n');
+}
+
+/// Lays a target over each territory of [row] for its tooltip, its
+/// screen-reader label and the pointer, and draws the hovered territory's
+/// outline over [child], the row's picture.
+class _TerritoryTargets extends StatefulWidget {
+  const _TerritoryTargets({
+    required this.row,
+    required this.labels,
+    required this.line,
+    required this.child,
+  });
+
+  final TerritoryRowLayout row;
+
+  /// Each territory's tooltip and label.
+  final List<String> labels;
+
+  /// The colour of the hover outline (the text colour).
+  final Color line;
+
+  final Widget child;
+
+  @override
+  State<_TerritoryTargets> createState() => _TerritoryTargetsState();
+}
+
+class _TerritoryTargetsState extends State<_TerritoryTargets> {
+  /// The territory under the pointer, if any.
+  int? _hovered;
+
+  void _hover(int? index) {
+    if (_hovered != index) {
+      setState(() => _hovered = index);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int? hovered = _hovered;
+    return Stack(
+      // The picture may paint past its box (the glow, a row narrower than
+      // it needs): nothing is cut off here.
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        widget.child,
+        if (hovered != null && hovered < widget.labels.length)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _TerritoryHoverPainter(
+                  box: widget.row.territory(hovered),
+                  line: widget.line,
+                ),
+              ),
+            ),
+          ),
+        for (var i = 0; i < widget.labels.length; i += 1)
+          Positioned.fromRect(
+            rect: widget.row.territory(i),
+            child: Semantics(
+              container: true,
+              label: widget.labels[i],
+              child: MouseRegion(
+                onEnter: (_) => _hover(i),
+                onExit: (_) {
+                  if (_hovered == i) {
+                    _hover(null);
+                  }
+                },
+                child: Tooltip(
+                  message: widget.labels[i],
+                  // The label above says it once.
+                  excludeFromSemantics: true,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The width of the hovered territory's outline.
+const double _hoverOutline = 2;
+
+/// Draws the outline of the territory in [box] [_hoverOutline] wide in the
+/// text colour, inside the box, over its usual outline.
+final class _TerritoryHoverPainter extends CustomPainter {
+  const _TerritoryHoverPainter({required this.box, required this.line});
+
+  final Rect box;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect inside = box.deflate(_hoverOutline / 2);
+    if (inside.isEmpty) {
+      return;
+    }
+    canvas.drawPath(
+      _hexagon(inside),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _hoverOutline
+        ..strokeJoin = StrokeJoin.round
+        ..color = line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TerritoryHoverPainter old) =>
+      old.box != box || old.line != line;
 }
 
 /// The width of a territory's outline.

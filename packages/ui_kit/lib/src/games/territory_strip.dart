@@ -13,9 +13,10 @@ import 'territory_row.dart';
 /// size, with the counts line ([TerritoryReadout]) beneath it. A strip too
 /// narrow for the row first narrows its gaps, then steps down a size; below
 /// Small, in a view too short, or when told to be [compact], it shows the
-/// [TerritoryCompactLine] instead (see [GameStripSizing]). Takes the same
-/// parameters as the Tug of War strip, so every shell places either the
-/// same way.
+/// [TerritoryCompactLine] instead (see [GameStripSizing]). A screen reader
+/// hears each territory as one item, read as its tooltip, and the counts
+/// line. Takes the same parameters as the Tug of War strip, so every shell
+/// places either the same way.
 class TerritoryStrip extends StatelessWidget {
   /// Creates the strip for [state], in a session view [viewHeight] tall.
   const TerritoryStrip({
@@ -55,7 +56,7 @@ class TerritoryStrip extends StatelessWidget {
           TerritoryRowLayout.minWidth(count, height),
       picture: Align(
         alignment: AlignmentDirectional.centerStart,
-        child: ExcludeSemantics(child: TerritoryRow(summary: summary)),
+        child: TerritoryRow(summary: summary),
       ),
       readout: TerritoryReadout(summary: summary),
       compactLine: TerritoryCompactLine(summary: summary),
@@ -107,9 +108,9 @@ class TerritoryReadout extends StatelessWidget {
 /// where it fits, short otherwise.
 ///
 /// The mini row is sized from the readout text, so it follows the zoom,
-/// shrinks only where it would take more than half the line, and a screen
-/// reader skips it: the row it stands in for is not read out
-/// either.
+/// shrinks only where it would take more than half the line. Its
+/// territories are too small to point at, so they carry no tooltips, and a
+/// screen reader skips them: the counts beside them say what they show.
 class TerritoryCompactLine extends StatelessWidget {
   /// Creates the compact line of [summary].
   const TerritoryCompactLine({super.key, required this.summary});

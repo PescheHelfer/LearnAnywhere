@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learn_anywhere_core/core.dart';
 import 'package:learn_anywhere_ui_kit/learn_anywhere_ui_kit.dart';
@@ -294,6 +296,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: LearnAnywhereTheme.light(),
+          localizationsDelegates:
+              LearnAnywhereLocalizations.localizationsDelegates,
+          supportedLocales: LearnAnywhereLocalizations.supportedLocales,
           home: Align(
             alignment: Alignment.topLeft,
             child: SizedBox(
@@ -304,6 +309,8 @@ void main() {
           ),
         ),
       );
+      // The catalogue loads after the first frame.
+      await tester.pump();
     }
 
     final LearnAnywhereGamePalette palette = LearnAnywhereGamePalette.light;
@@ -391,6 +398,249 @@ void main() {
           paintsExactlyCountTimes(#drawPath, 10),
         );
       }
+    });
+  });
+
+  group('each territory tells what it holds', () {
+    /// [questions] questions over the board, the first [correct] rated
+    /// correct and the next [wrong] wrong, so they take their places in the
+    /// first territory.
+    TerritorySummary board(int questions, int correct, int wrong) {
+      TerritoryState state = TerritoryState.start(<SessionItem>[
+        for (var unit = 1; unit <= questions; unit += 1) _q(unit),
+      ]);
+      for (var unit = 1; unit <= correct + wrong; unit += 1) {
+        state = applyTerritory(
+          state,
+          RatedAttempt(
+            question: _q(unit),
+            rating: unit <= correct
+                ? AttemptRating.correct
+                : AttemptRating.wrong,
+          ),
+        );
+      }
+      return summarizeTerritory(state);
+    }
+
+    Future<void> pumpRow(
+      WidgetTester tester,
+      TerritorySummary summary, {
+      Locale locale = const Locale('en'),
+    }) async {
+      tester.view.physicalSize = const Size(1000, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          theme: LearnAnywhereTheme.light(),
+          localizationsDelegates:
+              LearnAnywhereLocalizations.localizationsDelegates,
+          supportedLocales: LearnAnywhereLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 800,
+                height: 56,
+                child: TerritoryRow(summary: summary),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a screen reader hears each territory as one item, in five '
+        'lines, in English and German, with the singular', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      // Ten territories of eight; the first holds 3 correct and 2 wrong.
+      await pumpRow(tester, board(80, 3, 2));
+      expect(
+        find.bySemanticsLabel(
+          'Territory 1\n8 questions\n3 correct\n2 wrong\n3 open',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Territory 10\n8 questions\n0 correct\n0 wrong\n8 open',
+        ),
+        findsOneWidget,
+      );
+      await pumpRow(tester, board(80, 3, 2), locale: const Locale('de'));
+      expect(
+        find.bySemanticsLabel(
+          'Gebiet 1\n8 Fragen\n3 richtig\n2 falsch\n3 offen',
+        ),
+        findsOneWidget,
+      );
+      // Four questions: one each.
+      await pumpRow(tester, board(4, 1, 0));
+      expect(
+        find.bySemanticsLabel(
+          'Territory 1\n1 question\n1 correct\n0 wrong\n0 open',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Territory 4\n1 question\n0 correct\n0 wrong\n1 open',
+        ),
+        findsOneWidget,
+      );
+      await pumpRow(tester, board(4, 0, 1), locale: const Locale('de'));
+      expect(
+        find.bySemanticsLabel(
+          'Gebiet 1\n1 Frage\n0 richtig\n1 falsch\n0 offen',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    /// The centre of territory [index] on screen, in the row [pumpRow]
+    /// lays out: ten territories 56 px tall in 800 px.
+    Offset centreOf(WidgetTester tester, int index) =>
+        tester.getTopLeft(find.byType(TerritoryRow)) +
+        TerritoryRowLayout.fit(
+          count: 10,
+          width: 800,
+          height: 56,
+        )!.territory(index).center;
+
+    const String firstTooltip =
+        'Territory 1\n8 questions\n3 correct\n2 wrong\n3 open';
+    final Color text = LearnAnywhereTheme.light().colorScheme.onSurface;
+
+    testWidgets('hovering a territory shows its tooltip and draws its '
+        'outline 2 px in the text colour, only while the pointer is over it', (
+      WidgetTester tester,
+    ) async {
+      await pumpRow(tester, board(80, 3, 2));
+      expect(find.text(firstTooltip), findsNothing);
+      // One outline per territory, none of them wider.
+      expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawPath, 10));
+
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(centreOf(tester, 0));
+      await tester.pumpAndSettle();
+      expect(find.text(firstTooltip), findsOneWidget);
+      expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawPath, 11));
+      final Offset rowOrigin = tester.getTopLeft(find.byType(TerritoryRow));
+
+      /// A 2 px outline in the text colour around territory [index] alone.
+      PaintPatternPredicate hoverOutline(int index) =>
+          (Symbol method, List<dynamic> args) {
+            if (method != #drawPath) return false;
+            final Path path = args[0] as Path;
+            final Paint paint = args[1] as Paint;
+            return paint.style == PaintingStyle.stroke &&
+                paint.strokeWidth == 2 &&
+                paint.color.toARGB32() == text.toARGB32() &&
+                path.contains(centreOf(tester, index) - rowOrigin) &&
+                !path.contains(centreOf(tester, 1 - index) - rowOrigin);
+          };
+
+      expect(find.byType(TerritoryRow), paints..something(hoverOutline(0)));
+
+      // The next territory takes the outline over.
+      await mouse.moveTo(centreOf(tester, 1));
+      await tester.pumpAndSettle();
+      expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawPath, 11));
+      expect(find.byType(TerritoryRow), paints..something(hoverOutline(1)));
+
+      // Off the row, nothing is left.
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Territory'), findsNothing);
+      expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawPath, 10));
+    });
+
+    testWidgets('a long press shows the tooltip', (WidgetTester tester) async {
+      await pumpRow(tester, board(80, 3, 2));
+      await tester.longPressAt(centreOf(tester, 0));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(firstTooltip), findsOneWidget);
+    });
+
+    testWidgets('the tooltip floats over the layout without moving it', (
+      WidgetTester tester,
+    ) async {
+      await pumpRow(tester, board(80, 3, 2));
+      final Rect before = tester.getRect(find.byType(TerritoryRow));
+      await tester.longPressAt(centreOf(tester, 0));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(firstTooltip), findsOneWidget);
+      expect(tester.getRect(find.byType(TerritoryRow)), before);
+      // Beside the row, not inside it.
+      expect(
+        tester
+            .getRect(find.text(firstTooltip))
+            .overlaps(tester.getRect(find.byType(TerritoryRow))),
+        isFalse,
+      );
+    });
+
+    testWidgets('territories are no Tab stops and not focusable', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      tester.view.physicalSize = const Size(1000, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LearnAnywhereTheme.light(),
+          localizationsDelegates:
+              LearnAnywhereLocalizations.localizationsDelegates,
+          supportedLocales: LearnAnywhereLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                const TextField(key: Key('before')),
+                SizedBox(
+                  width: 800,
+                  height: 56,
+                  child: TerritoryRow(summary: board(80, 3, 2)),
+                ),
+                const TextField(key: Key('after')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(TerritoryRow),
+          matching: find.byType(Focus),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(firstTooltip)),
+        isSemantics(label: firstTooltip, isFocusable: false),
+      );
+
+      await tester.tap(find.byKey(const Key('before')));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<TextField>()
+            ?.key,
+        const Key('after'),
+      );
+      semantics.dispose();
     });
   });
 
