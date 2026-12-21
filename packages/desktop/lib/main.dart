@@ -3047,7 +3047,10 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   /// than silently left in the corner:
   ///
   /// - the **session and editor** are sized from the open deck, so a mask never
-  ///   scrolls sideways when it would have fitted;
+  ///   scrolls sideways when it would have fitted. They keep that width with
+  ///   centring off too, at the window's start: their pill and button rows
+  ///   then wrap at the deck's width instead of running across the window,
+  ///   and the game strip's centred picture stays over the card;
   /// - the **mask editor** derives its own width the same way, from the Fields
   ///   table it has to hold. The fixed width no longer covers that table, and a
   ///   fixed width cannot be widened by widening the window;
@@ -3085,13 +3088,7 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
                     context,
                     messages,
                     _DesktopRoute.learn,
-                    _learnPage(
-                      hidden: !learnInFront,
-                      contentFrameWidth: _deckContentFrameWidth(
-                        context,
-                        messages,
-                      ),
-                    ),
+                    _learnPage(hidden: !learnInFront),
                   ),
                 ),
               ),
@@ -3110,21 +3107,26 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     _DesktopRoute route,
     Widget content,
   ) {
-    final double? width = switch (route) {
+    // The deck-sized screens keep their width with centring off too.
+    final (double? width, bool sizedFromDeck) = switch (route) {
       _DesktopRoute.home ||
       _DesktopRoute.fileOperations ||
-      _DesktopRoute.about => null,
+      _DesktopRoute.about => (null, false),
       _DesktopRoute.learn ||
-      _DesktopRoute.editor => _deckContentFrameWidth(context, messages),
-      _DesktopRoute.maskEditor => _maskEditorContentFrameWidth(
-        context,
-        messages,
+      _DesktopRoute.editor => (_deckContentFrameWidth(context, messages), true),
+      _DesktopRoute.maskEditor => (
+        _maskEditorContentFrameWidth(context, messages),
+        false,
       ),
-      _ => fixedContentFrameWidth(context),
+      _ => (fixedContentFrameWidth(context), false),
     };
     if (width == null) return content;
+    final bool centred = widget.contentFrameEnabled;
     return ContentFrame(
-      enabled: widget.contentFrameEnabled,
+      enabled: centred || sizedFromDeck,
+      alignment: centred
+          ? AlignmentDirectional.center
+          : AlignmentDirectional.centerStart,
       maxWidth: width,
       child: content,
     );
@@ -3360,13 +3362,8 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
 
   /// The learn page, which holds the learning session. [hidden] while another
   /// screen is in front of it (see [_framedContentForRoute]).
-  ///
-  /// [contentFrameWidth] is the deck-derived width the content frame gives
-  /// the session, measured whether or not the frame is on: the game strip
-  /// lines up with the card by it either way.
-  Widget _learnPage({required bool hidden, double? contentFrameWidth}) {
+  Widget _learnPage({required bool hidden}) {
     return LearnSessionPage(
-      contentFrameWidth: contentFrameWidth,
       deck: _document.deck,
       statistics: _document.statistics,
       statisticsSeconds: _document.statisticsSeconds,

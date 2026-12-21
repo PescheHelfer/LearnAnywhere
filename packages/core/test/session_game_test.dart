@@ -41,5 +41,57 @@ void main() {
         isTrue,
       );
     });
+
+    test('Tug of War ignores the askable questions and deck edits', () {
+      final SessionGame tug = TugOfWarGame(
+        TugOfWarState.start(),
+      ).apply(_rated(AttemptRating.correct));
+      expect(identical(tug.followAskable(const <SessionItem>[]), tug), isTrue);
+      expect(
+        identical(
+          tug.followUnitsChange(
+            UnitsChange.between(<LearningUnit>[
+              _unit('a'),
+            ], const <LearningUnit>[]),
+          ),
+          tug,
+        ),
+        isTrue,
+      );
+    });
+
+    test('Territory follows the askable questions and deck edits, and returns '
+        'the identical game when nothing moves', () {
+      final SessionGame game = TerritoryGame(
+        TerritoryState.start(const <SessionItem>[_question]),
+      );
+      expect(
+        identical(game.followAskable(const <SessionItem>[_question]), game),
+        isTrue,
+      );
+      final SessionGame grown = game.followAskable(const <SessionItem>[
+        _question,
+        SessionItem(unitIndex: 2, direction: QueryDirection.direction1),
+      ]);
+      expect(
+        summarizeTerritory((grown as TerritoryGame).state).territories.length,
+        2,
+      );
+      final SessionGame shrunk = grown.followUnitsChange(
+        UnitsChange.between(
+          <LearningUnit>[_unit('a'), _unit('b')],
+          <LearningUnit>[_unit('b')],
+        ),
+      );
+      expect(
+        summarizeTerritory((shrunk as TerritoryGame).state).territories.length,
+        1,
+      );
+    });
   });
 }
+
+LearningUnit _unit(String text) => LearningUnit(
+  categoryId: 0,
+  fields: <int, FieldValue>{0: FieldValue.plain(text)},
+);

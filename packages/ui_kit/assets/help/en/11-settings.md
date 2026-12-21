@@ -93,7 +93,10 @@ interface smaller.
 box of its own, sitting in the middle of the window — instead of pinning it to the top-left
 corner. On a maximised window on a large monitor that is the difference between reading from
 the middle of the screen and holding your gaze on one corner for a whole session. It is off
-from the start, so content spans the full width until you tick it.
+from the start. Most screens then span the full width of the window, but the session and
+the **Unit editor** keep the width of the deck you have open (see below), at the left edge
+of the window: their rows of pills and buttons wrap there instead of running across the
+whole window. Ticking the option centres every framed screen, these two included.
 
 Centring is sideways only. The content still starts at the top of the window, deliberately:
 the line telling you whether an answer was right appears and disappears as you work, and a

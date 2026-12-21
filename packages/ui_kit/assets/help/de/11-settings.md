@@ -99,8 +99,12 @@ kleinere Oberfläche.
 *Inhaltsrahmen* — ein eigenes Kästchen in der Mitte des Fensters — statt ihn in die linke
 obere Ecke zu heften. Bei einem maximierten Fenster auf einem großen Bildschirm ist das der
 Unterschied zwischen dem Lesen aus der Bildschirmmitte und dem Starren in eine Ecke über
-eine ganze Sitzung hinweg. Die Einstellung ist anfangs ausgeschaltet; der Inhalt nutzt die
-volle Breite, bis Sie den Haken setzen.
+eine ganze Sitzung hinweg. Die Einstellung ist anfangs ausgeschaltet. Die meisten
+Bildschirme nutzen dann die volle Fensterbreite, die Sitzung und die **Eingabe-Maske**
+behalten aber die Breite der geöffneten Lern-Datei (siehe unten), am linken Fensterrand:
+Ihre Reihen aus Anzeigen und Schaltflächen brechen dort um, statt quer über das ganze
+Fenster zu laufen. Mit dem Haken wird jeder gerahmte Bildschirm zentriert, auch diese
+beiden.
 
 Zentriert wird nur seitlich. Der Inhalt beginnt weiterhin oben am Fenster, und das mit
 Absicht: Die Zeile, die Ihnen sagt, ob eine Antwort richtig war, erscheint und verschwindet
