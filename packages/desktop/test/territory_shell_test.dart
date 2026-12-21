@@ -493,6 +493,46 @@ void main() {
     });
   });
 
+  testWidgets('the next card arrives at once, while the row still moves', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      expect(question(), 'q1');
+      await reveal(tester, right: true);
+      await tester.tap(find.text('Continue'));
+      // One frame: the next card and the new counts are there.
+      await tester.pump();
+      expect(question(), 'q2');
+      expect(_readsOut(_counts(1, 0, 0, 3)), findsOneWidget);
+      // The row is only setting off: q1's territory lights up green.
+      await tester.pump(const Duration(milliseconds: 16));
+      final TerritoryRow row = tester.widget<TerritoryRow>(
+        find.byType(TerritoryRow),
+      );
+      expect(row.glow?.territory, 0);
+      expect(row.glow?.rating, AttemptRating.correct);
+      expect(row.progress, lessThan(1));
+      // The card can be answered before the row has caught up.
+      await tester.enterText(find.byType(TextField).first, 'a2');
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(
+        tester.widget<TerritoryRow>(find.byType(TerritoryRow)).glow,
+        isNotNull,
+      );
+      // A segment later it rests, the typed answer untouched.
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        tester.widget<TerritoryRow>(find.byType(TerritoryRow)).glow,
+        isNull,
+      );
+      expect(find.text('a2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('a compact strip reads the counts line alone', (
     WidgetTester tester,
   ) async {

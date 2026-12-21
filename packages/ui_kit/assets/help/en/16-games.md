@@ -101,6 +101,14 @@ and then it goes back to the middle. None of this ever holds you up: the line be
 shows the new score at once, and if you move on before the picture has caught up, it
 heads straight for the latest position.
 
+With Territory, pressing **Continue** moves the territory you just changed to its new
+fill, while its outline lights up for a moment: green for a correct answer, red for a
+wrong one. A question rated again the same way changes no fill, so its territory's
+outline only pulses faintly; **No count** shows nothing. Territories that appear or
+leave because the questions the session can ask have changed take their place at once.
+This never holds you up either: the counts line changes at once, and the next card
+does not wait for the row.
+
 Beneath the picture a line reads the game out in three parts: the round on the left, for
 example **Round 3**; in the middle one mark for each of the round's ten ratings; and on
 the right the rounds won, lost and drawn so far, for example **Won 2 · Lost 1 · Drawn
@@ -143,7 +151,8 @@ session**; see
 
 - Switch **Animate games** off and the picture jumps to each new position, with no
   sliding and no celebration. It does the same when your operating system is set to turn
-  animations off. Territory's row changes at once either way.
+  animations off. Territory's row then takes each new fill at once, and no outline
+  lights up.
 - Switch **Compact game strip** on and the strip always shows only its line of text, as
   it does by itself in a small window.
 - Set **Picture size** to **Small**, the default, **Medium** or **Large** for a lower or
