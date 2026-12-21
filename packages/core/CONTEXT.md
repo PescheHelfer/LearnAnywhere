@@ -213,7 +213,8 @@ learning time's. In German **Rundenlimit**.
 
 **Territory** (the game) — a game played on one row of at most ten **territories**. Each
 question of the session belongs to one territory, and each territory shows how many of
-its questions the learner's latest rating has made correct or wrong. A repeated question
+its questions the learner's latest rating has made correct or wrong, and in Drill mode
+and Level learning how many are **mastered**. A repeated question
 changes its own share and never adds one, so the board shows where the session stands,
 not how much was answered. In German **Eroberung**.
 
@@ -227,15 +228,27 @@ askable later add places and never move one; a question whose unit is deleted le
 its territory. In German **Gebiet**.
 
 **Open** — a question of a territory that no correct or wrong rating has decided: not
-met yet, or rated only *no count*. Its other states are **correct** and **wrong**, by
-its latest rating; a *no count* leaves the state as it was. Never "unanswered": a *no
-count* was answered. In German **offen**.
+met yet, or rated only *no count*. Its other states are **correct**, **mastered** and
+**wrong**; a *no count* leaves the state as it was. Never "unanswered": a *no count* was
+answered. In German **offen**.
+
+**Mastered** (a question of a territory) — in Drill mode and Level learning, a question
+whose latest rating is correct and which the statistics count as mastered; until then a
+correct question stays **correct**. The game never decides mastery: the session page
+tells it which questions are mastered, by the same rule that takes a question out of
+that mode's pool. In Once through and Endless mode, which keep asking mastered
+questions, no question is ever mastered on the board and a correct question counts as
+the board's highest state. A wrong rating makes a mastered question wrong. In German
+**beherrscht**.
 
 **Claimed**, **advancing**, **contested**, **neutral** — the state of a whole territory,
-decided in this order: contested when any of its questions is wrong, claimed when every
-one is correct, advancing when some are correct and the rest open, neutral when all are
-open. A wrong is never final, so a territory with every question wrong is contested, not
-lost. In German **erobert**, **im Vormarsch**, **umkämpft**, **neutral**.
+decided in this order: contested when any of its questions is wrong; claimed when every
+one is at the board's highest state (mastered in Drill mode and Level learning, correct
+in Once through and Endless mode); advancing when some are correct or mastered and the
+rest open or not yet at the highest state; neutral when all are open. A wrong is never
+final, so a territory with every question wrong is contested, not lost. In German
+**erobert**, **im Vormarsch**, **umkämpft**, **neutral**.
 
 A game is presentation, like speech: a game result is not a measure of mastery, and no
-figure of a game is a statistic.
+figure of a game is a statistic. Territory may *show* mastery the statistics decided;
+it never decides it.

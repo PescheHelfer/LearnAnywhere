@@ -1,6 +1,7 @@
 # ADR-0009 — Games see only committed ratings, through pure rules in core
 
 **Status:** accepted (2026-12-07), amended 2026-12-17 (Territory's askable questions)
+and 2026-12-22 (mastered questions)
 **Scope:** system-wide. `packages/core` owns the game rules, `packages/ui_kit` the strip
 that draws them, and each shell feeds its own ratings in. Tug of War comes first;
 Territory, Expedition and the Android companion are expected to follow on the same
@@ -106,3 +107,30 @@ session out of the game.
   and its state.
 - **Everything above still holds**: one apply per committed rating, nothing flows back,
   nothing is stored. Tug of War ignores the askable questions.
+
+## Amendment (2026-12-22) — a game may be told which questions are mastered
+
+On screen, a Territory board turned fully claimed in a Drill session while two of its
+questions had not reached the mastery threshold yet: one correct rating made a question
+correct, and the session was not done. In Drill mode and Level learning, mastery is what
+ends a session, so a board that ignores it suggests an end that has not come.
+
+- **A game may receive the session's mastered questions**: at every draw, beside the
+  askable questions, the page tells the game which of the session's questions count as
+  mastered, by the same rule that takes a question out of that mode's pool (Drill
+  mode's mastery, Level learning's own). The page already decides this from the
+  statistics to build the pool; it hands the game the result.
+- **Only in modes that end on mastery.** Once through and Endless mode keep asking
+  mastered questions, so mastery means nothing to their session, and the page tells the
+  game nothing there. A game's rules may therefore differ by mode; Territory shows
+  mastery only in Drill mode and Level learning, and a later game (Rally) may be played
+  only in those modes.
+- **The askable set is not used for this.** A question leaves the askable set for
+  several reasons (mastered, a narrowed range, an unflagged unit, a mode change on
+  Continue), and the game cannot tell them apart. Mastery is told, never inferred.
+- **The game shows mastery and never decides it.** A wrong rating still moves the game
+  at once; a question shows as mastered only while its latest rating is correct and the
+  page says it is mastered.
+- **Everything above still holds**: ratings are the only thing that scores, nothing
+  flows back into drawing, evaluation, statistics or the end of the session, and nothing
+  is stored. Tug of War ignores the mastered questions.
