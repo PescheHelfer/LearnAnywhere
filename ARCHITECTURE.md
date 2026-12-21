@@ -78,7 +78,7 @@ Implemented helpers include:
 - Statistics clearing by returning zeroed in-memory counters.
 - Memory search, loaded-deck file search, and disk `.vok` search returning source-file results.
 
-Game rules live apart from the engine, in `packages/core/lib/games/`: an immutable state and a pure function that takes one committed rating. The desktop session page applies it once per Continue and the ui_kit strip draws the result; nothing reads a game back ([ADR-0009](docs/adr/0009-games-see-only-committed-ratings.md)).
+Game rules live apart from the engine, in `packages/core/lib/games/`. Each game is an immutable state with pure functions, and the sealed `SessionGame` (`session_game.dart`) wraps whichever one a session plays, so a shell holds one value. Its inputs are `apply`, one committed rating per Continue; `followAskable`, the questions the session can ask, handed in at every draw; and `followUnitsChange`, which carries the game's questions over deck edits made during a break. Only a rating moves the game: the two follow inputs only add or remove Territory places, and Tug of War ignores them. The ui_kit strip draws the result; nothing reads a game back ([ADR-0009](docs/adr/0009-games-see-only-committed-ratings.md) and its 2026-12-17 amendment).
 
 The super-query pool is intentionally derived rather than stored. To resume, interrupt, widen, or raise a threshold, the app keeps `SessionParameters` and recomputes from current deck data plus current statistics.
 

@@ -274,7 +274,7 @@ class TugOfWarReadout extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         if (!short &&
-            _fits(context, long, style, constraints.maxWidth)) {
+            gameReadoutWidth(context, long, style) <= constraints.maxWidth) {
           return Text(long, style: style, maxLines: 1);
         }
         // Shrinks as a last resort rather than overflow: a long game at a
@@ -465,8 +465,8 @@ class TugOfWarScoreLine extends StatelessWidget {
                   2;
           final bool long =
               !short &&
-              _fits(context, longStart, style, half) &&
-              _fits(context, longEnd, style, half);
+              gameReadoutWidth(context, longStart, style) <= half &&
+              gameReadoutWidth(context, longEnd, style) <= half;
           // Each side shrinks as a last resort rather than overflow.
           Widget side(Widget child, AlignmentDirectional alignment) =>
               Expanded(
@@ -513,12 +513,16 @@ List<String> _scoreWords(
   LearnAnywhereLocalizations messages,
   TugOfWarState state,
 ) {
-  String count(LearnAnywhereMessage key, int value) =>
-      messages.message(key).replaceAll('{count}', '$value');
   return <String>[
-    count(LearnAnywhereMessage.gameTugOfWarWon, state.won),
-    count(LearnAnywhereMessage.gameTugOfWarLost, state.lost),
-    count(LearnAnywhereMessage.gameTugOfWarDrawn, state.drawn),
+    messages.messageWithCount(LearnAnywhereMessage.gameTugOfWarWon, state.won),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTugOfWarLost,
+      state.lost,
+    ),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTugOfWarDrawn,
+      state.drawn,
+    ),
   ];
 }
 
@@ -573,19 +577,6 @@ class _IconScores extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Whether [text] in [style] fits on one line [width] wide.
-bool _fits(BuildContext context, String text, TextStyle style, double width) {
-  final TextPainter painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final bool fits = painter.width <= width;
-  painter.dispose();
-  return fits;
 }
 
 /// The current round's ratings as marks, one per rating of the round limit:

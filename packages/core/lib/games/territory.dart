@@ -83,8 +83,9 @@ final class Territory {
   /// The open questions, free places included.
   int get open => places - correct - wrong;
 
-  int _count(TerritoryQuestionState state) =>
-      questions.values.where((TerritoryQuestionState s) => s == state).length;
+  int _count(TerritoryQuestionState state) => questions.values
+      .where((TerritoryQuestionState held) => held == state)
+      .length;
 
   /// The territory's state: contested, claimed, advancing or neutral, in
   /// that order.
@@ -149,20 +150,13 @@ final class TerritoryState {
   /// A board laid out for the [askable] questions: `min(10, P)` territories
   /// for P questions, split as evenly as possible with the larger ones first,
   /// every place open and every question pending.
-  factory TerritoryState.start(Iterable<SessionItem> askable) {
-    final Set<SessionItem> questions = LinkedHashSet<SessionItem>.of(askable);
-    final int count = questions.length;
-    final int territories = count < maxTerritories ? count : maxTerritories;
-    return TerritoryState(
-      territories: <Territory>[
-        for (var i = 0; i < territories; i += 1)
-          Territory(
-            places: count ~/ territories + (i < count % territories ? 1 : 0),
-          ),
-      ],
-      pending: questions,
-    );
-  }
+  ///
+  /// It is the empty board following [askable] ([followTerritoryAskable]).
+  factory TerritoryState.start(Iterable<SessionItem> askable) =>
+      followTerritoryAskable(
+        TerritoryState(territories: const <Territory>[]),
+        askable,
+      );
 
   /// The most territories a board has.
   static const int maxTerritories = 10;
@@ -264,8 +258,9 @@ TerritoryState applyTerritory(TerritoryState state, RatedAttempt attempt) {
 ///
 /// Places are given back before new ones are added. A territory left with no
 /// places is removed and the ones after it close up. An unchanged set returns
-/// the identical state, and following from an empty board lays it out as
-/// [TerritoryState.start] does.
+/// the identical state. Following from an empty board is how
+/// [TerritoryState.start] lays a board out: adding places this way splits
+/// them evenly, the larger territories first.
 TerritoryState followTerritoryAskable(
   TerritoryState state,
   Iterable<SessionItem> askable,
@@ -291,7 +286,7 @@ TerritoryState followTerritoryAskable(
   for (var i = 0; i < dropOuts.length; i += 1) {
     _freePlace(freed);
   }
-  final _Closed closed = _closeUp(freed, state);
+  final _ClosedUpBoard closed = _closeUp(freed, state);
   final List<Territory> territories = closed.territories;
   for (var i = 0; i < newcomers.length; i += 1) {
     _addPlace(territories);
@@ -340,13 +335,13 @@ TerritoryState followTerritoryUnitsChange(
     var places = territory.places;
     territory.questions.forEach((
       SessionItem question,
-      TerritoryQuestionState s,
+      TerritoryQuestionState questionState,
     ) {
       final SessionItem? after = follow(question);
       if (after == null) {
         places -= 1;
       } else {
-        questions[after] = s;
+        questions[after] = questionState;
       }
     });
     territories.add(
@@ -369,7 +364,7 @@ TerritoryState followTerritoryUnitsChange(
   for (var i = 0; i < removedPending; i += 1) {
     _freePlace(territories);
   }
-  final _Closed closed = _closeUp(territories, state);
+  final _ClosedUpBoard closed = _closeUp(territories, state);
   return TerritoryState(
     territories: closed.territories,
     pending: pending,
@@ -400,7 +395,7 @@ void _freePlace(List<Territory?> territories) {
 /// [territories] with the removed (null) ones left out and the rest closed
 /// up, and [state]'s marks moved along with the territories they name. A
 /// mark whose territory was removed is dropped.
-_Closed _closeUp(List<Territory?> territories, TerritoryState state) {
+_ClosedUpBoard _closeUp(List<Territory?> territories, TerritoryState state) {
   final List<int?> moved = <int?>[];
   final List<Territory> kept = <Territory>[];
   for (final Territory? territory in territories) {
@@ -435,7 +430,7 @@ _Closed _closeUp(List<Territory?> territories, TerritoryState state) {
   );
 }
 
-typedef _Closed = ({
+typedef _ClosedUpBoard = ({
   List<Territory> territories,
   TerritoryMark? lastChange,
   TerritoryMark? lastTouch,

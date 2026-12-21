@@ -80,21 +80,11 @@ final class GameStripSizing {
   /// null when the strip turns compact instead.
   final GameStripSizing? smaller;
 
-  /// The picture's height in a session view [viewHeight] tall, strip
-  /// included: this size's, or the largest smaller one's that the view is
-  /// tall enough for, or null when it is too short for any.
-  double? pictureHeight(double viewHeight) {
-    for (GameStripSizing? size = this; size != null; size = size.smaller) {
-      if (viewHeight >= size.minViewHeight) {
-        return size.height;
-      }
-    }
-    return null;
-  }
-
   /// The picture's height in a strip [width] wide, in a session view
-  /// [viewHeight] tall, or null when the strip is compact: because it is
-  /// told to be, too narrow, or too short.
+  /// [viewHeight] tall (strip included), or null when the strip is compact:
+  /// because it is told to be, too narrow, or too short. In a view shorter
+  /// than [minViewHeight] it is the largest [smaller] size the view is tall
+  /// enough for.
   ///
   /// A picture that needs a certain width at each height says so with
   /// [minPictureWidth]: the largest size the view is tall enough for and
@@ -222,4 +212,18 @@ TextStyle gameReadoutStyle(BuildContext context) {
   return theme.textTheme.labelMedium!.copyWith(
     color: theme.colorScheme.onSurface,
   );
+}
+
+/// The width [text] in [style] takes on one line, at the text scaling of
+/// [context]: what a readout measures to choose its long or short form.
+double gameReadoutWidth(BuildContext context, String text, TextStyle style) {
+  final TextPainter painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final double width = painter.width;
+  painter.dispose();
+  return width;
 }

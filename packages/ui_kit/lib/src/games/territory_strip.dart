@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:learn_anywhere_core/core.dart';
 
 import '../i18n/learn_anywhere_localizations.dart';
+import '../theme/learn_anywhere_tokens.dart';
 import 'game_palette.dart';
 import 'game_strip.dart';
 import 'territory_row.dart';
@@ -138,22 +139,18 @@ class _TerritoryStripState extends State<TerritoryStrip>
     }
     // Only a territory the board still has in the same place, with the same
     // places, moves; the rest snap.
-    final List<TerritoryZones> shown = _row(
+    final List<TerritoryZones>? shown = _row(
       summarizeTerritory(old),
-    ).zonesAt(_pictureHeight!);
-    final double inner = _pictureHeight! - _outlineWidth;
+    ).fractionsAt(_pictureHeight!);
     final List<Territory> before = old.territories;
     final List<Territory> after = state.territories;
     _from = before.length != after.length
         ? null
         : <TerritoryZones?>[
             for (var i = 0; i < after.length; i += 1)
-              before[i].places != after[i].places || inner <= 0
+              before[i].places != after[i].places || shown == null
                   ? null
-                  : TerritoryZones(
-                      top: shown[i].top / inner,
-                      bottom: shown[i].bottom / inner,
-                    ),
+                  : shown[i],
           ];
     final TerritoryMark mark = changed ? state.lastChange! : state.lastTouch!;
     _lit = TerritoryGlow(
@@ -180,7 +177,7 @@ class _TerritoryStripState extends State<TerritoryStrip>
     }
     final double t = _controller.value;
     final TerritoryGlow? lit = _lit;
-    final double rise = t < _glowRise
+    final double glowLevel = t < _glowRise
         ? t / _glowRise
         : (1 - t) / (1 - _glowRise);
     return TerritoryRow(
@@ -192,7 +189,7 @@ class _TerritoryStripState extends State<TerritoryStrip>
           : TerritoryGlow(
               territory: lit.territory,
               rating: lit.rating,
-              strength: lit.strength * rise.clamp(0.0, 1.0),
+              strength: lit.strength * glowLevel.clamp(0.0, 1.0),
             ),
     );
   }
@@ -237,9 +234,6 @@ class _TerritoryStripState extends State<TerritoryStrip>
 bool _isNew(TerritoryMark? mark, TerritoryMark? before) =>
     mark != null && (before == null || mark.counter != before.counter);
 
-/// The width of a territory's outline, as [TerritoryRow] draws it.
-const double _outlineWidth = 1.5;
-
 /// The board counted by territory state in one line: territories, never
 /// questions or attempts. Zero counts are shown, so the line does not jump.
 ///
@@ -258,13 +252,15 @@ class TerritoryReadout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextStyle style = gameReadoutStyle(context);
-    final String long = _countWords(
+    final String long = _countsLine(
       LearnAnywhereLocalizations.of(context),
       summary,
-    ).join(' · ');
+    );
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final Widget line = _fits(context, long, style, constraints.maxWidth)
+        final bool fits =
+            gameReadoutWidth(context, long, style) <= constraints.maxWidth;
+        final Widget line = fits
             ? Text(long, style: style, maxLines: 1)
             // Shrinks as a last resort rather than overflow: the narrowest
             // strip at a high zoom outgrows even the short form.
@@ -312,7 +308,7 @@ class TerritoryCompactLine extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: LearnAnywhereTokens.gapSmall),
           Expanded(child: TerritoryReadout(summary: summary)),
         ],
       ),
@@ -349,21 +345,18 @@ class TerritoryResult extends StatelessWidget {
             child: TerritoryCompactLine(summary: summary),
           );
         }
-        final double row = TerritoryRowLayout.fit(
+        final double rowWidth = TerritoryRowLayout.fit(
           count: count,
           width: double.infinity,
           height: height,
         )!.width;
-        final double line = _textWidth(
+        final double lineWidth = gameReadoutWidth(
           context,
-          _countWords(
-            LearnAnywhereLocalizations.of(context),
-            summary,
-          ).join(' · '),
+          _countsLine(LearnAnywhereLocalizations.of(context), summary),
           gameReadoutStyle(context),
         ).ceilToDouble();
         return SizedBox(
-          width: math.min(width, math.max(row, line)),
+          width: math.min(width, math.max(rowWidth, lineWidth)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -390,15 +383,32 @@ List<String> _countWords(
   LearnAnywhereLocalizations messages,
   TerritorySummary summary,
 ) {
-  String count(LearnAnywhereMessage key, int value) =>
-      messages.message(key).replaceAll('{count}', '$value');
   return <String>[
-    count(LearnAnywhereMessage.gameTerritoryClaimed, summary.claimed),
-    count(LearnAnywhereMessage.gameTerritoryAdvancing, summary.advancing),
-    count(LearnAnywhereMessage.gameTerritoryContested, summary.contested),
-    count(LearnAnywhereMessage.gameTerritoryNeutral, summary.neutral),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryClaimed,
+      summary.claimed,
+    ),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryAdvancing,
+      summary.advancing,
+    ),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryContested,
+      summary.contested,
+    ),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryNeutral,
+      summary.neutral,
+    ),
   ];
 }
+
+/// The long counts line, "Claimed 3 · Advancing 2 · Contested 1 · Neutral 4",
+/// for [summary].
+String _countsLine(
+  LearnAnywhereLocalizations messages,
+  TerritorySummary summary,
+) => _countWords(messages, summary).join(' · ');
 
 /// The short form: per state a hexagon coloured like the territories in
 /// it, with its count, labelled in words for screen readers. Claimed is a
@@ -434,7 +444,9 @@ class _IconCounts extends StatelessWidget {
             label: words[i],
             excludeSemantics: true,
             child: Padding(
-              padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 8),
+              padding: EdgeInsetsDirectional.only(
+                start: i == 0 ? 0 : LearnAnywhereTokens.gapSmall,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -448,21 +460,4 @@ class _IconCounts extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Whether [text] in [style] fits on one line [width] wide.
-bool _fits(BuildContext context, String text, TextStyle style, double width) =>
-    _textWidth(context, text, style) <= width;
-
-/// The width [text] in [style] takes on one line.
-double _textWidth(BuildContext context, String text, TextStyle style) {
-  final TextPainter painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final double width = painter.width;
-  painter.dispose();
-  return width;
 }

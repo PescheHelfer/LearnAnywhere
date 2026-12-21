@@ -249,11 +249,30 @@ class TerritoryRow extends StatelessWidget {
     ];
   }
 
-  TerritoryZones _moved(TerritoryZones? start, TerritoryZones to, double h) {
+  /// [zonesAt] as fractions of the hexagon's height inside the outline, the
+  /// form [from] takes, so a new row can start where this one is now; null
+  /// when the row is too short to draw any zones.
+  List<TerritoryZones>? fractionsAt(double height) {
+    final double inner = height - _outline;
+    if (inner <= 0) {
+      return null;
+    }
+    return <TerritoryZones>[
+      for (final TerritoryZones zones in zonesAt(height))
+        TerritoryZones(top: zones.top / inner, bottom: zones.bottom / inner),
+    ];
+  }
+
+  /// [to], or on its way there from the fractions [start] of [inner].
+  TerritoryZones _moved(
+    TerritoryZones? start,
+    TerritoryZones to,
+    double inner,
+  ) {
     if (start == null || progress >= 1) {
       return to;
     }
-    double lerp(double a, double b) => a * h + (b - a * h) * progress;
+    double lerp(double a, double b) => a * inner + (b - a * inner) * progress;
     return TerritoryZones(
       top: lerp(start.top, to.top),
       bottom: lerp(start.bottom, to.bottom),
@@ -313,8 +332,6 @@ String territoryTooltip(
   LearnAnywhereLocalizations messages,
   TerritoryFigures figures,
 ) {
-  String count(LearnAnywhereMessage key, int value) =>
-      messages.message(key).replaceAll('{count}', '$value');
   return <String>[
     messages
         .message(LearnAnywhereMessage.gameTerritoryNumber)
@@ -322,10 +339,22 @@ String territoryTooltip(
     if (figures.places == 1)
       messages.message(LearnAnywhereMessage.gameTerritoryOneQuestion)
     else
-      count(LearnAnywhereMessage.gameTerritoryQuestions, figures.places),
-    count(LearnAnywhereMessage.gameTerritoryCorrect, figures.correct),
-    count(LearnAnywhereMessage.gameTerritoryWrong, figures.wrong),
-    count(LearnAnywhereMessage.gameTerritoryOpen, figures.open),
+      messages.messageWithCount(
+        LearnAnywhereMessage.gameTerritoryQuestions,
+        figures.places,
+      ),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryCorrect,
+      figures.correct,
+    ),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryWrong,
+      figures.wrong,
+    ),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryOpen,
+      figures.open,
+    ),
   ].join('\n');
 }
 

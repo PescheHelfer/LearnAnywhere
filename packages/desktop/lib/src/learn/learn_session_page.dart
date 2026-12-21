@@ -4469,8 +4469,6 @@ final class _TugOfWarSummaryBox extends StatelessWidget {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
-    String count(LearnAnywhereMessage key, int value) =>
-        messages.message(key).replaceAll('{count}', '$value');
     final LearnAnywhereMessage? unfinished = switch (summary.unfinished) {
       null => null,
       TugOfWarResult.won => LearnAnywhereMessage.gameSummaryUnfinishedAhead,
@@ -4480,9 +4478,24 @@ final class _TugOfWarSummaryBox extends StatelessWidget {
     return _GameSummaryBox(
       game: LearnAnywhereMessage.learnGameTugOfWar,
       children: <Widget>[
-        Text(count(LearnAnywhereMessage.gameSummaryRoundsWon, summary.won)),
-        Text(count(LearnAnywhereMessage.gameSummaryRoundsLost, summary.lost)),
-        Text(count(LearnAnywhereMessage.gameSummaryRoundsDrawn, summary.drawn)),
+        Text(
+          messages.messageWithCount(
+            LearnAnywhereMessage.gameSummaryRoundsWon,
+            summary.won,
+          ),
+        ),
+        Text(
+          messages.messageWithCount(
+            LearnAnywhereMessage.gameSummaryRoundsLost,
+            summary.lost,
+          ),
+        ),
+        Text(
+          messages.messageWithCount(
+            LearnAnywhereMessage.gameSummaryRoundsDrawn,
+            summary.drawn,
+          ),
+        ),
         if (unfinished != null) Text(messages.message(unfinished)),
       ],
     );

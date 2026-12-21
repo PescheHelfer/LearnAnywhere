@@ -98,17 +98,35 @@ void main() {
       }
     });
 
-    test('a view too short steps down a size, and below Small is compact', () {
-      double? large(double view) => GameStripSizing.large.pictureHeight(view);
+    testWidgets('a view too short steps down a size, and below Small is '
+        'compact', (WidgetTester tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        Builder(
+          builder: (BuildContext built) {
+            context = built;
+            return const SizedBox();
+          },
+        ),
+      );
+      // A strip wide enough for any size, so only the view height decides.
+      double? height(GameStripSizing sizing, double view) =>
+          sizing.pictureHeightIn(
+            context,
+            width: 800,
+            viewHeight: view,
+            minPictureWidth: (double _) => 0,
+          );
+      double? large(double view) => height(GameStripSizing.large, view);
       expect(large(840), 56);
       expect(large(839), 40);
       expect(large(680), 40);
       expect(large(679), 28);
       expect(large(560), 28);
       expect(large(559), isNull);
-      expect(GameStripSizing.medium.pictureHeight(679), 28);
-      expect(GameStripSizing.small.pictureHeight(560), 28);
-      expect(GameStripSizing.small.pictureHeight(559), isNull);
+      expect(height(GameStripSizing.medium, 679), 28);
+      expect(height(GameStripSizing.small, 560), 28);
+      expect(height(GameStripSizing.small, 559), isNull);
     });
 
     testWidgets('below Small the compact line shows the gauge and the '

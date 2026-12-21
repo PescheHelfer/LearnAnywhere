@@ -38,6 +38,12 @@ final class LearnAnywhereLocalizations {
     return LearnAnywhereCatalog.message(message, locale.languageCode);
   }
 
+  /// Resolves [message] for the active locale with its `{count}`
+  /// placeholder filled in by [count].
+  String messageWithCount(LearnAnywhereMessage message, int count) {
+    return this.message(message).replaceAll('{count}', '$count');
+  }
+
   /// Application title.
   String get appTitle => message(LearnAnywhereMessage.appTitle);
 }

@@ -107,10 +107,9 @@ for a tooltip that counts out what it holds, for example **Territory 4**, **8 qu
 **3 correct**, **2 wrong** and **3 open**. Its outline thickens while the pointer rests on
 it, and a screen reader reads each territory out the same way. Territories never take the
 keyboard focus, so typing your answer and the rating keys work wherever the pointer rests.
-Where the counts line does not fit, it
-shortens to four coloured hexagons, each with its count: filled green for claimed, a green
-outline for advancing, red for contested and gray for neutral. A screen reader reads each
-of them out in words.
+Where the counts line does not fit, it shortens to four coloured hexagons, each with its
+count: filled green for claimed, a green outline for advancing, red for contested and gray
+for neutral. A screen reader reads each of them out in words.
 
 When you press **Continue** the rope slides to its new place. When a round ends, it slides
 on to the line, the winners jump for joy (after a draw the marker in the middle pulses),
