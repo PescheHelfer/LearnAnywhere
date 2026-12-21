@@ -156,8 +156,8 @@ The game lasts as long as its session. It survives [stepping
 away](06-learning-sessions.md#stepping-away-and-coming-back) and comes back with the
 card, and **Extend session** carries on the same game, with the same round or the same
 territories. It ends with the session, and nothing about it is saved. When the session
-reaches its end, Tug of War's result is shown in a box of its own below **Extend
-session**; see
+reaches its end, the game's result is shown in a box of its own below **Extend
+session**: Tug of War's rounds, or Territory's final row with its counts; see
 [Finishing](06-learning-sessions.md#finishing). A session ended any other way, with
 **Start new session** for example, shows no result.
 

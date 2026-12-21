@@ -438,8 +438,18 @@ ausgeglichen**. Diese Zeile zeigt nur, wo Sie aufgehört haben: **Sitzung erweit
 setzt dieselbe Runde von dort aus fort. Wählen Sie vor dem erneuten Start ein anderes
 **Spiel**, ist es stattdessen eine neue Sitzung: mit dem neuen Spiel oder keinem, und die
 **Sitzungszeit** beginnt bei null. Eine Runde ohne eine einzige Bewertung ist noch
-keine Runde und bekommt keine Zeile. Das Ergebnis des Spiels zählt nie zu Ihrer
-Statistik, und steht **Spiel** auf **Kein** oder **Eroberung**, gibt es keinen Kasten.
+keine Runde und bekommt keine Zeile.
+
+Mit [Eroberung](16-games.md#eroberung) trägt der Kasten den Titel **Spiel: Eroberung**.
+Er zeigt die Reihe der Gebiete, wie die Sitzung sie hinterlassen hat, ohne Bewegung, in
+der **Bildgröße** **Mittel**, gleich welche die Leiste benutzte, und darunter die Zeile,
+die sie zählt, zum Beispiel **Erobert 3 · Im Vormarsch 2 · Umkämpft 1 · Neutral 4**.
+Zeigen Sie auf ein Gebiet, erscheint wie in der Leiste sein Tooltip. In einem Fenster, das
+für diese Reihe zu schmal ist, zeigt der Kasten stattdessen die Gebiete im Kleinformat
+neben den Zahlen, wie die kompakte Leiste.
+
+Das Ergebnis des Spiels zählt nie zu Ihrer Statistik, und steht **Spiel** auf **Kein**,
+gibt es keinen Kasten.
 
 Mit dem Ende ist die Sitzung beendet; verlassen Sie diesen Bildschirm, gibt es also nichts,
 wohin Sie zurückkehren könnten: **Lern ▸ Mit letzten Einstellungen lernen** startet dann

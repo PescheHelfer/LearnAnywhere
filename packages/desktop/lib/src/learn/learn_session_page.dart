@@ -4437,10 +4437,19 @@ final class _CompletionView extends StatelessWidget {
               messages.message(LearnAnywhereMessage.learnExtendSession),
             ),
           ),
-          // Territory's box comes with its completion view.
-          if (game case TugOfWarGame(:final TugOfWarState state)) ...<Widget>[
+          if (game != null) ...<Widget>[
             const SizedBox(height: LearnAnywhereTokens.gapLarge),
-            _TugOfWarSummaryBox(summary: summarizeTugOfWar(state)),
+            switch (game) {
+              TugOfWarGame(:final TugOfWarState state) => _TugOfWarSummaryBox(
+                summary: summarizeTugOfWar(state),
+              ),
+              TerritoryGame(:final TerritoryState state) => _GameSummaryBox(
+                game: LearnAnywhereMessage.learnGameTerritory,
+                children: <Widget>[
+                  TerritoryResult(summary: summarizeTerritory(state)),
+                ],
+              ),
+            },
           ],
         ],
       ),
@@ -4460,7 +4469,6 @@ final class _TugOfWarSummaryBox extends StatelessWidget {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
-    final ThemeData theme = Theme.of(context);
     String count(LearnAnywhereMessage key, int value) =>
         messages.message(key).replaceAll('{count}', '$value');
     final LearnAnywhereMessage? unfinished = switch (summary.unfinished) {
@@ -4469,6 +4477,34 @@ final class _TugOfWarSummaryBox extends StatelessWidget {
       TugOfWarResult.lost => LearnAnywhereMessage.gameSummaryUnfinishedBehind,
       TugOfWarResult.drawn => LearnAnywhereMessage.gameSummaryUnfinishedLevel,
     };
+    return _GameSummaryBox(
+      game: LearnAnywhereMessage.learnGameTugOfWar,
+      children: <Widget>[
+        Text(count(LearnAnywhereMessage.gameSummaryRoundsWon, summary.won)),
+        Text(count(LearnAnywhereMessage.gameSummaryRoundsLost, summary.lost)),
+        Text(count(LearnAnywhereMessage.gameSummaryRoundsDrawn, summary.drawn)),
+        if (unfinished != null) Text(messages.message(unfinished)),
+      ],
+    );
+  }
+}
+
+/// The completion view's box for a game: titled with the [game]'s name,
+/// what the game shows of the session in [children] under it.
+final class _GameSummaryBox extends StatelessWidget {
+  const _GameSummaryBox({required this.game, required this.children});
+
+  /// The game's name, as the Game field offers it.
+  final LearnAnywhereMessage game;
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
+      context,
+    );
+    final ThemeData theme = Theme.of(context);
     return DecoratedBox(
       key: const Key('learnGameSummary'),
       decoration: BoxDecoration(
@@ -4485,21 +4521,11 @@ final class _TugOfWarSummaryBox extends StatelessWidget {
             Text(
               messages
                   .message(LearnAnywhereMessage.gameSummaryTitle)
-                  .replaceAll(
-                    '{game}',
-                    messages.message(LearnAnywhereMessage.learnGameTugOfWar),
-                  ),
+                  .replaceAll('{game}', messages.message(game)),
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: LearnAnywhereTokens.gapSmall),
-            Text(count(LearnAnywhereMessage.gameSummaryRoundsWon, summary.won)),
-            Text(
-              count(LearnAnywhereMessage.gameSummaryRoundsLost, summary.lost),
-            ),
-            Text(
-              count(LearnAnywhereMessage.gameSummaryRoundsDrawn, summary.drawn),
-            ),
-            if (unfinished != null) Text(messages.message(unfinished)),
+            ...children,
           ],
         ),
       ),

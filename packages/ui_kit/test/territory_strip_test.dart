@@ -356,6 +356,99 @@ void main() {
     });
   });
 
+  group('the result at the end of a session', () {
+    Widget result(double width, {Locale locale = const Locale('en')}) => _app(
+      Align(
+        alignment: AlignmentDirectional.topStart,
+        child: TerritoryResult(summary: summarizeTerritory(_midGame())),
+      ),
+      width: width,
+      locale: locale,
+    );
+
+    testWidgets('shows the row at Medium size, standing still, with the '
+        'counts line under it', (WidgetTester tester) async {
+      await _pump(tester, result(800));
+      final Finder row = find.byType(TerritoryRow);
+      expect(row, findsOneWidget);
+      expect(tester.getSize(row).height, GameStripSizing.medium.height);
+      expect(tester.widget<TerritoryRow>(row).glow, isNull);
+      expect(tester.widget<TerritoryRow>(row).from, isNull);
+      expect(find.byType(TerritoryMiniRow), findsNothing);
+      expect(find.text(_english), findsOneWidget);
+      expect(
+        tester.getRect(row).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text(_english)).top),
+      );
+      // Only as wide as the wider of the row and the long counts line.
+      final double wide = tester.getSize(find.byType(TerritoryResult)).width;
+      expect(wide, lessThan(800));
+      expect(
+        wide,
+        closeTo(
+          <double>[
+            tester.getSize(row).width,
+            tester.getSize(find.text(_english)).width,
+          ].reduce((double a, double b) => a > b ? a : b),
+          1,
+        ),
+      );
+
+      await _pump(tester, result(800, locale: const Locale('de')));
+      expect(find.text(_german), findsOneWidget);
+    });
+
+    testWidgets('the final row keeps its tooltips', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await _pump(tester, result(800));
+      expect(
+        find.bySemanticsLabel(
+          'Territory 1\n2 questions\n2 correct\n0 wrong\n0 open',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('as wide as its counts line where the row is narrower', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        _app(
+          Align(
+            alignment: AlignmentDirectional.topStart,
+            child: TerritoryResult(
+              summary: summarizeTerritory(
+                TerritoryState.start(<SessionItem>[_q(1), _q(2)]),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(TerritoryRow), findsOneWidget);
+      expect(
+        find.text('Claimed 0 · Advancing 0 · Contested 0 · Neutral 2'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('too narrow for the Medium row, shows the compact line', (
+      WidgetTester tester,
+    ) async {
+      // Ten Medium territories need 379 px.
+      await _pump(tester, result(370));
+      expect(find.byType(TerritoryRow), findsNothing);
+      expect(find.byType(TerritoryCompactLine), findsOneWidget);
+      expect(find.byType(TerritoryMiniRow), findsOneWidget);
+      await _pump(tester, result(385));
+      expect(find.byType(TerritoryRow), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('in every theme', () {
     for (final MapEntry<String, ThemeData Function({int zoomPercent})> entry
         in _themes.entries) {

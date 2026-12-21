@@ -172,8 +172,9 @@ Das Spiel dauert so lange wie seine Sitzung. Es übersteht das
 [Unterbrechen](06-learning-sessions.md#unterbrechen-und-weitermachen), kehrt mit der
 Karte zurück, und **Sitzung erweitern** setzt dasselbe Spiel fort, mit derselben Runde
 oder denselben Gebieten. Es endet mit der Sitzung, und nichts davon wird gespeichert.
-Erreicht die Sitzung ihr Ende, steht das Ergebnis des Tauziehens in einem eigenen Kasten
-unter **Sitzung erweitern**; siehe
+Erreicht die Sitzung ihr Ende, steht das Ergebnis des Spiels in einem eigenen Kasten
+unter **Sitzung erweitern**: die Runden des Tauziehens oder die letzte Reihe der Eroberung
+mit ihren Zahlen; siehe
 [Abschluss](06-learning-sessions.md#abschluss). Eine Sitzung, die anders endet, etwa mit
 **Neue Sitzung starten**, zeigt kein Ergebnis.
 

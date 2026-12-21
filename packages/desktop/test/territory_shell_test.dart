@@ -39,6 +39,7 @@ final class _ScriptedFilePicker extends DesktopFilePicker {
 }
 
 const Key _strip = Key('learnGameStrip');
+const Key _gameBox = Key('learnGameSummary');
 const String _gameChangedNote =
     'The game was changed. Start a new session to play it, or set Game back '
     'to continue.';
@@ -501,6 +502,16 @@ void main() {
       expect(find.byType(TugOfWarStrip), findsOneWidget);
       expect(find.byType(TerritoryStrip), findsNothing);
       await answerAll(tester, <bool?>[true, true, true, true]);
+      // Tug of War's box, with its rounds and no row.
+      expect(
+        find.descendant(
+          of: find.byKey(_gameBox),
+          matching: find.text('Game: Tug of War'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Rounds won: 1'), findsOneWidget);
+      expect(find.byType(TerritoryRow), findsNothing);
 
       // Extend with Territory again: a fresh board, not the old one.
       await tester.tap(find.text('Extend session'));
@@ -709,6 +720,94 @@ void main() {
       expect(tester.takeException(), isNull);
     });
     semantics.dispose();
+  });
+
+  testWidgets('the completion view shows the final row and its counts in a '
+      'box titled with the game, its tooltips working', (
+    WidgetTester tester,
+  ) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await tester.runAsync(() async {
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, <bool?>[true, false, true, true]);
+      expect(question(), isNull);
+      expect(find.byKey(_strip), findsNothing);
+
+      final Finder box = find.byKey(_gameBox);
+      expect(box, findsOneWidget);
+      Finder inBox(Finder finder) => find.descendant(of: box, matching: finder);
+      expect(inBox(find.text('Game: Territory')), findsOneWidget);
+      final Finder row = inBox(find.byType(TerritoryRow));
+      expect(row, findsOneWidget);
+      expect(
+        tester.widget<TerritoryRow>(row).summary.territories,
+        hasLength(4),
+      );
+      // Medium, standing still.
+      expect(tester.getSize(row).height, 40);
+      expect(tester.widget<TerritoryRow>(row).glow, isNull);
+      expect(inBox(find.text(_counts(3, 0, 1, 0))), findsOneWidget);
+      expect(
+        tester.getRect(row).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(inBox(find.text(_counts(3, 0, 1, 0)))).top,
+        ),
+      );
+      // Under the message and Extend session.
+      expect(
+        tester.getRect(find.text('Extend session')).bottom,
+        lessThan(tester.getRect(box).top),
+      );
+
+      // The second territory, the one answered wrong.
+      final Finder second = inBox(
+        find.bySemanticsLabel(RegExp('^Territory 2\n')),
+      );
+      expect(second, findsOneWidget);
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(second));
+      await settle(tester);
+      expect(
+        find.text('Territory 2\n1 question\n0 correct\n1 wrong\n0 open'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+    semantics.dispose();
+  });
+
+  testWidgets('a completion box too narrow for the Medium row shows the '
+      'compact line', (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      File(deckPath).writeAsStringSync(encodeDeckJson(_deck(12)));
+      writeSettings(GameChoice.territory);
+      await openDeck(tester);
+      await startSession(tester);
+      await answerAll(tester, List<bool?>.filled(12, true));
+      expect(question(), isNull);
+      final Finder box = find.byKey(_gameBox);
+      expect(
+        find.descendant(of: box, matching: find.byType(TerritoryRow)),
+        findsOneWidget,
+      );
+      tester.view.physicalSize = const Size(400, 800);
+      await settle(tester);
+      expect(
+        find.descendant(of: box, matching: find.byType(TerritoryRow)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: box, matching: find.byType(TerritoryCompactLine)),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('nothing about the game reaches the deck or the statistics', (

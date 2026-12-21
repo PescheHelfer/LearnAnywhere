@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:learn_anywhere_core/core.dart';
 
@@ -318,6 +320,71 @@ class TerritoryCompactLine extends StatelessWidget {
   }
 }
 
+/// A game of Territory summed up at the end of a session: the final row at
+/// Medium size ([GameStripSizing.medium]), standing still, with its
+/// tooltips, and the counts line ([TerritoryReadout]) under it. Narrower
+/// than the Medium row needs, it shows the compact line
+/// ([TerritoryCompactLine]) instead.
+///
+/// It takes only the width it needs, the row's or the long counts line's,
+/// whichever is wider, and never more than it is given; it expects a
+/// bounded width. Nothing in it moves, so it needs no repaint boundary.
+class TerritoryResult extends StatelessWidget {
+  /// Creates the result of [summary].
+  const TerritoryResult({super.key, required this.summary});
+
+  /// The board as the session left it, summed up.
+  final TerritorySummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final double height = GameStripSizing.medium.height;
+    final int count = summary.territories.length;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double width = constraints.maxWidth;
+        if (TerritoryRowLayout.minWidth(count, height) > width) {
+          return SizedBox(
+            width: width,
+            child: TerritoryCompactLine(summary: summary),
+          );
+        }
+        final double row = TerritoryRowLayout.fit(
+          count: count,
+          width: double.infinity,
+          height: height,
+        )!.width;
+        final double line = _textWidth(
+          context,
+          _countWords(
+            LearnAnywhereLocalizations.of(context),
+            summary,
+          ).join(' · '),
+          gameReadoutStyle(context),
+        ).ceilToDouble();
+        return SizedBox(
+          width: math.min(width, math.max(row, line)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(
+                height: height,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TerritoryRow(summary: summary),
+                ),
+              ),
+              const SizedBox(height: 2),
+              TerritoryReadout(summary: summary),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// "Claimed 3", "Advancing 2", "Contested 1" and "Neutral 4" for [summary].
 List<String> _countWords(
   LearnAnywhereLocalizations messages,
@@ -384,14 +451,18 @@ class _IconCounts extends StatelessWidget {
 }
 
 /// Whether [text] in [style] fits on one line [width] wide.
-bool _fits(BuildContext context, String text, TextStyle style, double width) {
+bool _fits(BuildContext context, String text, TextStyle style, double width) =>
+    _textWidth(context, text, style) <= width;
+
+/// The width [text] in [style] takes on one line.
+double _textWidth(BuildContext context, String text, TextStyle style) {
   final TextPainter painter = TextPainter(
     text: TextSpan(text: text, style: style),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
     maxLines: 1,
   )..layout();
-  final bool fits = painter.width <= width;
+  final double width = painter.width;
   painter.dispose();
-  return fits;
+  return width;
 }

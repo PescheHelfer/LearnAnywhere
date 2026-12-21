@@ -384,8 +384,17 @@ are behind** or **Unfinished round: level**. That line only shows where you stop
 **Extend session** carries on the same round from there. Pick another **Game** before
 starting again and it is a new session instead: the new game, or none, and **Session
 time** from zero. A round without a single rating
-yet is not a round and gets no line. The game's result never counts toward your
-statistics, and with **Game** set to **None** or **Territory** there is no box.
+yet is not a round and gets no line.
+
+With [Territory](16-games.md#territory), the box is titled **Game: Territory**. It shows
+the row of territories as the session left it, standing still, at the **Medium**
+**Picture size** whatever the strip used, with the line that counts them under it, for
+example **Claimed 3 · Advancing 2 · Contested 1 · Neutral 4**. Point at a territory for
+its tooltip, as in the strip. In a window too narrow for that row, the box shows the
+territories in miniature beside the counts instead, as the compact strip does.
+
+The game's result never counts toward your statistics, and with **Game** set to **None**
+there is no box.
 
 Reaching the end ends the session, so once you leave this screen there is nothing to come
 back to: **Learn ▸ Learn with last settings** then starts a new one.
