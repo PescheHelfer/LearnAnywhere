@@ -17,7 +17,17 @@ import 'territory_row.dart';
 /// hears each territory as one item, read as its tooltip, and the counts
 /// line. Takes the same parameters as the Tug of War strip, so every shell
 /// places either the same way.
-class TerritoryStrip extends StatelessWidget {
+///
+/// The counts show each new state at once; the row follows a rating in one
+/// segment of [segmentDuration]: the changed territory's boundaries move to
+/// their new heights while its outline lights up green for a correct or red
+/// for a wrong, and a rating that changed no counts (the state's last touch)
+/// pulses its territory at half strength. A state handed over mid-segment
+/// cuts it short and heads for the new one. Anything else that changes the
+/// board (territories appearing, leaving or growing as the askable
+/// questions change) snaps. Nothing ticks or repaints once the row has
+/// caught up.
+class TerritoryStrip extends StatefulWidget {
   /// Creates the strip for [state], in a session view [viewHeight] tall.
   const TerritoryStrip({
     super.key,
@@ -27,6 +37,9 @@ class TerritoryStrip extends StatelessWidget {
     this.animate = true,
     this.compact = false,
   });
+
+  /// How long the row takes to follow a rating.
+  static const Duration segmentDuration = Duration(milliseconds: 350);
 
   /// The board as it stands.
   final TerritoryState state;
@@ -38,31 +51,192 @@ class TerritoryStrip extends StatelessWidget {
   final GameStripSizing sizing;
 
   /// Whether the row moves to each new state; otherwise it snaps there. The
-  /// row snaps for now either way.
+  /// platform's request for less motion snaps it too.
   final bool animate;
 
   /// Whether to show the compact line however much room there is.
   final bool compact;
 
   @override
+  State<TerritoryStrip> createState() => _TerritoryStripState();
+}
+
+/// The share of a segment the glow takes to rise; it fades over the rest.
+const double _glowRise = 0.15;
+
+/// How strongly a last touch pulses, against a last change's glow.
+const double _touchStrength = 0.5;
+
+class _TerritoryStripState extends State<TerritoryStrip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: TerritoryStrip.segmentDuration,
+  )..addStatusListener(_onStatus);
+
+  /// Where each territory's boundaries started the running segment, as
+  /// fractions of the hexagon's height; null when no segment runs.
+  List<TerritoryZones?>? _from;
+
+  /// The territory the running segment lights up, at its peak strength;
+  /// null when no segment runs.
+  TerritoryGlow? _lit;
+
+  /// The picture's height at the last layout, or null when the strip showed
+  /// its compact line: a strip with no row has nothing to animate.
+  double? _pictureHeight;
+
+  bool get _animates =>
+      widget.animate &&
+      _pictureHeight != null &&
+      !MediaQuery.disableAnimationsOf(context);
+
+  bool get _running => _from != null || _lit != null;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_animates) {
+      _snap();
+    }
+  }
+
+  @override
+  void didUpdateWidget(TerritoryStrip old) {
+    super.didUpdateWidget(old);
+    if (!_animates) {
+      _snap();
+    } else if (!identical(widget.state, old.state)) {
+      _headFor(old.state);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Drops whatever runs: the row shows the state as it stands.
+  void _snap() {
+    _controller.stop();
+    _from = null;
+    _lit = null;
+  }
+
+  /// Starts a segment from wherever the row is now to the new state, which
+  /// followed [old], if a rating brought it; snaps otherwise.
+  void _headFor(TerritoryState old) {
+    final TerritoryState state = widget.state;
+    final bool changed = _isNew(state.lastChange, old.lastChange);
+    final bool touched = !changed && _isNew(state.lastTouch, old.lastTouch);
+    if (!changed && !touched) {
+      _snap();
+      return;
+    }
+    // Only a territory the board still has in the same place, with the same
+    // places, moves; the rest snap.
+    final List<TerritoryZones> shown = _row(
+      summarizeTerritory(old),
+    ).zonesAt(_pictureHeight!);
+    final double inner = _pictureHeight! - _outlineWidth;
+    final List<Territory> before = old.territories;
+    final List<Territory> after = state.territories;
+    _from = before.length != after.length
+        ? null
+        : <TerritoryZones?>[
+            for (var i = 0; i < after.length; i += 1)
+              before[i].places != after[i].places || inner <= 0
+                  ? null
+                  : TerritoryZones(
+                      top: shown[i].top / inner,
+                      bottom: shown[i].bottom / inner,
+                    ),
+          ];
+    final TerritoryMark mark = changed ? state.lastChange! : state.lastTouch!;
+    _lit = TerritoryGlow(
+      territory: mark.territory,
+      rating: mark.rating,
+      strength: changed ? 1 : _touchStrength,
+    );
+    _controller.forward(from: 0);
+  }
+
+  void _onStatus(AnimationStatus status) {
+    // The last frame already showed the rest: the boundaries arrived and the
+    // glow faded out, so nothing needs painting again.
+    if (status == AnimationStatus.completed) {
+      _from = null;
+      _lit = null;
+    }
+  }
+
+  /// The row of [summary] at this moment of the running segment.
+  TerritoryRow _row(TerritorySummary summary) {
+    if (!_running) {
+      return TerritoryRow(summary: summary);
+    }
+    final double t = _controller.value;
+    final TerritoryGlow? lit = _lit;
+    final double rise = t < _glowRise
+        ? t / _glowRise
+        : (1 - t) / (1 - _glowRise);
+    return TerritoryRow(
+      summary: summary,
+      from: _from,
+      progress: Curves.easeInOut.transform(t),
+      glow: lit == null
+          ? null
+          : TerritoryGlow(
+              territory: lit.territory,
+              rating: lit.rating,
+              strength: lit.strength * rise.clamp(0.0, 1.0),
+            ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final TerritorySummary summary = summarizeTerritory(state);
+    final TerritorySummary summary = summarizeTerritory(widget.state);
     final int count = summary.territories.length;
-    return GameStrip(
-      viewHeight: viewHeight,
-      sizing: sizing,
-      compact: compact,
-      minPictureWidth: (double height) =>
-          TerritoryRowLayout.minWidth(count, height),
-      picture: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TerritoryRow(summary: summary),
-      ),
-      readout: TerritoryReadout(summary: summary),
-      compactLine: TerritoryCompactLine(summary: summary),
+    double minPictureWidth(double height) =>
+        TerritoryRowLayout.minWidth(count, height);
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        _pictureHeight = widget.sizing.pictureHeightIn(
+          context,
+          width: constraints.maxWidth,
+          viewHeight: widget.viewHeight,
+          compact: widget.compact,
+          minPictureWidth: minPictureWidth,
+        );
+        return GameStrip(
+          viewHeight: widget.viewHeight,
+          sizing: widget.sizing,
+          compact: widget.compact,
+          minPictureWidth: minPictureWidth,
+          picture: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (BuildContext context, Widget? child) => _row(summary),
+            ),
+          ),
+          readout: TerritoryReadout(summary: summary),
+          compactLine: TerritoryCompactLine(summary: summary),
+        );
+      },
     );
   }
 }
+
+/// Whether [mark] is newer than [before]: its counter moves on with every
+/// new mark, wherever it lands.
+bool _isNew(TerritoryMark? mark, TerritoryMark? before) =>
+    mark != null && (before == null || mark.counter != before.counter);
+
+/// The width of a territory's outline, as [TerritoryRow] draws it.
+const double _outlineWidth = 1.5;
 
 /// The board counted by territory state in one line: territories, never
 /// questions or attempts. Zero counts are shown, so the line does not jump.

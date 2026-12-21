@@ -130,6 +130,14 @@ die Markierung in der Mitte), und danach kehrt es in die Mitte zurück. Nichts d
 Sie je auf: Die Zeile darunter zeigt den neuen Stand sofort, und gehen Sie weiter, bevor
 das Bild nachgekommen ist, steuert es direkt die neueste Stellung an.
 
+Bei der Eroberung füllt sich das Gebiet, das Sie eben verändert haben, mit **Weiter**
+gleitend neu, während sein Umriss kurz aufleuchtet: grün bei einer richtigen Antwort,
+rot bei einer falschen. Eine Frage, die wieder gleich bewertet wird, ändert keine
+Füllung; der Umriss ihres Gebiets pulsiert dann nur schwach, und **Nicht zählen** zeigt
+gar nichts. Gebiete, die hinzukommen oder wegfallen, weil sich die Fragen geändert
+haben, die die Sitzung stellen kann, stehen sofort an ihrem Platz. Auch das hält Sie nie
+auf: Die Zählzeile ändert sich sofort, und die nächste Karte wartet nicht auf die Reihe.
+
 Unter dem Bild liest eine Zeile das Spiel in drei Teilen vor: links die Runde, zum
 Beispiel **Runde 3**; in der Mitte für jede der zehn Bewertungen der Runde ein Zeichen;
 rechts die bisher gewonnenen, verlorenen und unentschiedenen Runden, zum Beispiel
@@ -177,8 +185,8 @@ gleichermaßen:
 
 - Schalten Sie **Spiele animieren** aus, springt das Bild zu jeder neuen Stellung, ohne
   Gleiten und ohne Feier. Dasselbe tut es, wenn Ihr Betriebssystem so eingestellt ist,
-  dass es Animationen abschaltet. Die Reihe der Eroberung ändert sich so oder so
-  sofort.
+  dass es Animationen abschaltet. Die Reihe der Eroberung übernimmt dann jede neue
+  Füllung sofort, und kein Umriss leuchtet auf.
 - Schalten Sie **Kompakte Spielleiste** ein, zeigt die Leiste immer nur ihre Textzeile,
   so wie sie es in einem kleinen Fenster von selbst tut.
 - Stellen Sie **Bildgröße** auf **Klein**, die Voreinstellung, **Mittel** oder **Groß**

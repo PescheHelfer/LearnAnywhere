@@ -201,12 +201,64 @@ final class TerritoryRowLayout {
 /// It expects a width that fits its territories at its height (the strip's
 /// size decision sees to that); narrower, it keeps the narrowest gap and
 /// paints past its end.
+///
+/// The row draws one moment: the strip animates it by handing over where
+/// each territory's boundaries started ([from]), how far they have come
+/// ([progress]), and which territory lights up ([glow]).
 class TerritoryRow extends StatelessWidget {
   /// Creates the row of [summary]'s territories.
-  const TerritoryRow({super.key, required this.summary});
+  const TerritoryRow({
+    super.key,
+    required this.summary,
+    this.from,
+    this.progress = 1,
+    this.glow,
+  });
 
   /// The board, summed up.
   final TerritorySummary summary;
+
+  /// Where each territory's boundaries started from, as fractions of its
+  /// hexagon's height, on their way to [summary]'s; null, or a null entry,
+  /// for territories that do not move.
+  final List<TerritoryZones?>? from;
+
+  /// How far, from 0 to 1, the boundaries have come from [from].
+  final double progress;
+
+  /// The territory whose outline lights up, if any.
+  final TerritoryGlow? glow;
+
+  /// Each territory's zones as the row draws them now, in a row [height]
+  /// tall: measured down from the top of its hexagon inside the outline.
+  List<TerritoryZones> zonesAt(double height) {
+    final double inner = height - _outline;
+    final List<TerritoryZones?>? start = from;
+    return <TerritoryZones>[
+      for (var i = 0; i < summary.territories.length; i += 1)
+        _moved(
+          start == null || i >= start.length ? null : start[i],
+          territoryZones(
+            places: summary.territories[i].places,
+            correct: summary.territories[i].correct,
+            wrong: summary.territories[i].wrong,
+            height: inner,
+          ),
+          inner,
+        ),
+    ];
+  }
+
+  TerritoryZones _moved(TerritoryZones? start, TerritoryZones to, double h) {
+    if (start == null || progress >= 1) {
+      return to;
+    }
+    double lerp(double a, double b) => a * h + (b - a * h) * progress;
+    return TerritoryZones(
+      top: lerp(start.top, to.top),
+      bottom: lerp(start.bottom, to.bottom),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -233,15 +285,8 @@ class TerritoryRow extends StatelessWidget {
           size: Size(math.min(row.width, constraints.maxWidth), height),
           painter: _TerritoryRowPainter(
             territories: summary.territories,
-            zones: <TerritoryZones>[
-              for (final TerritoryFigures figures in summary.territories)
-                territoryZones(
-                  places: figures.places,
-                  correct: figures.correct,
-                  wrong: figures.wrong,
-                  height: height - _outline,
-                ),
-            ],
+            zones: zonesAt(height),
+            glow: glow,
             row: row,
             palette: LearnAnywhereGamePalette.of(theme),
             line: theme.colorScheme.onSurface,
@@ -401,6 +446,45 @@ final class _TerritoryHoverPainter extends CustomPainter {
 /// The width of a territory's outline.
 const double _outline = 1.5;
 
+/// How much wider a fully lit outline is ([TerritoryGlow]).
+const double _glowGrowth = 2.5;
+
+/// A territory's outline lit up for a rating: green for a correct, red for
+/// a wrong, growing by up to 2.5 px with its [strength].
+@immutable
+final class TerritoryGlow {
+  /// Creates the glow of [territory] for [rating] at [strength].
+  const TerritoryGlow({
+    required this.territory,
+    required this.rating,
+    required this.strength,
+  });
+
+  /// The territory's position in the row, counting from 0.
+  final int territory;
+
+  /// Correct lights it green, wrong red.
+  final AttemptRating rating;
+
+  /// From 0, unlit, to 1, fully lit.
+  final double strength;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TerritoryGlow &&
+      other.territory == territory &&
+      other.rating == rating &&
+      other.strength == strength;
+
+  @override
+  int get hashCode => Object.hash(territory, rating, strength);
+
+  @override
+  String toString() =>
+      'TerritoryGlow(territory: $territory, rating: $rating, '
+      'strength: $strength)';
+}
+
 /// The width of the line between two zones.
 const double _separator = 1;
 
@@ -411,7 +495,11 @@ final class _TerritoryRowPainter extends CustomPainter {
     required this.row,
     required this.palette,
     required this.line,
+    this.glow,
   });
+
+  /// The territory lit up, if any.
+  final TerritoryGlow? glow;
 
   final List<TerritoryFigures> territories;
 
@@ -484,11 +572,32 @@ final class _TerritoryRowPainter extends CustomPainter {
             ..strokeJoin = StrokeJoin.round
             ..color = line,
         );
+      _paintGlow(canvas, i, hexagon);
     }
+  }
+
+  /// Lights up the outline of territory [index], if it is the one glowing.
+  void _paintGlow(Canvas canvas, int index, Path hexagon) {
+    final TerritoryGlow? lit = glow;
+    if (lit == null || lit.territory != index || lit.strength <= 0) {
+      return;
+    }
+    final Color colour = lit.rating == AttemptRating.wrong
+        ? palette.opponent
+        : palette.learner;
+    canvas.drawPath(
+      hexagon,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _outline + _glowGrowth * lit.strength
+        ..strokeJoin = StrokeJoin.round
+        ..color = colour.withValues(alpha: colour.a * lit.strength),
+    );
   }
 
   @override
   bool shouldRepaint(_TerritoryRowPainter old) =>
+      old.glow != glow ||
       old.palette != palette ||
       old.line != line ||
       old.row.gap != row.gap ||
