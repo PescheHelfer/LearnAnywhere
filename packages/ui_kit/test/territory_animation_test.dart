@@ -266,6 +266,104 @@ void main() {
     });
   });
 
+  group('on a board that shows mastery', () {
+    /// [_board] telling mastery, with [mastered] mastered.
+    TerritoryState told(TerritoryState state, List<int> mastered) =>
+        followTerritoryMastered(state, <SessionItem>[
+          for (final int unit in mastered) _q(unit),
+        ]);
+
+    testWidgets('the rating that masters moves straight to mastered in one '
+        'segment, with the full green glow', (WidgetTester tester) async {
+      final TerritoryState start = told(_board, const <int>[]);
+      await _mount(tester, _strip(start));
+      // The rating and the draw that masters it land as one state.
+      await tester.pumpWidget(
+        _strip(told(_rate(start, 1, _correct), <int>[1])),
+      );
+      expect(_shown(tester, 0).mastered, 0);
+      await _frames(tester, 48);
+      expect(_glow(tester)?.rating, _correct);
+      expect(_glow(tester)!.strength, greaterThan(0.5));
+      await _frames(tester, 128);
+      final TerritoryZones halfWay = _shown(tester, 0);
+      expect(halfWay.mastered, greaterThan(0));
+      // Straight to green: no blue on the way.
+      expect(halfWay.top, moreOrLessEquals(halfWay.mastered));
+      await _frames(tester, 192);
+      await tester.pump();
+      expect(_shown(tester, 0).mastered, moreOrLessEquals(_height - 1.5));
+      _expectIdle(tester);
+    });
+
+    testWidgets('a repeated correct that masters lights up fully too, not as '
+        'a touch', (WidgetTester tester) async {
+      final TerritoryState blue = told(
+        _rate(told(_board, const <int>[]), 1, _correct),
+        const <int>[],
+      );
+      await _mount(tester, _strip(blue));
+      expect(_shown(tester, 0).top, moreOrLessEquals(_height - 1.5));
+      expect(_shown(tester, 0).mastered, 0);
+      await tester.pumpWidget(_strip(told(_rate(blue, 1, _correct), <int>[1])));
+      await _frames(tester, 48);
+      expect(_glow(tester)!.strength, greaterThan(0.5));
+      await _frames(tester, 336);
+      await tester.pump();
+      expect(_shown(tester, 0).mastered, moreOrLessEquals(_height - 1.5));
+      _expectIdle(tester);
+    });
+
+    testWidgets('a mastered set that changes with no rating snaps', (
+      WidgetTester tester,
+    ) async {
+      final TerritoryState blue = told(
+        _rate(told(_board, const <int>[]), 1, _correct),
+        const <int>[],
+      );
+      await _mount(tester, _strip(blue));
+      await tester.pumpWidget(_strip(told(blue, <int>[1])));
+      expect(_shown(tester, 0).mastered, moreOrLessEquals(_height - 1.5));
+      expect(_glow(tester), isNull);
+      _expectIdle(tester);
+    });
+
+    testWidgets('a mastered change beside another territory\'s rating snaps, '
+        'while the rated territory moves', (WidgetTester tester) async {
+      final TerritoryState blue = told(
+        _rate(told(_board, const <int>[]), 1, _correct),
+        const <int>[],
+      );
+      await _mount(tester, _strip(blue));
+      await tester.pumpWidget(_strip(told(_rate(blue, 2, _wrong), <int>[1])));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(_shown(tester, 0).mastered, moreOrLessEquals(_height - 1.5));
+      expect(_glow(tester)?.territory, 1);
+      await _frames(tester, 160);
+      // q2 on its way to all red.
+      expect(_shown(tester, 1).bottom, greaterThan(0));
+      expect(_shown(tester, 1).bottom, lessThan(_height - 1.5));
+      await _frames(tester, 192);
+      await tester.pump();
+      _expectIdle(tester);
+    });
+
+    testWidgets('a fast Continue onto another territory lets the first one '
+        'finish its way', (WidgetTester tester) async {
+      await _mount(tester, _strip(_board));
+      await tester.pumpWidget(_strip(_rate(_board, 1, _correct)));
+      await _frames(tester, 176);
+      final TerritoryZones halfWay = _shown(tester, 0);
+      expect(halfWay.top, greaterThan(0));
+      await tester.pumpWidget(
+        _strip(_rate(_rate(_board, 1, _correct), 2, _wrong)),
+      );
+      // Territory 1 goes on from where it was, not snapping to the end.
+      expect(_shown(tester, 0), halfWay);
+      expect(_glow(tester)?.territory, 1);
+    });
+  });
+
   group('the row snaps to each state', () {
     for (final (String name, bool animate, bool disableAnimations)
         in <(String, bool, bool)>[

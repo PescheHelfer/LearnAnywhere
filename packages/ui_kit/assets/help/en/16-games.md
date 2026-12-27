@@ -31,7 +31,7 @@ You and an opponent pull a rope. Every card you rate moves it:
   with **Close enough** counts as correct, and a correct answer you rate **Actually
   wrong** counts as wrong. A wrong answer counts as wrong even when **Wrong-answer
   ceiling** keeps it out of the statistics.
-- In Level Learning every level counts the same.
+- In Level learning every level counts the same.
 
 A **round** ends as soon as the rope is four steps out: on your side you win it, on the
 opponent's side you lose it. A round that reaches ten ratings without getting that far
@@ -46,7 +46,7 @@ until you move on, you can still change your mind.
 The session's questions are ground to win. When the session starts, the questions it can
 ask are split as evenly as possible over a row of at most ten hexagonal territories: ten
 territories for ten questions or more, one per question below that. In Drill mode and
-Level Learning a question you have already mastered is not one of them.
+Level learning a question you have already mastered is not one of them.
 
 - A question takes its place in the first territory with room left the first time you
   rate it, and keeps it for the rest of the session, so the territories fill from left
@@ -54,11 +54,18 @@ Level Learning a question you have already mastered is not one of them.
 - Each question is **correct** or **wrong** by your latest rating, or **open** while no
   correct or wrong rating has decided it. **No count** leaves it as it was: a question
   rated **No count** the first time takes its place but stays open.
+- In **Drill mode** and **Level learning**, which end once every question is mastered, a
+  correct question is not yet **mastered**: it becomes mastered when the statistics
+  count it mastered, by the same rule that takes it out of the questions the mode still
+  asks (in Level learning, at free recall). Until then it is correct. A wrong answer
+  makes even a mastered question wrong again; being mastered never turns a wrong or open
+  question green. In **Once through** and **Endless mode**, which keep asking mastered
+  questions, the board knows no mastered: correct is as far as a question goes.
 - A question you meet again changes its own share and never takes a second place: answer
   a wrong one correctly and the territory wins it back.
 - As in Tug of War, how you rate a card is what counts, a wrong answer kept out of the
   statistics by **Wrong-answer ceiling** still counts as wrong, every level of Level
-  Learning counts the same, and nothing moves until you press **Continue**.
+  learning counts the same, and nothing moves until you press **Continue**.
 
 The board follows the questions the session can ask when they change: **Extend session**
 with a wider range, **Continue** on **Practice setup** after changing the settings or
@@ -68,17 +75,25 @@ units added, edited or deleted during a break. Nothing that already has a place 
 - A new question adds a place: a new territory at the end while there are fewer than
   ten, otherwise one more place in the territory with the fewest.
 - A question that drops out before you rated it gives its place back. One you have rated
-  keeps its place and state, as a question you mastered in Drill mode does.
+  keeps its place and state, as a question you mastered in Drill mode does. A correct
+  question that drops out before it was mastered, after you narrowed the range for
+  example, stays correct for the rest of the session.
 - An edited unit's questions keep their places and states. A deleted unit's questions
   leave the board, and a territory left with no places disappears.
 
-Each territory fills green from the top for its correct questions and red from the
-bottom for its wrong ones, with gray for the open ones between. Beneath the row, a line
-counts the territories by their state, for example **Claimed 3 · Advancing 2 · Contested
-1 · Neutral 4**:
+Each territory fills from the top with its correct questions and from the bottom, in red,
+with its wrong ones, with gray for the open ones between. In Drill mode and Level
+learning the top is green for the mastered questions, with blue beneath it for the
+correct ones not mastered yet; in Once through and Endless mode correct questions are
+green. Beneath the row, a line counts the territories by their state, for example
+**Claimed 3 · Advancing 2 · Contested 1 · Neutral 4**:
 
-- **Claimed**: every question of the territory is correct.
-- **Advancing**: some are correct and the rest open.
+- **Claimed**: every question of the territory is at the highest it can reach: mastered
+  in Drill mode and Level learning, correct in Once through and Endless mode. So in Drill
+  mode and Level learning the row turns all green only when the session is done.
+- **Advancing**: some are correct or mastered, none is wrong, and not all have reached
+  the highest yet. A territory whose questions are all correct but not all mastered is
+  still advancing.
 - **Contested**: at least one is wrong. A wrong is never final, so even a territory with
   every question wrong is contested, not lost.
 - **Neutral**: all are open.
@@ -100,11 +115,12 @@ the rope shows where it stands against the dashed marker in the middle.
 With **Territory**, the strip shows the row of territories instead, starting at the
 card's left edge, with the line that counts them beneath it. Both change when you press
 **Continue**. Each territory is a hexagon outlined in the text colour, and thin lines in
-the same colour separate its green, gray and red, so the zones stay apart without relying
-on colour. Each zone's area matches its share of the territory's questions, and a zone
+the same colour separate its green, blue, gray and red, so the zones stay apart without
+relying on colour. Each zone's area matches its share of the territory's questions, and a zone
 with even one question always stays visible. Point at a territory, or touch and hold it,
-for a tooltip that counts out what it holds, for example **Territory 4**, **8 questions**,
-**3 correct**, **2 wrong** and **3 open**. Its outline thickens while the pointer rests on
+for a tooltip that counts out what it holds, top to bottom as the picture shows it, for
+example **Territory 4**, **8 questions**, **2 mastered**, **1 correct**, **3 open** and
+**2 wrong**; the mastered line appears only in Drill mode and Level learning. Its outline thickens while the pointer rests on
 it, and a screen reader reads each territory out the same way. Territories never take the
 keyboard focus, so typing your answer and the rating keys work wherever the pointer rests.
 Where the counts line does not fit, it shortens to four coloured hexagons, each with its
@@ -119,9 +135,12 @@ heads straight for the latest position.
 
 With Territory, pressing **Continue** moves the territory you just changed to its new
 fill, while its outline lights up for a moment: green for a correct answer, red for a
-wrong one. A question rated again the same way changes no fill, so its territory's
-outline only pulses faintly; **No count** shows nothing. Territories that appear or
-leave because the questions the session can ask have changed take their place at once.
+wrong one. The correct answer that masters a question moves its territory straight to
+green, with the same green light. A question rated again the same way changes no fill,
+so its territory's outline only pulses faintly; **No count** shows nothing. Territories
+that appear or leave because the questions the session can ask have changed take their
+place at once, and so does a question that turns mastered or back without an answer of
+its own, after you changed **Mastery threshold (%)** on **Practice setup** for example.
 This never holds you up either: the counts line changes at once, and the next card
 does not wait for the row.
 

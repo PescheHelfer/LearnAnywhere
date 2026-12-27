@@ -8,15 +8,26 @@ import '../i18n/learn_anywhere_localizations.dart';
 import 'game_palette.dart';
 
 /// Where a territory's zones meet, measured down from the top of its
-/// hexagon: [top] is where the green ends and the gray begins, [bottom]
-/// where the gray ends and the red begins. An empty zone has no height, so
-/// with no gray the two are equal.
+/// hexagon, in the picture's order: mastered, correct, open, wrong.
+/// [mastered] is where the mastered green ends and the correct zone begins,
+/// [top] where the correct zone ends and the gray begins, [bottom] where the
+/// gray ends and the red begins. An empty zone has no height, so with no
+/// mastered question [mastered] is 0, and with no gray [top] and [bottom]
+/// are equal.
 @immutable
 final class TerritoryZones {
-  /// Creates the boundaries [top] and [bottom].
-  const TerritoryZones({required this.top, required this.bottom});
+  /// Creates the boundaries [mastered], [top] and [bottom].
+  const TerritoryZones({
+    this.mastered = 0,
+    required this.top,
+    required this.bottom,
+  });
 
-  /// The green's lower edge.
+  /// The mastered zone's lower edge.
+  final double mastered;
+
+  /// The correct zone's lower edge: on a board that shows no mastery, the
+  /// green's.
   final double top;
 
   /// The red's upper edge.
@@ -24,18 +35,22 @@ final class TerritoryZones {
 
   @override
   bool operator ==(Object other) =>
-      other is TerritoryZones && other.top == top && other.bottom == bottom;
+      other is TerritoryZones &&
+      other.mastered == mastered &&
+      other.top == top &&
+      other.bottom == bottom;
 
   @override
-  int get hashCode => Object.hash(top, bottom);
+  int get hashCode => Object.hash(mastered, top, bottom);
 
   @override
-  String toString() => 'TerritoryZones(top: $top, bottom: $bottom)';
+  String toString() =>
+      'TerritoryZones(mastered: $mastered, top: $top, bottom: $bottom)';
 }
 
-/// The zones of a territory of [places] questions, [correct] of them green
-/// from the top and [wrong] red from the bottom, the rest gray between, in a
-/// pointy-topped hexagon [height] tall.
+/// The zones of a territory of [places] questions in a pointy-topped hexagon
+/// [height] tall: from the top [mastered] then [correct], from the bottom
+/// [wrong], the rest open, gray between.
 ///
 /// Each zone's area matches its share of the questions, so one correct in
 /// the narrow tip is not drawn as a sliver. A zone with at least one
@@ -43,6 +58,7 @@ final class TerritoryZones {
 /// that is less), the difference taken from the largest zone.
 TerritoryZones territoryZones({
   required int places,
+  int mastered = 0,
   required int correct,
   required int wrong,
   required double height,
@@ -51,28 +67,43 @@ TerritoryZones territoryZones({
   if (places <= 0) {
     return TerritoryZones(top: 0, bottom: height);
   }
-  final List<int> counts = <int>[correct, places - correct - wrong, wrong];
-  // Green measured from the top tip, red from the bottom one; the gray is
-  // whatever lies between.
+  final List<int> counts = <int>[
+    mastered,
+    correct,
+    places - mastered - correct - wrong,
+    wrong,
+  ];
+  // The upper zones measured from the top tip, the red from the bottom one;
+  // the gray is whatever lies between.
+  final double upper = mastered + correct == 0
+      ? 0
+      : _fromTip((mastered + correct) / places, height);
   final List<double> zones = <double>[
-    counts[0] == 0 ? 0 : _fromTip(correct / places, height),
+    counts[0] == 0 ? 0 : _fromTip(mastered / places, height),
     0,
-    counts[2] == 0 ? 0 : _fromTip(wrong / places, height),
+    0,
+    counts[3] == 0 ? 0 : _fromTip(wrong / places, height),
   ];
   if (counts[1] > 0) {
-    zones[1] = height - zones[0] - zones[2];
-  } else if (counts[0] > 0 && counts[2] > 0) {
-    // No gray: the red takes up whatever rounding left between them.
-    zones[2] = height - zones[0];
+    zones[1] = upper - zones[0];
+  }
+  if (counts[2] > 0) {
+    zones[2] = height - upper - zones[3];
+  } else {
+    // No gray: the lowest filled zone takes up whatever rounding left.
+    final int last = counts.lastIndexWhere((int count) => count > 0);
+    if (last >= 0) {
+      zones[last] = height - (zones.fold<double>(0, _sum) - zones[last]);
+    }
   }
   final int filled = counts.where((int count) => count > 0).length;
   final double floor = math.min(minZone, height / math.max(1, filled));
-  for (var i = 0; i < 3; i += 1) {
+  for (var i = 0; i < zones.length; i += 1) {
     if (counts[i] == 0 || zones[i] >= floor) {
       continue;
     }
     var largest = i == 0 ? 1 : 0;
-    for (var j = 0; j < 3; j += 1) {
+    for (var j = 0; j < zones.length; j += 1) {
       if (j != i && zones[j] > zones[largest]) {
         largest = j;
       }
@@ -80,8 +111,14 @@ TerritoryZones territoryZones({
     zones[largest] -= floor - zones[i];
     zones[i] = floor;
   }
-  return TerritoryZones(top: zones[0], bottom: zones[0] + zones[1]);
+  return TerritoryZones(
+    mastered: zones[0],
+    top: zones[0] + zones[1],
+    bottom: zones[0] + zones[1] + zones[2],
+  );
 }
+
+double _sum(double a, double b) => a + b;
 
 /// How far from its tip a pointy-topped hexagon [height] tall encloses
 /// [share] of its area. The tip's triangle, a quarter of the height, holds a
@@ -185,10 +222,12 @@ final class TerritoryRowLayout {
 /// The territories in one row from the start edge, each a pointy-topped
 /// hexagon as tall as the row is given ([TerritoryRowLayout]).
 ///
-/// Green from the top for a territory's correct questions, red from the
-/// bottom for its wrong ones, the neutral gray between, each zone's area its
-/// share of the questions ([territoryZones]); a 1 px line in the text colour
-/// wherever two filled zones meet, a 1.5 px outline in the same colour, and a
+/// From the top a territory's mastered questions in green, then its correct
+/// ones in blue (in Drill mode and Level learning; on a board that shows no
+/// mastery they are green), red from the bottom for its wrong ones, the
+/// neutral gray between, each zone's area its share of the questions
+/// ([territoryZones]); a 1 px line in the text colour wherever two filled
+/// zones meet, a 1.5 px outline in the same colour, and a
 /// subtle shading, light at the top and darker at the bottom. No text,
 /// numbers or texture: it has to read at 28 px.
 ///
@@ -240,6 +279,7 @@ class TerritoryRow extends StatelessWidget {
           start == null || i >= start.length ? null : start[i],
           territoryZones(
             places: summary.territories[i].places,
+            mastered: summary.territories[i].mastered,
             correct: summary.territories[i].correct,
             wrong: summary.territories[i].wrong,
             height: inner,
@@ -259,7 +299,11 @@ class TerritoryRow extends StatelessWidget {
     }
     return <TerritoryZones>[
       for (final TerritoryZones zones in zonesAt(height))
-        TerritoryZones(top: zones.top / inner, bottom: zones.bottom / inner),
+        TerritoryZones(
+          mastered: zones.mastered / inner,
+          top: zones.top / inner,
+          bottom: zones.bottom / inner,
+        ),
     ];
   }
 
@@ -274,6 +318,7 @@ class TerritoryRow extends StatelessWidget {
     }
     double lerp(double a, double b) => a * inner + (b - a * inner) * progress;
     return TerritoryZones(
+      mastered: lerp(start.mastered, to.mastered),
       top: lerp(start.top, to.top),
       bottom: lerp(start.bottom, to.bottom),
     );
@@ -304,6 +349,7 @@ class TerritoryRow extends StatelessWidget {
           size: Size(math.min(row.width, constraints.maxWidth), height),
           painter: _TerritoryRowPainter(
             territories: summary.territories,
+            showsMastery: summary.showsMastery,
             zones: zonesAt(height),
             glow: glow,
             row: row,
@@ -315,7 +361,11 @@ class TerritoryRow extends StatelessWidget {
           row: row,
           labels: <String>[
             for (final TerritoryFigures figures in summary.territories)
-              territoryTooltip(messages, figures),
+              territoryTooltip(
+                messages,
+                figures,
+                showsMastery: summary.showsMastery,
+              ),
           ],
           line: theme.colorScheme.onSurface,
           child: picture,
@@ -325,13 +375,16 @@ class TerritoryRow extends StatelessWidget {
   }
 }
 
-/// What territory [figures] holds, in five lines: its number, its
-/// questions (free places included), and how many of them are correct,
-/// wrong and open. The tooltip of the territory and its screen-reader label.
+/// What territory [figures] holds: its number, its questions (free places
+/// included), and how many of them are in each zone, in the picture's order:
+/// mastered (only on a board that [showsMastery], Drill mode and Level
+/// learning), correct, open and wrong. Six lines there, five elsewhere. The
+/// tooltip of the territory and its screen-reader label.
 String territoryTooltip(
   LearnAnywhereLocalizations messages,
-  TerritoryFigures figures,
-) {
+  TerritoryFigures figures, {
+  required bool showsMastery,
+}) {
   return <String>[
     messages
         .message(LearnAnywhereMessage.gameTerritoryNumber)
@@ -343,17 +396,22 @@ String territoryTooltip(
         LearnAnywhereMessage.gameTerritoryQuestions,
         figures.places,
       ),
+    if (showsMastery)
+      messages.messageWithCount(
+        LearnAnywhereMessage.gameTerritoryMastered,
+        figures.mastered,
+      ),
     messages.messageWithCount(
       LearnAnywhereMessage.gameTerritoryCorrect,
       figures.correct,
     ),
     messages.messageWithCount(
-      LearnAnywhereMessage.gameTerritoryWrong,
-      figures.wrong,
-    ),
-    messages.messageWithCount(
       LearnAnywhereMessage.gameTerritoryOpen,
       figures.open,
+    ),
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryWrong,
+      figures.wrong,
     ),
   ].join('\n');
 }
@@ -520,6 +578,7 @@ const double _separator = 1;
 final class _TerritoryRowPainter extends CustomPainter {
   const _TerritoryRowPainter({
     required this.territories,
+    required this.showsMastery,
     required this.zones,
     required this.row,
     required this.palette,
@@ -531,6 +590,9 @@ final class _TerritoryRowPainter extends CustomPainter {
   final TerritoryGlow? glow;
 
   final List<TerritoryFigures> territories;
+
+  /// Whether correct questions are drawn blue, beside the mastered green.
+  final bool showsMastery;
 
   /// Each territory's zones, in the height of its hexagon inside the
   /// outline.
@@ -553,12 +615,11 @@ final class _TerritoryRowPainter extends CustomPainter {
         continue;
       }
       final Path hexagon = _hexagon(box);
-      final double top = box.top + zones[i].top;
-      final double bottom = box.top + zones[i].bottom;
+      final TerritoryZones edges = _offset(zones[i], box.top);
       canvas
         ..save()
         ..clipPath(hexagon);
-      _fill(canvas, box, figures, top, bottom, palette);
+      _fill(canvas, box, figures, edges, palette, showsMastery: showsMastery);
       canvas.drawRect(
         box,
         Paint()
@@ -577,19 +638,16 @@ final class _TerritoryRowPainter extends CustomPainter {
       final Paint separator = Paint()
         ..color = line
         ..strokeWidth = _separator;
-      if (figures.correct > 0 && figures.correct < figures.places) {
-        canvas.drawLine(
-          Offset(box.left, top),
-          Offset(box.right, top),
-          separator,
-        );
-      }
-      if (figures.wrong > 0 && figures.open > 0) {
-        canvas.drawLine(
-          Offset(box.left, bottom),
-          Offset(box.right, bottom),
-          separator,
-        );
+      // A line under every filled zone but the lowest: wherever two meet.
+      final List<(int, double)> filled = <(int, double)>[
+        (figures.mastered, edges.mastered),
+        (figures.correct, edges.top),
+        (figures.open, edges.bottom),
+        (figures.wrong, box.bottom),
+      ].where(((int, double) zone) => zone.$1 > 0).toList();
+      for (var z = 0; z < filled.length - 1; z += 1) {
+        final double y = filled[z].$2;
+        canvas.drawLine(Offset(box.left, y), Offset(box.right, y), separator);
       }
       canvas
         ..restore()
@@ -627,6 +685,7 @@ final class _TerritoryRowPainter extends CustomPainter {
   @override
   bool shouldRepaint(_TerritoryRowPainter old) =>
       old.glow != glow ||
+      old.showsMastery != showsMastery ||
       old.palette != palette ||
       old.line != line ||
       old.row.gap != row.gap ||
@@ -635,27 +694,43 @@ final class _TerritoryRowPainter extends CustomPainter {
       !_sameFigures(old.territories, territories);
 }
 
-/// Fills [box], clipped to its hexagon, with the zones of [figures]: green
-/// down to [top], red up from [bottom], gray between. The gray goes under the
-/// whole box first, so no seam of background shows where two zones meet.
+/// [zones] moved down by [by], into the coordinates of a box.
+TerritoryZones _offset(TerritoryZones zones, double by) => TerritoryZones(
+  mastered: by + zones.mastered,
+  top: by + zones.top,
+  bottom: by + zones.bottom,
+);
+
+/// Fills [box], clipped to its hexagon, with the zones of [figures] at
+/// [edges] (in the box's coordinates): green down to the mastered edge, then
+/// the correct zone down to the top edge, blue on a board that [showsMastery]
+/// and green otherwise, red up from the bottom edge, gray between. The gray
+/// goes under the whole box first, so no seam of background shows where two
+/// zones meet.
 void _fill(
   Canvas canvas,
   Rect box,
   TerritoryFigures figures,
-  double top,
-  double bottom,
-  LearnAnywhereGamePalette palette,
-) {
+  TerritoryZones edges,
+  LearnAnywhereGamePalette palette, {
+  required bool showsMastery,
+}) {
   canvas.drawRect(box, Paint()..color = palette.neutral);
+  if (figures.mastered > 0) {
+    canvas.drawRect(
+      Rect.fromLTRB(box.left, box.top, box.right, edges.mastered),
+      Paint()..color = palette.learner,
+    );
+  }
   if (figures.correct > 0) {
     canvas.drawRect(
-      Rect.fromLTRB(box.left, box.top, box.right, top),
-      Paint()..color = palette.learner,
+      Rect.fromLTRB(box.left, edges.mastered, box.right, edges.top),
+      Paint()..color = showsMastery ? palette.correct : palette.learner,
     );
   }
   if (figures.wrong > 0) {
     canvas.drawRect(
-      Rect.fromLTRB(box.left, bottom, box.right, box.bottom),
+      Rect.fromLTRB(box.left, edges.bottom, box.right, box.bottom),
       Paint()..color = palette.opponent,
     );
   }
@@ -667,6 +742,7 @@ bool _sameFigures(List<TerritoryFigures> a, List<TerritoryFigures> b) {
   }
   for (var i = 0; i < a.length; i += 1) {
     if (a[i].places != b[i].places ||
+        a[i].mastered != b[i].mastered ||
         a[i].correct != b[i].correct ||
         a[i].wrong != b[i].wrong) {
       return false;
@@ -716,6 +792,7 @@ class TerritoryMiniRow extends StatelessWidget {
       size: Size(count * width + math.max(0, count - 1) * gap, height),
       painter: _TerritoryMiniPainter(
         territories: summary.territories,
+        showsMastery: summary.showsMastery,
         palette: LearnAnywhereGamePalette.of(Theme.of(context)),
       ),
     );
@@ -725,10 +802,12 @@ class TerritoryMiniRow extends StatelessWidget {
 final class _TerritoryMiniPainter extends CustomPainter {
   const _TerritoryMiniPainter({
     required this.territories,
+    required this.showsMastery,
     required this.palette,
   });
 
   final List<TerritoryFigures> territories;
+  final bool showsMastery;
   final LearnAnywhereGamePalette palette;
 
   @override
@@ -745,6 +824,7 @@ final class _TerritoryMiniPainter extends CustomPainter {
       );
       final TerritoryZones zones = territoryZones(
         places: figures.places,
+        mastered: figures.mastered,
         correct: figures.correct,
         wrong: figures.wrong,
         height: height,
@@ -752,12 +832,21 @@ final class _TerritoryMiniPainter extends CustomPainter {
       canvas
         ..save()
         ..clipPath(_hexagon(box));
-      _fill(canvas, box, figures, zones.top, zones.bottom, palette);
+      _fill(
+        canvas,
+        box,
+        figures,
+        zones,
+        palette,
+        showsMastery: showsMastery,
+      );
       canvas.restore();
     }
   }
 
   @override
   bool shouldRepaint(_TerritoryMiniPainter old) =>
-      old.palette != palette || !_sameFigures(old.territories, territories);
+      old.palette != palette ||
+      old.showsMastery != showsMastery ||
+      !_sameFigures(old.territories, territories);
 }

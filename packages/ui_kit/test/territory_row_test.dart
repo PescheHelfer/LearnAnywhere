@@ -122,6 +122,106 @@ void main() {
     });
   });
 
+  group('four zones: mastered above correct, by area', () {
+    // (places, mastered, correct, wrong).
+    const List<(int, int, int, int)> splits = <(int, int, int, int)>[
+      (3, 1, 1, 1),
+      (8, 2, 2, 1),
+      (8, 3, 3, 2),
+      (8, 4, 4, 0),
+      (25, 6, 6, 6),
+      (25, 10, 5, 4),
+    ];
+    for (final double height in <double>[28, 56]) {
+      for (final (int places, int mastered, int correct, int wrong)
+          in splits) {
+        test('$mastered mastered, $correct correct and $wrong wrong of '
+            '$places at $height px', () {
+          final TerritoryZones zones = territoryZones(
+            places: places,
+            mastered: mastered,
+            correct: correct,
+            wrong: wrong,
+            height: height,
+          );
+          final int open = places - mastered - correct - wrong;
+          expect(
+            _share(0, zones.mastered, height),
+            closeTo(mastered / places, 0.002),
+            reason: 'green',
+          );
+          expect(
+            _share(zones.mastered, zones.top, height),
+            closeTo(correct / places, 0.002),
+            reason: 'blue',
+          );
+          expect(
+            _share(zones.top, zones.bottom, height),
+            closeTo(open / places, 0.002),
+            reason: 'gray',
+          );
+          expect(
+            _share(zones.bottom, height, height),
+            closeTo(wrong / places, 0.002),
+            reason: 'red',
+          );
+        });
+      }
+    }
+
+    test('no mastered zone sits at the top, with no height', () {
+      final TerritoryZones zones = territoryZones(
+        places: 8,
+        correct: 3,
+        wrong: 2,
+        height: 28,
+      );
+      expect(zones.mastered, 0);
+      // All mastered: no blue either.
+      final TerritoryZones claimed = territoryZones(
+        places: 8,
+        mastered: 8,
+        correct: 0,
+        wrong: 0,
+        height: 28,
+      );
+      expect(claimed, const TerritoryZones(mastered: 28, top: 28, bottom: 28));
+    });
+
+    test('each of the four zones keeps 3 px in a large territory', () {
+      for (final (int mastered, int correct, int wrong) in <(int, int, int)>[
+        (1, 1, 1),
+        (1, 1, 247),
+        (247, 1, 1),
+        (1, 247, 1),
+        (124, 1, 124),
+      ]) {
+        final TerritoryZones zones = territoryZones(
+          places: 250,
+          mastered: mastered,
+          correct: correct,
+          wrong: wrong,
+          height: 28,
+        );
+        final int open = 250 - mastered - correct - wrong;
+        final String reason = '$mastered/$correct/$open/$wrong';
+        final List<(int, double)> heights = <(int, double)>[
+          (mastered, zones.mastered),
+          (correct, zones.top - zones.mastered),
+          (open, zones.bottom - zones.top),
+          (wrong, 28 - zones.bottom),
+        ];
+        for (final (int count, double zone) in heights) {
+          if (count > 0) {
+            expect(zone, greaterThanOrEqualTo(3 - 1e-9), reason: reason);
+          } else {
+            expect(zone, closeTo(0, 1e-9), reason: reason);
+          }
+        }
+      }
+    });
+  });
+
   group('a zone with a question never disappears', () {
     test('a single question is at least 3 px tall, taken from the largest '
         'zone', () {
@@ -378,6 +478,96 @@ void main() {
       );
     });
 
+    /// Ten territories of [places] on a board that shows mastery; the
+    /// first holds [mastered] mastered, [correct] correct and [wrong] wrong
+    /// questions.
+    TerritorySummary masteryBoard(
+      int places,
+      int mastered,
+      int correct,
+      int wrong,
+    ) {
+      TerritoryState state = TerritoryState.start(<SessionItem>[
+        for (var unit = 1; unit <= places * 10; unit += 1) _q(unit),
+      ]);
+      for (var unit = 1; unit <= mastered + correct + wrong; unit += 1) {
+        state = applyTerritory(
+          state,
+          RatedAttempt(
+            question: _q(unit),
+            rating: unit <= mastered + correct
+                ? AttemptRating.correct
+                : AttemptRating.wrong,
+          ),
+        );
+      }
+      return summarizeTerritory(
+        followTerritoryMastered(state, <SessionItem>[
+          for (var unit = 1; unit <= mastered; unit += 1) _q(unit),
+        ]),
+      );
+    }
+
+    testWidgets('on a board that shows mastery: mastered green, then correct '
+        'blue, gray, red, with a line wherever two meet', (
+      WidgetTester tester,
+    ) async {
+      final TerritorySummary summary = masteryBoard(8, 2, 2, 1);
+      expect(summary.territories.first.mastered, 2);
+      await pumpRow(tester, summary);
+      final TerritoryZones zones = territoryZones(
+        places: 8,
+        mastered: 2,
+        correct: 2,
+        wrong: 1,
+        height: 26.5,
+      );
+      final double mastered = 0.75 + zones.mastered;
+      final double top = 0.75 + zones.top;
+      final double bottom = 0.75 + zones.bottom;
+      expect(
+        find.byType(TerritoryRow),
+        paints
+          ..something(fill(palette.neutral))
+          ..something(fill(palette.learner, top: 0.75, bottom: mastered))
+          ..something(fill(palette.correct, top: mastered, bottom: top))
+          ..something(fill(palette.opponent, top: bottom, bottom: 27.25))
+          ..line(p1: Offset(3.75, mastered), color: text, strokeWidth: 1)
+          ..line(p1: Offset(3.75, top), color: text, strokeWidth: 1)
+          ..line(p1: Offset(3.75, bottom), color: text, strokeWidth: 1),
+      );
+      expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawLine, 3));
+    });
+
+    testWidgets('green meeting blue alone gets one line; all mastered none', (
+      WidgetTester tester,
+    ) async {
+      await pumpRow(tester, masteryBoard(8, 5, 3, 0));
+      final TerritoryZones zones = territoryZones(
+        places: 8,
+        mastered: 5,
+        correct: 3,
+        wrong: 0,
+        height: 26.5,
+      );
+      expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawLine, 1));
+      expect(
+        find.byType(TerritoryRow),
+        paints..line(p1: Offset(3.75, 0.75 + zones.mastered), color: text),
+      );
+      await pumpRow(tester, masteryBoard(8, 8, 0, 0));
+      expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawLine, 0));
+    });
+
+    testWidgets('on a board that shows no mastery correct is green, never '
+        'blue', (WidgetTester tester) async {
+      await pumpRow(tester, board(8, 3, 2));
+      expect(
+        find.byType(TerritoryRow),
+        isNot(paints..something(fill(palette.correct))),
+      );
+    });
+
     testWidgets('a zone alone draws no line: claimed, all wrong or neutral', (
       WidgetTester tester,
     ) async {
@@ -461,20 +651,20 @@ void main() {
       await pumpRow(tester, board(80, 3, 2));
       expect(
         find.bySemanticsLabel(
-          'Territory 1\n8 questions\n3 correct\n2 wrong\n3 open',
+          'Territory 1\n8 questions\n3 correct\n3 open\n2 wrong',
         ),
         findsOneWidget,
       );
       expect(
         find.bySemanticsLabel(
-          'Territory 10\n8 questions\n0 correct\n0 wrong\n8 open',
+          'Territory 10\n8 questions\n0 correct\n8 open\n0 wrong',
         ),
         findsOneWidget,
       );
       await pumpRow(tester, board(80, 3, 2), locale: const Locale('de'));
       expect(
         find.bySemanticsLabel(
-          'Gebiet 1\n8 Fragen\n3 richtig\n2 falsch\n3 offen',
+          'Gebiet 1\n8 Fragen\n3 richtig\n3 offen\n2 falsch',
         ),
         findsOneWidget,
       );
@@ -482,20 +672,20 @@ void main() {
       await pumpRow(tester, board(4, 1, 0));
       expect(
         find.bySemanticsLabel(
-          'Territory 1\n1 question\n1 correct\n0 wrong\n0 open',
+          'Territory 1\n1 question\n1 correct\n0 open\n0 wrong',
         ),
         findsOneWidget,
       );
       expect(
         find.bySemanticsLabel(
-          'Territory 4\n1 question\n0 correct\n0 wrong\n1 open',
+          'Territory 4\n1 question\n0 correct\n1 open\n0 wrong',
         ),
         findsOneWidget,
       );
       await pumpRow(tester, board(4, 0, 1), locale: const Locale('de'));
       expect(
         find.bySemanticsLabel(
-          'Gebiet 1\n1 Frage\n0 richtig\n1 falsch\n0 offen',
+          'Gebiet 1\n1 Frage\n0 richtig\n0 offen\n1 falsch',
         ),
         findsOneWidget,
       );
@@ -513,8 +703,51 @@ void main() {
         )!.territory(index).center;
 
     const String firstTooltip =
-        'Territory 1\n8 questions\n3 correct\n2 wrong\n3 open';
+        'Territory 1\n8 questions\n3 correct\n3 open\n2 wrong';
     final Color text = LearnAnywhereTheme.light().colorScheme.onSurface;
+
+    testWidgets('on a board that shows mastery each territory tells it in six '
+        'lines, zones in the picture\'s order, in English and German', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      // Ten territories of eight; the first: 2 mastered, 1 correct, 2 wrong.
+      TerritoryState state = TerritoryState.start(<SessionItem>[
+        for (var unit = 1; unit <= 80; unit += 1) _q(unit),
+      ]);
+      for (final (int unit, AttemptRating rating) in <(int, AttemptRating)>[
+        (1, AttemptRating.correct),
+        (2, AttemptRating.correct),
+        (3, AttemptRating.correct),
+        (4, AttemptRating.wrong),
+        (5, AttemptRating.wrong),
+      ]) {
+        state = applyTerritory(
+          state,
+          RatedAttempt(question: _q(unit), rating: rating),
+        );
+      }
+      state = followTerritoryMastered(state, <SessionItem>[_q(1), _q(2)]);
+      await pumpRow(tester, summarizeTerritory(state));
+      expect(
+        find.bySemanticsLabel(
+          'Territory 1\n8 questions\n2 mastered\n1 correct\n3 open\n2 wrong',
+        ),
+        findsOneWidget,
+      );
+      await pumpRow(
+        tester,
+        summarizeTerritory(state),
+        locale: const Locale('de'),
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Gebiet 1\n8 Fragen\n2 beherrscht\n1 richtig\n3 offen\n2 falsch',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
 
     testWidgets('hovering a territory shows its tooltip and draws its '
         'outline 2 px in the text colour, only while the pointer is over it', (

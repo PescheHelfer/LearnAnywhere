@@ -7,15 +7,23 @@ import 'package:flutter/material.dart';
 /// four themes. They are graphics, never text. Apart from [neutral], each
 /// stands at least 3:1 against the session's background, `surface`, which the
 /// strip paints nothing over; the flag on the rope by its fill or else by its
-/// [markerEdge]. [learner] and [opponent] also differ in lightness, about
-/// 1.5:1 or more, so a red-green colour vision deficiency does not merge them.
-/// [ColorScheme.outline] is never one of them: it fails on both custom themes.
+/// [markerEdge]. [ColorScheme.outline] is never one of them: it fails on both
+/// custom themes.
+///
+/// **The red is darker than the green in every theme**, because light reads
+/// as the more positive colour (the learner's choice, judged on screen in all
+/// four themes). In the dark themes that came by itself; the light themes took a lighter,
+/// muted green and a deeper red, where the red used to be the lighter one.
+/// The two differ in lightness by at least 1.5:1, also to a deuteranope, so a
+/// red-green colour vision deficiency does not merge them. Simulations follow
+/// the Machado et al. 2009 matrices; the floors live in `game_palette_test`.
 @immutable
 final class LearnAnywhereGamePalette
     extends ThemeExtension<LearnAnywhereGamePalette> {
   /// Creates a game palette.
   const LearnAnywhereGamePalette({
     required this.learner,
+    required this.correct,
     required this.opponent,
     required this.rope,
     required this.marker,
@@ -24,8 +32,16 @@ final class LearnAnywhereGamePalette
   });
 
   /// The learner's team: its figures, its flag, its half of the field and a
-  /// correct round mark.
+  /// correct round mark. In Territory, a mastered question, and a correct one
+  /// on a board that shows no mastery.
   final Color learner;
+
+  /// A correct question not mastered yet, in Territory in Drill mode and
+  /// Level learning: a blue, at least 3:1 against the background (also
+  /// simulated) and apart from [learner], [neutral] and [opponent] by hue
+  /// (an OKLab difference of 0.2 or more), since no colour can also keep
+  /// 1.5:1 in lightness from the red. Lines in the text colour stand 3:1 on it.
+  final Color correct;
 
   /// The opponent's team, and a wrong round mark.
   final Color opponent;
@@ -42,14 +58,17 @@ final class LearnAnywhereGamePalette
 
   /// The gray of ground neither side holds (in Territory, the open questions): the
   /// theme's `surface` mixed toward `onSurface`, 0.30 of the way in the light
-  /// themes and 0.35 in the dark ones. Pale against the light backgrounds, so
-  /// whatever is filled with it needs an outline in the text colour.
+  /// themes and 0.35 in Dark. Dark Blue takes a true gray of the same
+  /// lightness instead: its mix was bluish and sat next to [correct]. Pale
+  /// against the light backgrounds, so whatever is filled with it needs an
+  /// outline in the text colour.
   final Color neutral;
 
   /// Light.
   static const LearnAnywhereGamePalette light = LearnAnywhereGamePalette(
-    learner: Color(0xFF2E7D32),
-    opponent: Color(0xFFE8602C),
+    learner: Color(0xFF679F56),
+    correct: Color(0xFF295BFF),
+    opponent: Color(0xFFB84014),
     rope: Color(0xFF8D6E63),
     marker: Color(0xFFF2B300),
     markerEdge: Color(0xFF5D4300),
@@ -59,6 +78,7 @@ final class LearnAnywhereGamePalette
   /// Dark.
   static const LearnAnywhereGamePalette dark = LearnAnywhereGamePalette(
     learner: Color(0xFF6CCB70),
+    correct: Color(0xFF426BFF),
     opponent: Color(0xFFD9481F),
     rope: Color(0xFFC5AE9F),
     marker: Color(0xFFFFD54F),
@@ -69,17 +89,19 @@ final class LearnAnywhereGamePalette
   /// Dark Blue. Its primary is yellow, so the flag is white here.
   static const LearnAnywhereGamePalette darkBlue = LearnAnywhereGamePalette(
     learner: Color(0xFF4ADE80),
+    correct: Color(0xFF8082FF),
     opponent: Color(0xFFE0512B),
     rope: Color(0xFFD7C49E),
     marker: Color(0xFFFFFFFF),
     markerEdge: Color(0xFF001A3D),
-    neutral: Color(0xFF59718E),
+    neutral: Color(0xFF6F6F6F),
   );
 
   /// Light Blue.
   static const LearnAnywhereGamePalette lightBlue = LearnAnywhereGamePalette(
-    learner: Color(0xFF15803D),
-    opponent: Color(0xFFE8602C),
+    learner: Color(0xFF699C54),
+    correct: Color(0xFF385CFA),
+    opponent: Color(0xFFC14315),
     rope: Color(0xFF8D6E63),
     marker: Color(0xFFF2B300),
     markerEdge: Color(0xFF5D4300),
@@ -96,6 +118,7 @@ final class LearnAnywhereGamePalette
   @override
   LearnAnywhereGamePalette copyWith({
     Color? learner,
+    Color? correct,
     Color? opponent,
     Color? rope,
     Color? marker,
@@ -104,6 +127,7 @@ final class LearnAnywhereGamePalette
   }) {
     return LearnAnywhereGamePalette(
       learner: learner ?? this.learner,
+      correct: correct ?? this.correct,
       opponent: opponent ?? this.opponent,
       rope: rope ?? this.rope,
       marker: marker ?? this.marker,
@@ -122,6 +146,7 @@ final class LearnAnywhereGamePalette
     }
     return LearnAnywhereGamePalette(
       learner: Color.lerp(learner, other.learner, t) ?? learner,
+      correct: Color.lerp(correct, other.correct, t) ?? correct,
       opponent: Color.lerp(opponent, other.opponent, t) ?? opponent,
       rope: Color.lerp(rope, other.rope, t) ?? rope,
       marker: Color.lerp(marker, other.marker, t) ?? marker,

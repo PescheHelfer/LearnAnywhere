@@ -59,6 +59,14 @@ beherrschen, nicht dazu.
   solange keine richtige oder falsche Bewertung über sie entschieden hat. **Nicht
   zählen** lässt sie, wie sie war: Eine Frage, die Sie beim ersten Mal mit **Nicht
   zählen** bewerten, nimmt ihren Platz ein, bleibt aber offen.
+- Im **Drill-Modus** und beim **Stufenlernen**, die enden, sobald jede Frage beherrscht
+  ist, ist eine richtige Frage noch nicht **beherrscht**: Beherrscht wird sie, wenn die
+  Statistik sie als beherrscht zählt, nach derselben Regel, die sie aus den Fragen
+  nimmt, die der Modus noch stellt (beim Stufenlernen beim freien Abruf). Bis dahin ist
+  sie richtig. Eine falsche Antwort macht auch eine beherrschte Frage wieder falsch;
+  beherrscht zu sein, macht nie eine falsche oder offene Frage grün. Bei **Einmal
+  durchgehen** und im **Endlos-Modus**, die beherrschte Fragen weiter stellen, kennt die
+  Reihe kein „beherrscht“: Weiter als richtig kommt eine Frage dort nicht.
 - Eine Frage, der Sie wieder begegnen, ändert ihren eigenen Anteil und nimmt nie einen
   zweiten Platz ein: Beantworten Sie eine falsche richtig, gewinnt das Gebiet sie zurück.
 - Wie beim Tauziehen zählt, wie Sie eine Karte bewerten; eine falsche Antwort, die
@@ -77,17 +85,25 @@ hinzufügen, bearbeiten oder löschen. Was schon einen Platz hat, bewegt sich ni
   als zehn sind, sonst einen Platz mehr im Gebiet mit den wenigsten Plätzen.
 - Eine Frage, die wegfällt, bevor Sie sie bewertet haben, gibt ihren Platz zurück. Eine
   bewertete behält Platz und Zustand, so wie eine Frage, die Sie im Drill-Modus
-  beherrschen.
+  beherrschen. Eine richtige Frage, die wegfällt, bevor sie beherrscht war, etwa weil
+  Sie den Bereich verkleinert haben, bleibt für den Rest der Sitzung richtig.
 - Die Fragen einer bearbeiteten Einheit behalten Platz und Zustand. Die Fragen einer
   gelöschten Einheit verlassen die Reihe, und ein Gebiet ohne Plätze verschwindet.
 
-Jedes Gebiet füllt sich von oben grün mit seinen richtigen Fragen und von unten rot mit
-seinen falschen, dazwischen grau mit den offenen. Unter der Reihe zählt eine Zeile die
-Gebiete nach ihrem Zustand, zum Beispiel **Erobert 3 · Im Vormarsch 2 · Umkämpft 1 ·
-Neutral 4**:
+Jedes Gebiet füllt sich von oben mit seinen richtigen Fragen und von unten rot mit
+seinen falschen, dazwischen grau mit den offenen. Im Drill-Modus und beim Stufenlernen
+ist oben grün für die beherrschten Fragen, darunter blau für die richtigen, die noch
+nicht beherrscht sind; bei Einmal durchgehen und im Endlos-Modus sind richtige Fragen
+grün. Unter der Reihe zählt eine Zeile die Gebiete nach ihrem Zustand, zum Beispiel
+**Erobert 3 · Im Vormarsch 2 · Umkämpft 1 · Neutral 4**:
 
-- **Erobert**: Jede Frage des Gebiets ist richtig.
-- **Im Vormarsch**: Einige sind richtig, die übrigen offen.
+- **Erobert**: Jede Frage des Gebiets hat das Höchste erreicht, das sie erreichen kann:
+  beherrscht im Drill-Modus und beim Stufenlernen, richtig bei Einmal durchgehen und im
+  Endlos-Modus. Im Drill-Modus und beim Stufenlernen wird die Reihe also erst ganz grün,
+  wenn die Sitzung fertig ist.
+- **Im Vormarsch**: Einige sind richtig oder beherrscht, keine ist falsch, und noch
+  nicht alle haben das Höchste erreicht. Ein Gebiet, dessen Fragen alle richtig, aber
+  nicht alle beherrscht sind, ist noch im Vormarsch.
 - **Umkämpft**: Mindestens eine ist falsch. Eine falsche Antwort ist nie endgültig,
   darum ist selbst ein Gebiet, dessen Fragen alle falsch sind, umkämpft und nicht
   verloren.
@@ -112,11 +128,13 @@ steht.
 Mit **Eroberung** zeigt die Leiste stattdessen die Reihe der Gebiete, beginnend am linken
 Rand der Karte, darunter die Zeile, die sie zählt. Beide ändern sich, wenn Sie **Weiter**
 drücken. Jedes Gebiet ist ein Sechseck mit einem Umriss in der Textfarbe, und dünne Linien
-in derselben Farbe trennen sein Grün, Grau und Rot, sodass die Bereiche auch ohne Farbe
-auseinanderzuhalten sind. Die Fläche jedes Bereichs entspricht seinem Anteil an den Fragen
+in derselben Farbe trennen sein Grün, Blau, Grau und Rot, sodass die Bereiche auch ohne
+Farbe auseinanderzuhalten sind. Die Fläche jedes Bereichs entspricht seinem Anteil an den Fragen
 des Gebiets, und ein Bereich mit auch nur einer Frage bleibt immer sichtbar. Zeigen Sie
-auf ein Gebiet oder halten Sie es gedrückt, so zählt ein Tooltip auf, was es enthält, zum
-Beispiel **Gebiet 4**, **8 Fragen**, **3 richtig**, **2 falsch** und **3 offen**. Solange
+auf ein Gebiet oder halten Sie es gedrückt, so zählt ein Tooltip auf, was es enthält, von
+oben nach unten wie im Bild, zum Beispiel **Gebiet 4**, **8 Fragen**, **2 beherrscht**,
+**1 richtig**, **3 offen** und **2 falsch**; die Zeile „beherrscht“ erscheint nur im
+Drill-Modus und beim Stufenlernen. Solange
 der Zeiger darauf ruht, wird sein Umriss kräftiger, und ein Bildschirmleser liest jedes
 Gebiet ebenso vor. Gebiete erhalten nie den Tastaturfokus, sodass die Eingabe Ihrer
 Antwort und die Bewertungstasten funktionieren, wo auch immer der Zeiger ruht. Wo die
@@ -132,10 +150,13 @@ das Bild nachgekommen ist, steuert es direkt die neueste Stellung an.
 
 Bei der Eroberung füllt sich das Gebiet, das Sie eben verändert haben, mit **Weiter**
 gleitend neu, während sein Umriss kurz aufleuchtet: grün bei einer richtigen Antwort,
-rot bei einer falschen. Eine Frage, die wieder gleich bewertet wird, ändert keine
-Füllung; der Umriss ihres Gebiets pulsiert dann nur schwach, und **Nicht zählen** zeigt
-gar nichts. Gebiete, die hinzukommen oder wegfallen, weil sich die Fragen geändert
-haben, die die Sitzung stellen kann, stehen sofort an ihrem Platz. Auch das hält Sie nie
+rot bei einer falschen. Die richtige Antwort, mit der eine Frage beherrscht wird, füllt
+ihr Gebiet direkt grün, mit demselben grünen Leuchten. Eine Frage, die wieder gleich
+bewertet wird, ändert keine Füllung; der Umriss ihres Gebiets pulsiert dann nur schwach,
+und **Nicht zählen** zeigt gar nichts. Gebiete, die hinzukommen oder wegfallen, weil sich
+die Fragen geändert haben, die die Sitzung stellen kann, stehen sofort an ihrem Platz,
+ebenso eine Frage, die ohne eigene Antwort beherrscht wird oder es nicht mehr ist, etwa
+nachdem Sie unter **Übung einrichten** die **Beherrschungsschwelle (%)** geändert haben. Auch das hält Sie nie
 auf: Die Zählzeile ändert sich sofort, und die nächste Karte wartet nicht auf die Reihe.
 
 Unter dem Bild liest eine Zeile das Spiel in drei Teilen vor: links die Runde, zum

@@ -25,10 +25,13 @@ import 'territory_row.dart';
 /// segment of [segmentDuration]: the changed territory's boundaries move to
 /// their new heights while its outline lights up green for a correct or red
 /// for a wrong, and a rating that changed no counts (the state's last touch)
-/// pulses its territory at half strength. A state handed over mid-segment
-/// cuts it short and heads for the new one. Anything else that changes the
-/// board (territories appearing, leaving or growing as the askable
-/// questions change) snaps. Nothing ticks or repaints once the row has
+/// pulses its territory at half strength. The rating that masters a question
+/// is such a change, straight to mastered (its draw comes in the same
+/// state). A state handed over mid-segment cuts it short and heads for the
+/// new one, the territory still on its way included. Anything else that
+/// changes the board (territories appearing, leaving or growing as the
+/// askable questions change, questions turning mastered or back without a
+/// rating of their own) snaps. Nothing ticks or repaints once the row has
 /// caught up.
 class TerritoryStrip extends StatefulWidget {
   /// Creates the strip for [state], in a session view [viewHeight] tall.
@@ -137,22 +140,27 @@ class _TerritoryStripState extends State<TerritoryStrip>
       _snap();
       return;
     }
-    // Only a territory the board still has in the same place, with the same
-    // places, moves; the rest snap.
+    // Only the marked territory moves, and one still on its way from the
+    // segment this cuts short, if the board still has it in the same place
+    // with the same places; the rest snap.
+    final TerritoryMark mark = changed ? state.lastChange! : state.lastTouch!;
+    final List<TerritoryZones?>? moving = _running ? _from : null;
     final List<TerritoryZones>? shown = _row(
       summarizeTerritory(old),
     ).fractionsAt(_pictureHeight!);
     final List<Territory> before = old.territories;
     final List<Territory> after = state.territories;
+    bool moves(int i) =>
+        i == mark.territory ||
+        (moving != null && i < moving.length && moving[i] != null);
     _from = before.length != after.length
         ? null
         : <TerritoryZones?>[
             for (var i = 0; i < after.length; i += 1)
-              before[i].places != after[i].places || shown == null
+              before[i].places != after[i].places || shown == null || !moves(i)
                   ? null
                   : shown[i],
           ];
-    final TerritoryMark mark = changed ? state.lastChange! : state.lastTouch!;
     _lit = TerritoryGlow(
       territory: mark.territory,
       rating: mark.rating,

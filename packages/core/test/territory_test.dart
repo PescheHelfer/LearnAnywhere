@@ -285,6 +285,220 @@ void main() {
     });
   });
 
+  group('Mastered questions', () {
+    /// Each territory as (mastered, correct, wrong, open).
+    List<(int, int, int, int)> zones(TerritoryState state) =>
+        <(int, int, int, int)>[
+          for (final TerritoryFigures f in summarizeTerritory(
+            state,
+          ).territories)
+            (f.mastered, f.correct, f.wrong, f.open),
+        ];
+
+    test('a correct question moves to mastered and back with the set; a '
+        'wrong or open one never does', () {
+      // One territory of three: correct, wrong, open (no count).
+      TerritoryState state = play(
+        TerritoryState.start(questions(3)),
+        <(int, AttemptRating)>[(1, c), (2, w), (3, n)],
+      );
+      state = followTerritoryMastered(state, questions(3));
+      expect(zones(state), <(int, int, int, int)>[
+        (1, 0, 0, 0),
+        (0, 0, 1, 0),
+        (0, 0, 0, 1),
+      ]);
+      state = followTerritoryMastered(state, <SessionItem>[q(2), q(3)]);
+      expect(zones(state), <(int, int, int, int)>[
+        (0, 1, 0, 0),
+        (0, 0, 1, 0),
+        (0, 0, 0, 1),
+      ]);
+    });
+
+    test('a board told no set shows no mastery: mastered questions turn '
+        'correct and all correct is claimed again', () {
+      TerritoryState state = play(
+        TerritoryState.start(questions(2)),
+        <(int, AttemptRating)>[(1, c), (2, c)],
+      );
+      expect(state.showsMastery, isFalse);
+      expect(totals(state), (2, 0, 0, 0));
+      state = followTerritoryMastered(state, const <SessionItem>[]);
+      expect(state.showsMastery, isTrue);
+      expect(summarizeTerritory(state).showsMastery, isTrue);
+      expect(totals(state), (0, 2, 0, 0));
+      state = followTerritoryMastered(state, <SessionItem>[q(1)]);
+      expect(totals(state), (1, 1, 0, 0));
+      state = followTerritoryMastered(state, null);
+      expect(state.showsMastery, isFalse);
+      expect(zones(state), <(int, int, int, int)>[
+        (0, 1, 0, 0),
+        (0, 1, 0, 0),
+      ]);
+      expect(totals(state), (2, 0, 0, 0));
+    });
+
+    test('a correct rating of a question the draw said is mastered makes it '
+        'mastered; a wrong rating makes a mastered question wrong', () {
+      TerritoryState state = followTerritoryMastered(
+        TerritoryState.start(questions(2)),
+        <SessionItem>[q(1)],
+      );
+      state = rate(state, 1, c);
+      expect(zones(state).first, (1, 0, 0, 0));
+      state = rate(state, 1, w);
+      expect(zones(state).first, (0, 0, 1, 0));
+      // Still in the set, but the set never decides a rating.
+      state = followTerritoryMastered(state, <SessionItem>[q(1)]);
+      expect(zones(state).first, (0, 0, 1, 0));
+    });
+
+    group('territory states on a board that shows mastery', () {
+      // Ten territories of three; the first holds questions 1-3.
+      TerritoryStatus statusOf(
+        List<(int, AttemptRating)> ratings,
+        List<int> mastered,
+      ) {
+        TerritoryState state = followTerritoryMastered(
+          TerritoryState.start(questions(30)),
+          const <SessionItem>[],
+        );
+        state = play(state, ratings);
+        state = followTerritoryMastered(state, <SessionItem>[
+          for (final int unit in mastered) q(unit),
+        ]);
+        return summarizeTerritory(state).territories.first.status;
+      }
+
+      final List<(int, AttemptRating)> allCorrect = <(int, AttemptRating)>[
+        (1, c),
+        (2, c),
+        (3, c),
+      ];
+
+      test('all correct but not all mastered is advancing', () {
+        expect(statusOf(allCorrect, <int>[]), TerritoryStatus.advancing);
+        expect(statusOf(allCorrect, <int>[1, 2]), TerritoryStatus.advancing);
+      });
+
+      test('all mastered is claimed', () {
+        expect(statusOf(allCorrect, <int>[1, 2, 3]), TerritoryStatus.claimed);
+      });
+
+      test('any wrong is contested, mastered ones beside it or not', () {
+        expect(
+          statusOf(<(int, AttemptRating)>[(1, c), (2, c), (3, w)], <int>[1, 2]),
+          TerritoryStatus.contested,
+        );
+      });
+
+      test('mastered and open is advancing; all open is neutral', () {
+        expect(
+          statusOf(<(int, AttemptRating)>[(1, c)], <int>[1]),
+          TerritoryStatus.advancing,
+        );
+        expect(
+          statusOf(const <(int, AttemptRating)>[], <int>[1, 2, 3]),
+          TerritoryStatus.neutral,
+        );
+      });
+    });
+
+    test('the rating that masters a question and its draw make one change '
+        'on its territory, also after a repeated correct', () {
+      TerritoryState state = followTerritoryMastered(
+        TerritoryState.start(questions(4)),
+        const <SessionItem>[],
+      );
+      // A first correct that masters at once (no minimum attempts).
+      final TerritoryMark? before = state.lastChange;
+      state = followTerritoryMastered(rate(state, 3, c), <SessionItem>[q(3)]);
+      expect(zones(state).first, (1, 0, 0, 0));
+      expect(state.lastChange?.territory, 0);
+      expect(state.lastChange?.rating, c);
+      expect(state.lastChange?.counter, isNot(before?.counter));
+
+      // A repeated correct touches; the draw that masters makes it a change.
+      state = followTerritoryMastered(rate(state, 4, c), <SessionItem>[q(3)]);
+      expect(zones(state)[1], (0, 1, 0, 0));
+      final TerritoryMark? change = state.lastChange;
+      state = followTerritoryMastered(rate(state, 4, c), <SessionItem>[
+        q(3),
+        q(4),
+      ]);
+      expect(zones(state)[1], (1, 0, 0, 0));
+      expect(state.lastChange?.territory, 1);
+      expect(state.lastChange?.counter, isNot(change?.counter));
+    });
+
+    test('a set that changes without a rating names no territory; an '
+        'unchanged one returns the identical state', () {
+      TerritoryState state = followTerritoryMastered(
+        play(TerritoryState.start(questions(3)), <(int, AttemptRating)>[
+          (1, c),
+          (2, c),
+        ]),
+        const <SessionItem>[],
+      );
+      final TerritoryMark? change = state.lastChange;
+      final TerritoryMark? touch = state.lastTouch;
+      state = followTerritoryMastered(state, <SessionItem>[q(1), q(2)]);
+      expect(totals(state), (2, 0, 0, 1));
+      expect(state.lastChange, same(change));
+      expect(state.lastTouch, same(touch));
+      expect(
+        identical(
+          followTerritoryMastered(state, <SessionItem>[q(2), q(1)]),
+          state,
+        ),
+        isTrue,
+      );
+      // Back to correct: no mark either.
+      state = followTerritoryMastered(state, <SessionItem>[q(1)]);
+      expect(totals(state), (1, 1, 0, 1));
+      expect(state.lastChange, same(change));
+    });
+
+    test('a correct question that leaves the askable set keeps its place and '
+        'stays correct until the set says otherwise', () {
+      TerritoryState state = followTerritoryMastered(
+        rate(TerritoryState.start(questions(3)), 1, c),
+        const <SessionItem>[],
+      );
+      state = followTerritoryAskable(state, <SessionItem>[q(2), q(3)]);
+      expect(zones(state).first, (0, 1, 0, 0));
+      expect(state.showsMastery, isTrue);
+    });
+
+    test('the mastered questions follow their units through a deck edit', () {
+      LearningUnit unit(String text) => LearningUnit(
+        categoryId: 0,
+        fields: <int, FieldValue>{0: FieldValue.plain(text)},
+      );
+      TerritoryState state = followTerritoryMastered(
+        TerritoryState.start(questions(2)),
+        <SessionItem>[q(2)],
+      );
+      // A unit inserted ahead: unit 2 is unit 3 now.
+      state = followTerritoryUnitsChange(
+        state,
+        UnitsChange.between(
+          <LearningUnit>[unit('a'), unit('b')],
+          <LearningUnit>[unit('new'), unit('a'), unit('b')],
+        ),
+      );
+      expect(state.mastered, <SessionItem>{q(3)});
+      state = rate(state, 3, c);
+      expect(
+        summarizeTerritory(state).territories
+            .map((TerritoryFigures f) => f.mastered)
+            .reduce((int a, int b) => a + b),
+        1,
+      );
+    });
+  });
+
   group('The last change and the last touch', () {
     test('a fresh board has neither', () {
       final TerritoryState state = TerritoryState.start(questions(3));
@@ -587,7 +801,7 @@ void main() {
       int open = 0;
       for (final TerritoryFigures f in summary.territories) {
         expect(f.questions.length, lessThanOrEqualTo(f.places));
-        expect(f.correct + f.wrong + f.open, f.places);
+        expect(f.mastered + f.correct + f.wrong + f.open, f.places);
         open += f.places - f.questions.length;
       }
       // Free places equal the questions still waiting for one.
@@ -620,6 +834,12 @@ void main() {
       if (roll == 0) {
         askable = someOf(deck.length);
         state = followTerritoryAskable(state, askable);
+      } else if (roll == 2) {
+        // A draw telling the mastered questions, or none (another mode).
+        state = followTerritoryMastered(
+          state,
+          random.nextInt(5) == 0 ? null : someOf(deck.length),
+        );
       } else if (roll == 1) {
         final List<String> edited = deck.toList();
         switch (random.nextInt(3)) {
@@ -658,11 +878,17 @@ void main() {
       for (final TerritoryFigures f in summary.territories) {
         expect(f.places, greaterThan(0));
         expect(f.questions.length, lessThanOrEqualTo(f.places));
-        expect(f.correct + f.wrong + f.open, f.places);
+        expect(f.mastered + f.correct + f.wrong + f.open, f.places);
         free += f.places - f.questions.length;
         placed.addAll(f.questions);
       }
       expect(free, state.pending.length);
+      if (!state.showsMastery) {
+        expect(
+          summary.territories.every((TerritoryFigures f) => f.mastered == 0),
+          isTrue,
+        );
+      }
       expect(state.pending.intersection(placed), isEmpty);
       expect(state.pending.every(askable.contains), isTrue);
       expect(

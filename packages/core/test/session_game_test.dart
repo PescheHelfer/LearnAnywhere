@@ -48,6 +48,10 @@ void main() {
       ).apply(_rated(AttemptRating.correct));
       expect(identical(tug.followAskable(const <SessionItem>[]), tug), isTrue);
       expect(
+        identical(tug.followMastered(const <SessionItem>[_question]), tug),
+        isTrue,
+      );
+      expect(
         identical(
           tug.followUnitsChange(
             UnitsChange.between(<LearningUnit>[
@@ -87,6 +91,29 @@ void main() {
         summarizeTerritory((shrunk as TerritoryGame).state).territories.length,
         1,
       );
+    });
+
+    test('Territory follows the mastered questions, and returns the identical '
+        'game when the set is unchanged', () {
+      final SessionGame rated = TerritoryGame(
+        TerritoryState.start(const <SessionItem>[_question]),
+      ).apply(_rated(AttemptRating.correct));
+      final SessionGame mastered = rated.followMastered(
+        const <SessionItem>[_question],
+      );
+      expect(
+        summarizeTerritory((mastered as TerritoryGame).state).claimed,
+        1,
+      );
+      expect(
+        identical(
+          mastered.followMastered(const <SessionItem>[_question]),
+          mastered,
+        ),
+        isTrue,
+      );
+      final SessionGame none = mastered.followMastered(null);
+      expect((none as TerritoryGame).state.showsMastery, isFalse);
     });
   });
 }

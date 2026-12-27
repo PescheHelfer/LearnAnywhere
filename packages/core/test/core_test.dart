@@ -1138,6 +1138,42 @@ void main() {
             SessionItem(unitIndex: 2, direction: QueryDirection.direction1),
           ],
         );
+
+        // The mastered questions are the rest of the scope, by the same
+        // rule: what Territory shows as mastered.
+        expect(
+          masteredSuperQueryItems(
+            deck: deck,
+            statistics: stats,
+            parameters: noGuard,
+          ),
+          const <SessionItem>[
+            SessionItem(unitIndex: 1, direction: QueryDirection.direction1),
+            SessionItem(unitIndex: 2, direction: QueryDirection.direction1),
+            SessionItem(unitIndex: 2, direction: QueryDirection.direction2),
+          ],
+        );
+        expect(
+          masteredSuperQueryItems(
+            deck: deck,
+            statistics: stats,
+            parameters: withGuard,
+          ),
+          isEmpty,
+        );
+        // Out of range is out of the session: neither in the pool nor
+        // mastered.
+        expect(
+          masteredSuperQueryItems(
+            deck: deck,
+            statistics: stats,
+            parameters: noGuard.copyWith(startIndex: 2),
+          ),
+          const <SessionItem>[
+            SessionItem(unitIndex: 2, direction: QueryDirection.direction1),
+            SessionItem(unitIndex: 2, direction: QueryDirection.direction2),
+          ],
+        );
       },
     );
   });
@@ -3963,6 +3999,18 @@ void main() {
         SessionItem(unitIndex: 2, direction: QueryDirection.direction1),
         SessionItem(unitIndex: 2, direction: QueryDirection.direction2),
       ]);
+      // The one question the pool leaves out is the one mastered.
+      expect(
+        masteredLevelLearningItems(
+          deck: deck,
+          statistics: const <UnitStats>[],
+          levelStatistics: levelStats,
+          parameters: params,
+        ),
+        const <SessionItem>[
+          SessionItem(unitIndex: 1, direction: QueryDirection.direction1),
+        ],
+      );
     });
   });
 

@@ -1523,6 +1523,33 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     };
   }
 
+  /// The session's mastered questions at its next draw, from [statistics]
+  /// as the draw reads them, by the rule that takes a question out of the
+  /// mode's pool: what a Territory board shows as mastered (ADR-0009,
+  /// 2026-12-22 amendment).
+  ///
+  /// - Drill mode: the in-scope questions Drill mode's mastery leaves out;
+  /// - Level learning: those its own level-0 mastery leaves out;
+  /// - Once through and Endless mode: null. They keep asking mastered
+  ///   questions, so the board shows no mastery there.
+  List<SessionItem>? _masteredQuestions(List<UnitStats> statistics) {
+    return switch (_draftParameters.mode) {
+      SessionMode.onceThrough || SessionMode.practice => null,
+      SessionMode.superQuery => masteredSuperQueryItems(
+        deck: widget.deck,
+        statistics: statistics,
+        parameters: _draftParameters,
+      ),
+      SessionMode.levelLearning => masteredLevelLearningItems(
+        deck: widget.deck,
+        statistics: statistics,
+        levelStatistics: _levelStats,
+        parameters: _draftParameters,
+        entryLevelCap: widget.entryLevelCap,
+      ),
+    };
+  }
+
   void _backToSetup() {
     setState(() {
       _currentItem = null;
@@ -1553,10 +1580,15 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
     // The game follows the questions this draw can ask, from the same set
     // the draw picks from: the first draw lays a new board out, and a wider
     // range, an edited setup, a new mode or a changed flag all come through
-    // here. Only Territory reads the set, so only Territory pays for it.
+    // here. Beside them it is told which questions are mastered, so right
+    // after a rating the one that mastered its question lands with this draw
+    // as one change. Only Territory reads either set, so only Territory pays
+    // for them.
     final SessionGame? game = _game;
     if (game is TerritoryGame) {
-      _game = game.followAskable(_askableQuestions(current));
+      _game = game
+          .followAskable(_askableQuestions(current))
+          .followMastered(_masteredQuestions(current));
     }
     final SessionItem? next = switch (_draftParameters.mode) {
       SessionMode.superQuery => _firstSuperQueryItem(current),

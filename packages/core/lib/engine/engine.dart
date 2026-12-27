@@ -632,24 +632,59 @@ List<SessionItem> activeSuperQueryPool({
   required LearningDeck deck,
   required List<UnitStats> statistics,
   required SessionParameters parameters,
+}) => _superQueryItems(deck, statistics, parameters, mastered: false);
+
+/// The questions in scope that the super-query (Drill mode) pool leaves out
+/// because they are mastered ([isMastered]): the rest of the scope beside
+/// [activeSuperQueryPool], by the same rule. What a Territory board shows as
+/// mastered.
+List<SessionItem> masteredSuperQueryItems({
+  required LearningDeck deck,
+  required List<UnitStats> statistics,
+  required SessionParameters parameters,
+}) => _superQueryItems(deck, statistics, parameters, mastered: true);
+
+/// The in-scope questions whose super-query mastery is [mastered].
+List<SessionItem> _superQueryItems(
+  LearningDeck deck,
+  List<UnitStats> statistics,
+  SessionParameters parameters, {
+  required bool mastered,
 }) {
+  final Map<int, UnitStats> statsByIndex = _statsByIndex(statistics);
+  return _questionsInScope(
+    deck,
+    parameters,
+    (int index, QueryDirection direction) =>
+        isMastered(
+          (statsByIndex[index] ?? UnitStats(index: index)).statsFor(direction),
+          parameters,
+        ) ==
+        mastered,
+  );
+}
+
+/// The questions in [parameters]' range and direction selection that the
+/// pools may hold ([_questionInPool]) and [keep] accepts, in unit order.
+List<SessionItem> _questionsInScope(
+  LearningDeck deck,
+  SessionParameters parameters,
+  bool Function(int index, QueryDirection direction) keep,
+) {
   final List<SessionItem> items = <SessionItem>[];
   final Set<QueryDirection> directions = _directionsFor(
     parameters.directionSelection,
   );
   final int start = parameters.startIndex ?? 1;
   final int end = parameters.endIndex ?? deck.units.length;
-  final Map<int, UnitStats> statsByIndex = _statsByIndex(statistics);
-
   for (
     var index = start;
     index <= end && index <= deck.units.length;
     index += 1
   ) {
-    final UnitStats unitStats = statsByIndex[index] ?? UnitStats(index: index);
     for (final QueryDirection direction in directions) {
       if (_questionInPool(deck, parameters, index, direction) &&
-          !isMastered(unitStats.statsFor(direction), parameters)) {
+          keep(index, direction)) {
         items.add(SessionItem(unitIndex: index, direction: direction));
       }
     }
@@ -1329,41 +1364,63 @@ List<SessionItem> activeLevelLearningPool({
   required List<LevelUnitStats> levelStatistics,
   required SessionParameters parameters,
   int entryLevelCap = kMaxSupportLevel,
+}) => _levelLearningItems(
+  deck,
+  statistics,
+  levelStatistics,
+  parameters,
+  entryLevelCap,
+  mastered: false,
+);
+
+/// The questions in scope that the Level-Learning pool leaves out because
+/// they reached level-0 mastery ([isLevelLearningMastered]): the rest of the
+/// scope beside [activeLevelLearningPool], by the same rule and seeding.
+/// What a Territory board shows as mastered.
+List<SessionItem> masteredLevelLearningItems({
+  required LearningDeck deck,
+  required List<UnitStats> statistics,
+  required List<LevelUnitStats> levelStatistics,
+  required SessionParameters parameters,
+  int entryLevelCap = kMaxSupportLevel,
+}) => _levelLearningItems(
+  deck,
+  statistics,
+  levelStatistics,
+  parameters,
+  entryLevelCap,
+  mastered: true,
+);
+
+/// The in-scope questions whose Level-Learning mastery is [mastered].
+List<SessionItem> _levelLearningItems(
+  LearningDeck deck,
+  List<UnitStats> statistics,
+  List<LevelUnitStats> levelStatistics,
+  SessionParameters parameters,
+  int entryLevelCap, {
+  required bool mastered,
 }) {
-  final List<SessionItem> items = <SessionItem>[];
-  final Set<QueryDirection> directions = _directionsFor(
-    parameters.directionSelection,
-  );
-  final int start = parameters.startIndex ?? 1;
-  final int end = parameters.endIndex ?? deck.units.length;
   final Map<int, UnitStats> statsByIndex = _statsByIndex(statistics);
   final Map<int, LevelUnitStats> levelByIndex = <int, LevelUnitStats>{
     for (final LevelUnitStats stats in levelStatistics) stats.index: stats,
   };
-
-  for (
-    var index = start;
-    index <= end && index <= deck.units.length;
-    index += 1
+  return _questionsInScope(deck, parameters, (
+    int index,
+    QueryDirection direction,
   ) {
     final LevelUnitStats? levelStats = levelByIndex[index];
-    final UnitStats unitStats = statsByIndex[index] ?? UnitStats(index: index);
-    for (final QueryDirection direction in directions) {
-      if (!_questionInPool(deck, parameters, index, direction)) {
-        continue;
-      }
-      final LevelDirectionStats dirStats = levelStats != null
-          ? levelStats.statsFor(direction)
-          : seedLevelLearningStats(
-              unitStats.statsFor(direction),
-              entryLevelCap: entryLevelCap,
-            );
-      if (!isLevelLearningMastered(dirStats, parameters: parameters)) {
-        items.add(SessionItem(unitIndex: index, direction: direction));
-      }
-    }
-  }
-  return List<SessionItem>.unmodifiable(items);
+    final LevelDirectionStats dirStats = levelStats != null
+        ? levelStats.statsFor(direction)
+        : seedLevelLearningStats(
+            (statsByIndex[index] ?? UnitStats(index: index)).statsFor(
+              direction,
+            ),
+            entryLevelCap: entryLevelCap,
+          );
+    return isLevelLearningMastered(dirStats, parameters: parameters) ==
+        mastered;
+  });
 }
 
 /// Returns zeroed statistics for every unit in [deck].

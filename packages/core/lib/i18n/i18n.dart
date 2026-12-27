@@ -850,7 +850,12 @@ enum LearnAnywhereMessage {
   /// Territory tooltip: [gameTerritoryQuestions] for a single question.
   gameTerritoryOneQuestion,
 
-  /// Territory tooltip: its correct questions. Placeholder: {count}.
+  /// Territory tooltip, in Drill mode and Level learning only: its mastered
+  /// questions. Placeholder: {count}.
+  gameTerritoryMastered,
+
+  /// Territory tooltip: its correct questions (in Drill mode and Level
+  /// learning, those not mastered yet). Placeholder: {count}.
   gameTerritoryCorrect,
 
   /// Territory tooltip: its wrong questions. Placeholder: {count}.
@@ -2386,6 +2391,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gameTerritoryNumber: 'Territory {number}',
       LearnAnywhereMessage.gameTerritoryQuestions: '{count} questions',
       LearnAnywhereMessage.gameTerritoryOneQuestion: '1 question',
+      LearnAnywhereMessage.gameTerritoryMastered: '{count} mastered',
       LearnAnywhereMessage.gameTerritoryCorrect: '{count} correct',
       LearnAnywhereMessage.gameTerritoryWrong: '{count} wrong',
       LearnAnywhereMessage.gameTerritoryOpen: '{count} open',
@@ -3373,6 +3379,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gameTerritoryNumber: 'Gebiet {number}',
       LearnAnywhereMessage.gameTerritoryQuestions: '{count} Fragen',
       LearnAnywhereMessage.gameTerritoryOneQuestion: '1 Frage',
+      LearnAnywhereMessage.gameTerritoryMastered: '{count} beherrscht',
       LearnAnywhereMessage.gameTerritoryCorrect: '{count} richtig',
       LearnAnywhereMessage.gameTerritoryWrong: '{count} falsch',
       LearnAnywhereMessage.gameTerritoryOpen: '{count} offen',

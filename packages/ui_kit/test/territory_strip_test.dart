@@ -287,13 +287,13 @@ void main() {
       // The first territory: 1 and 2 correct; the sixth untouched.
       expect(
         find.bySemanticsLabel(
-          'Territory 1\n2 questions\n2 correct\n0 wrong\n0 open',
+          'Territory 1\n2 questions\n2 correct\n0 open\n0 wrong',
         ),
         findsOneWidget,
       );
       expect(
         find.bySemanticsLabel(
-          'Territory 6\n2 questions\n0 correct\n0 wrong\n2 open',
+          'Territory 6\n2 questions\n0 correct\n2 open\n0 wrong',
         ),
         findsOneWidget,
       );
@@ -405,7 +405,7 @@ void main() {
       await _pump(tester, result(800));
       expect(
         find.bySemanticsLabel(
-          'Territory 1\n2 questions\n2 correct\n0 wrong\n0 open',
+          'Territory 1\n2 questions\n2 correct\n0 open\n0 wrong',
         ),
         findsOneWidget,
       );

@@ -84,6 +84,7 @@ void main() {
     SessionMode mode = SessionMode.onceThrough,
     bool holdBackEveryWrong = false,
     bool difficultOnly = false,
+    int? minAttempts,
   }) {
     File(settingsPath).writeAsStringSync(
       encodeSettingsJson(
@@ -96,6 +97,9 @@ void main() {
           wrongAnswerCeilingEnabled: holdBackEveryWrong,
           wrongAnswerCeiling: holdBackEveryWrong ? 0 : 10,
           difficultOnly: difficultOnly,
+          // Mastery waits for this many attempts, when given.
+          minimumAttemptsGuardEnabled: minAttempts != null,
+          minAttempts: minAttempts ?? 2,
         ),
       ),
     );
@@ -355,6 +359,8 @@ void main() {
       // A no count places its question, open: the counts stay.
       await answer(tester, null);
       expect(_readsOut(_counts(1, 0, 1, 2)), findsOneWidget);
+      // Once through keeps asking mastered questions: no mastery on the board.
+      expect(board(tester).showsMastery, isFalse);
       expect(tester.takeException(), isNull);
     });
   });
@@ -432,6 +438,8 @@ void main() {
             .territories,
         hasLength(4),
       );
+      // Endless mode keeps asking mastered questions: no mastery on the board.
+      expect(board(tester).showsMastery, isFalse);
       expect(tester.takeException(), isNull);
     });
   });
@@ -463,6 +471,130 @@ void main() {
         await settleAfterIo(tester);
         expect(question(), isNotNull);
         expect(_readsOut(_counts(0, 0, 0, 3)), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    });
+  }
+
+  for (final (SessionMode mode, String name) in <(SessionMode, String)>[
+    (SessionMode.superQuery, 'Drill mode'),
+    (SessionMode.levelLearning, 'Level learning'),
+  ]) {
+    testWidgets('$name: a correct question stays correct until the '
+        'statistics count it mastered, and the board is claimed only when the '
+        'session ends', (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await tester.runAsync(() async {
+        // One question, mastered once it has three attempts (at the default
+        // 40 % threshold).
+        File(deckPath).writeAsStringSync(encodeDeckJson(_deck(1)));
+        writeSettings(GameChoice.territory, mode: mode, minAttempts: 3);
+        await openDeck(tester);
+        await startSession(tester);
+        expect(board(tester).showsMastery, isTrue);
+
+        await answer(tester, true);
+        // Correct, not mastered: advancing, the session goes on.
+        expect(question(), 'q1');
+        expect(_readsOut(_counts(0, 1, 0, 0)), findsOneWidget);
+        expect(
+          board(tester).territories.single.questions.values.single,
+          TerritoryQuestionState.correct,
+        );
+        expect(
+          find.bySemanticsLabel(
+            'Territory 1\n1 question\n0 mastered\n1 correct\n0 open\n'
+            '0 wrong',
+          ),
+          findsOneWidget,
+        );
+
+        // A wrong between: contested.
+        await answer(tester, false);
+        expect(question(), 'q1');
+        expect(_readsOut(_counts(0, 0, 1, 0)), findsOneWidget);
+
+        // 2 of 3: mastered, the session ends on a claimed board.
+        await answer(tester, true);
+        expect(question(), isNull);
+        final Finder box = find.byKey(_gameBox);
+        expect(
+          find.descendant(of: box, matching: find.text(_counts(1, 0, 0, 0))),
+          findsOneWidget,
+        );
+        final TerritoryRow row = tester.widget<TerritoryRow>(
+          find.descendant(of: box, matching: find.byType(TerritoryRow)),
+        );
+        expect(row.summary.showsMastery, isTrue);
+        expect(row.summary.territories.single.mastered, 1);
+        expect(tester.takeException(), isNull);
+      });
+      semantics.dispose();
+    });
+  }
+
+  for (final (SessionMode mode, String name) in <(SessionMode, String)>[
+    (SessionMode.superQuery, 'Drill mode'),
+    (SessionMode.levelLearning, 'Level learning'),
+  ]) {
+    testWidgets('$name: a question turns mastered at its threshold while the '
+        'session goes on, beside one still only correct', (
+      WidgetTester tester,
+    ) async {
+      await tester.runAsync(() async {
+        // Two questions, each mastered at its second correct; the draw never
+        // repeats the one just asked while the other is left.
+        File(deckPath).writeAsStringSync(encodeDeckJson(_deck(2)));
+        writeSettings(GameChoice.territory, mode: mode, minAttempts: 2);
+        await openDeck(tester);
+        await startSession(tester);
+        final String first = question()!;
+        await answer(tester, true);
+        final String second = question()!;
+        expect(second, isNot(first));
+        await answer(tester, true);
+        // Both correct, neither mastered: two territories advancing.
+        expect(_readsOut(_counts(0, 2, 0, 0)), findsOneWidget);
+
+        // The first again: mastered, the second still correct.
+        expect(question(), first);
+        await answer(tester, true);
+        expect(question(), second);
+        expect(_readsOut(_counts(1, 1, 0, 0)), findsOneWidget);
+        final Map<String, TerritoryQuestionState> states =
+            <String, TerritoryQuestionState>{
+              for (final Territory territory in board(tester).territories)
+                for (final MapEntry<SessionItem, TerritoryQuestionState> entry
+                    in territory.questions.entries)
+                  'q${entry.key.unitIndex}': entry.value,
+            };
+        expect(states, <String, TerritoryQuestionState>{
+          first: TerritoryQuestionState.mastered,
+          second: TerritoryQuestionState.correct,
+        });
+        // The row draws them so: the strip's board shows mastery.
+        expect(
+          tester
+              .widget<TerritoryRow>(
+                find.descendant(
+                  of: find.byKey(_strip),
+                  matching: find.byType(TerritoryRow),
+                ),
+              )
+              .summary
+              .showsMastery,
+          isTrue,
+        );
+
+        await answer(tester, true);
+        expect(question(), isNull);
+        expect(
+          find.descendant(
+            of: find.byKey(_gameBox),
+            matching: find.text(_counts(2, 0, 0, 0)),
+          ),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       });
     });
@@ -682,7 +814,7 @@ void main() {
       await mouse.moveTo(tester.getCenter(first));
       await settle(tester);
       expect(
-        find.text('Territory 1\n1 question\n0 correct\n0 wrong\n1 open'),
+        find.text('Territory 1\n1 question\n0 correct\n1 open\n0 wrong'),
         findsOneWidget,
       );
 
@@ -698,7 +830,7 @@ void main() {
       expect(question(), 'q2');
       expect(_readsOut(_counts(0, 0, 1, 3)), findsOneWidget);
       expect(
-        find.text('Territory 1\n1 question\n0 correct\n1 wrong\n0 open'),
+        find.text('Territory 1\n1 question\n0 correct\n0 open\n1 wrong'),
         findsOneWidget,
       );
 
@@ -774,7 +906,7 @@ void main() {
       await mouse.moveTo(tester.getCenter(second));
       await settle(tester);
       expect(
-        find.text('Territory 2\n1 question\n0 correct\n1 wrong\n0 open'),
+        find.text('Territory 2\n1 question\n0 correct\n0 open\n1 wrong'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

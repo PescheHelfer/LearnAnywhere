@@ -3,7 +3,9 @@
 /// The board is one row of at most [TerritoryState.maxTerritories]
 /// territories, laid out for the questions the session can ask
 /// ([TerritoryState.start]). Each question takes a place at its first rating
-/// and keeps it; its latest correct or wrong rating decides its state. As with
+/// and keeps it; its latest correct or wrong rating decides its state, and in
+/// Drill mode and Level learning the session's mastered questions, told at
+/// every draw ([followTerritoryMastered]), tell correct from mastered. As with
 /// Tug of War, nothing reads the game back (ADR-0009): the state is a
 /// snapshot a strip draws, and [applyTerritory] is the only rule a rating
 /// moves.
@@ -24,8 +26,14 @@ enum TerritoryQuestionState {
   /// *no count*.
   open,
 
-  /// Its latest correct or wrong rating was correct.
+  /// Its latest correct or wrong rating was correct, and the session has not
+  /// said it is mastered.
   correct,
+
+  /// Its latest correct or wrong rating was correct, and the session says it
+  /// is mastered: only in Drill mode and Level learning
+  /// ([TerritoryState.showsMastery]).
+  mastered,
 
   /// Its latest correct or wrong rating was wrong.
   wrong,
@@ -37,10 +45,12 @@ enum TerritoryStatus {
   /// with every question wrong is contested, not lost.
   contested,
 
-  /// Every place holds a correct question.
+  /// Every place holds a question at the board's highest state: mastered on
+  /// a board that shows mastery, correct on one that does not.
   claimed,
 
-  /// Some questions are correct and the rest open.
+  /// Some questions are correct or mastered, none wrong, and not every place
+  /// is at the highest state.
   advancing,
 
   /// Every question is open, free places included.
@@ -74,30 +84,35 @@ final class Territory {
   /// The places no question has taken yet.
   int get free => places - questions.length;
 
-  /// The correct questions.
+  /// The mastered questions.
+  int get mastered => _count(TerritoryQuestionState.mastered);
+
+  /// The correct questions not mastered.
   int get correct => _count(TerritoryQuestionState.correct);
 
   /// The wrong questions.
   int get wrong => _count(TerritoryQuestionState.wrong);
 
   /// The open questions, free places included.
-  int get open => places - correct - wrong;
+  int get open => places - mastered - correct - wrong;
 
   int _count(TerritoryQuestionState state) => questions.values
       .where((TerritoryQuestionState held) => held == state)
       .length;
 
-  /// The territory's state: contested, claimed, advancing or neutral, in
-  /// that order.
-  TerritoryStatus get status {
-    final int right = correct;
+  /// The territory's state on a board that does or does not show mastery:
+  /// contested, claimed, advancing or neutral, in that order.
+  TerritoryStatus status({required bool showsMastery}) {
     if (wrong > 0) {
       return TerritoryStatus.contested;
     }
-    if (right == places) {
+    final int highest = showsMastery ? mastered : correct;
+    if (highest == places) {
       return TerritoryStatus.claimed;
     }
-    return right > 0 ? TerritoryStatus.advancing : TerritoryStatus.neutral;
+    return mastered + correct > 0
+        ? TerritoryStatus.advancing
+        : TerritoryStatus.neutral;
   }
 
   /// This territory with [question] in [state], placed here if it is not.
@@ -142,10 +157,15 @@ final class TerritoryState {
   TerritoryState({
     required List<Territory> territories,
     Set<SessionItem> pending = const <SessionItem>{},
+    Set<SessionItem>? mastered,
     this.lastChange,
     this.lastTouch,
+    this.justRated,
   }) : territories = List<Territory>.unmodifiable(territories),
-       pending = Set<SessionItem>.unmodifiable(pending);
+       pending = Set<SessionItem>.unmodifiable(pending),
+       mastered = mastered == null
+           ? null
+           : Set<SessionItem>.unmodifiable(mastered);
 
   /// A board laid out for the [askable] questions: `min(10, P)` territories
   /// for P questions, split as evenly as possible with the larger ones first,
@@ -178,6 +198,21 @@ final class TerritoryState {
   /// counts (a repeated correct, a repeated wrong), or null before the first.
   /// It follows removed territories as [lastChange] does.
   final TerritoryMark? lastTouch;
+
+  /// The session's mastered questions as the latest draw told them
+  /// ([followTerritoryMastered]), or null on a board that shows no mastery:
+  /// before the first draw, and in Once through and Endless mode.
+  final Set<SessionItem>? mastered;
+
+  /// Whether the board tells mastered questions from correct ones (Drill mode
+  /// and Level learning): then a territory is claimed only when every
+  /// question is mastered.
+  bool get showsMastery => mastered != null;
+
+  /// The question of a correct rating no draw has followed yet, or null. The
+  /// draw that follows it and masters it makes that one change
+  /// ([followTerritoryMastered]).
+  final SessionItem? justRated;
 }
 
 /// The state after [attempt].
@@ -188,17 +223,22 @@ final class TerritoryState {
 /// fewer than ten, else to the smallest, leftmost on a tie), so it never
 /// takes another's. A placed question keeps its place.
 ///
-/// Correct and wrong make the question correct or wrong. A *no count* places
-/// a question as open and otherwise changes nothing: on a placed question it
-/// returns the identical state. The level does not matter.
+/// Correct makes the question correct, or mastered if the latest draw said
+/// it is ([TerritoryState.mastered]); wrong makes it wrong, a mastered one
+/// too. A *no count* places a question as open and otherwise changes
+/// nothing: on a placed question it returns the identical state. The level
+/// does not matter.
 TerritoryState applyTerritory(TerritoryState state, RatedAttempt attempt) {
   final SessionItem question = attempt.question;
   final AttemptRating rating = attempt.rating;
   final TerritoryQuestionState? rated = switch (rating) {
-    AttemptRating.correct => TerritoryQuestionState.correct,
+    AttemptRating.correct => _correctIn(state.mastered, question),
     AttemptRating.wrong => TerritoryQuestionState.wrong,
     AttemptRating.noCount => null,
   };
+  final SessionItem? justRated = rating == AttemptRating.correct
+      ? question
+      : null;
   final List<Territory> territories = state.territories.toList();
   final int at = territories.indexWhere(
     (Territory t) => t.questions.containsKey(question),
@@ -212,16 +252,20 @@ TerritoryState applyTerritory(TerritoryState state, RatedAttempt attempt) {
       return TerritoryState(
         territories: territories,
         pending: state.pending,
+        mastered: state.mastered,
         lastChange: state.lastChange,
         lastTouch: _nextMark(state.lastTouch, at, rating),
+        justRated: justRated,
       );
     }
     territories[at] = territories[at]._with(question, rated);
     return TerritoryState(
       territories: territories,
       pending: state.pending,
+      mastered: state.mastered,
       lastChange: _nextMark(state.lastChange, at, rating),
       lastTouch: state.lastTouch,
+      justRated: justRated,
     );
   }
   final Set<SessionItem> pending = state.pending.toSet();
@@ -236,12 +280,93 @@ TerritoryState applyTerritory(TerritoryState state, RatedAttempt attempt) {
   return TerritoryState(
     territories: territories,
     pending: pending,
+    mastered: state.mastered,
     lastChange: rated == null
         ? state.lastChange
         : _nextMark(state.lastChange, into, rating),
     lastTouch: state.lastTouch,
+    justRated: justRated,
   );
 }
+
+/// The board after the latest draw said the session's mastered questions are
+/// [mastered]: a set in Drill mode and Level learning, null in Once through
+/// and Endless mode, which show no mastery ([TerritoryState.showsMastery]).
+///
+/// A placed question whose latest rating is correct is mastered while it is
+/// in the set and correct otherwise; on a board that shows no mastery every
+/// such question is correct. A wrong or open question stays as it is: the
+/// set never decides a rating. A question that becomes mastered right after
+/// its own correct rating ([TerritoryState.justRated]) makes that rating's
+/// change, so the strip moves the territory straight to mastered and lights
+/// it up; any other move names no territory and snaps. Nothing is placed or
+/// freed.
+///
+/// An unchanged set, with no rating to follow, returns the identical state.
+TerritoryState followTerritoryMastered(
+  TerritoryState state,
+  Iterable<SessionItem>? mastered,
+) {
+  final Set<SessionItem>? told = mastered == null
+      ? null
+      : LinkedHashSet<SessionItem>.of(mastered);
+  final Set<SessionItem>? before = state.mastered;
+  final bool sameSet =
+      told == null ? before == null : before != null && _sameSet(told, before);
+  if (sameSet && state.justRated == null) {
+    return state;
+  }
+  TerritoryMark? lastChange = state.lastChange;
+  final List<Territory> territories = <Territory>[];
+  for (var i = 0; i < state.territories.length; i += 1) {
+    final Territory territory = state.territories[i];
+    var moved = false;
+    final Map<SessionItem, TerritoryQuestionState> questions =
+        <SessionItem, TerritoryQuestionState>{};
+    territory.questions.forEach((
+      SessionItem question,
+      TerritoryQuestionState held,
+    ) {
+      final TerritoryQuestionState now = switch (held) {
+        TerritoryQuestionState.correct ||
+        TerritoryQuestionState.mastered => _correctIn(told, question),
+        _ => held,
+      };
+      if (now != held) {
+        moved = true;
+        if (now == TerritoryQuestionState.mastered &&
+            question == state.justRated) {
+          lastChange = _nextMark(lastChange, i, AttemptRating.correct);
+        }
+      }
+      questions[question] = now;
+    });
+    territories.add(
+      moved
+          ? Territory(places: territory.places, questions: questions)
+          : territory,
+    );
+  }
+  return TerritoryState(
+    territories: territories,
+    pending: state.pending,
+    mastered: told,
+    lastChange: lastChange,
+    lastTouch: state.lastTouch,
+  );
+}
+
+/// What a correct [question] is on a board told [mastered]: mastered while
+/// it is in the set, correct otherwise and on a board that shows no mastery.
+TerritoryQuestionState _correctIn(
+  Set<SessionItem>? mastered,
+  SessionItem question,
+) => mastered?.contains(question) ?? false
+    ? TerritoryQuestionState.mastered
+    : TerritoryQuestionState.correct;
+
+bool _sameSet(Set<SessionItem> a, Set<SessionItem> b) =>
+    a.length == b.length && a.containsAll(b);
 
 /// The board after the session's askable questions became [askable], the
 /// set a session hands in at every draw.
@@ -298,8 +423,10 @@ TerritoryState followTerritoryAskable(
         if (asked.contains(question)) question,
       ...newcomers,
     },
+    mastered: state.mastered,
     lastChange: closed.lastChange,
     lastTouch: closed.lastTouch,
+    justRated: state.justRated,
   );
 }
 
@@ -308,8 +435,9 @@ TerritoryState followTerritoryAskable(
 /// break.
 ///
 /// Every placed and pending question follows its unit to where it now
-/// stands; an edited unit is the same question and keeps its place and
-/// state. A question whose unit was removed leaves: a placed one takes its
+/// stands, and so do the mastered questions the latest draw told; an edited
+/// unit is the same question and keeps its place and state. A question whose
+/// unit was removed leaves: a placed one takes its
 /// place with it, a pending one gives its place back as a pending drop-out
 /// does ([followTerritoryAskable]). A territory left with no places is
 /// removed and the ones after it close up. A change that moves no question
@@ -365,11 +493,20 @@ TerritoryState followTerritoryUnitsChange(
     _freePlace(territories);
   }
   final _ClosedUpBoard closed = _closeUp(territories, state);
+  final Set<SessionItem>? mastered = state.mastered;
+  final SessionItem? justRated = state.justRated;
   return TerritoryState(
     territories: closed.territories,
     pending: pending,
+    mastered: mastered == null
+        ? null
+        : <SessionItem>{
+            for (final SessionItem question in mastered)
+              ?change.itemAfter(question),
+          },
     lastChange: closed.lastChange,
     lastTouch: closed.lastTouch,
+    justRated: justRated == null ? null : change.itemAfter(justRated),
   );
 }
 
@@ -467,6 +604,7 @@ final class TerritoryFigures {
   const TerritoryFigures({
     required this.number,
     required this.places,
+    required this.mastered,
     required this.correct,
     required this.wrong,
     required this.open,
@@ -480,7 +618,10 @@ final class TerritoryFigures {
   /// Its places, taken or free.
   final int places;
 
-  /// Its correct questions.
+  /// Its mastered questions: none on a board that shows no mastery.
+  final int mastered;
+
+  /// Its correct questions not mastered.
   final int correct;
 
   /// Its wrong questions.
@@ -498,12 +639,14 @@ final class TerritoryFigures {
 
 /// A game of Territory summed up: each territory's figures, and how many
 /// territories stand in each state. The four totals always add up to the
-/// number of territories.
+/// number of territories, and each territory's mastered, correct, wrong and
+/// open questions to its places.
 @immutable
 final class TerritorySummary {
   /// Creates a summary.
   const TerritorySummary({
     required this.territories,
+    this.showsMastery = false,
     required this.claimed,
     required this.advancing,
     required this.contested,
@@ -513,10 +656,15 @@ final class TerritorySummary {
   /// Each territory, left to right.
   final List<TerritoryFigures> territories;
 
-  /// Territories whose every question is correct.
+  /// Whether the board tells mastered questions from correct ones
+  /// ([TerritoryState.showsMastery]).
+  final bool showsMastery;
+
+  /// Territories whose every question is at the board's highest state.
   final int claimed;
 
-  /// Territories with some questions correct and the rest open.
+  /// Territories with some questions correct or mastered, none wrong, and
+  /// not all at the highest state.
   final int advancing;
 
   /// Territories with any question wrong.
@@ -528,15 +676,17 @@ final class TerritorySummary {
 
 /// Sums [state] up without changing it.
 TerritorySummary summarizeTerritory(TerritoryState state) {
+  final bool showsMastery = state.showsMastery;
   final List<TerritoryFigures> figures = <TerritoryFigures>[
     for (var i = 0; i < state.territories.length; i += 1)
       TerritoryFigures(
         number: i + 1,
         places: state.territories[i].places,
+        mastered: state.territories[i].mastered,
         correct: state.territories[i].correct,
         wrong: state.territories[i].wrong,
         open: state.territories[i].open,
-        status: state.territories[i].status,
+        status: state.territories[i].status(showsMastery: showsMastery),
         questions: List<SessionItem>.unmodifiable(
           state.territories[i].questions.keys,
         ),
@@ -546,6 +696,7 @@ TerritorySummary summarizeTerritory(TerritoryState state) {
       figures.where((TerritoryFigures f) => f.status == status).length;
   return TerritorySummary(
     territories: List<TerritoryFigures>.unmodifiable(figures),
+    showsMastery: showsMastery,
     claimed: total(TerritoryStatus.claimed),
     advancing: total(TerritoryStatus.advancing),
     contested: total(TerritoryStatus.contested),

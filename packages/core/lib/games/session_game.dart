@@ -28,6 +28,14 @@ sealed class SessionGame {
   /// very game.
   SessionGame followAskable(Iterable<SessionItem> askable) => this;
 
+  /// The game once the session's mastered questions are [mastered], the set
+  /// a shell hands in at every draw beside the askable questions, by the rule
+  /// that takes a question out of the mode's pool: a set in Drill mode and
+  /// Level learning, null in Once through and Endless mode (ADR-0009,
+  /// 2026-12-22 amendment). A game that does not show mastery, or a set that
+  /// changes nothing, returns this very game.
+  SessionGame followMastered(Iterable<SessionItem>? mastered) => this;
+
   /// The game once the deck's units changed by [change] during a break,
   /// before the next draw. A game that names no questions, or a change that
   /// moves none of its questions, returns this very game.
@@ -71,6 +79,10 @@ final class TerritoryGame extends SessionGame {
   @override
   SessionGame followAskable(Iterable<SessionItem> askable) =>
       _with(followTerritoryAskable(state, askable));
+
+  @override
+  SessionGame followMastered(Iterable<SessionItem>? mastered) =>
+      _with(followTerritoryMastered(state, mastered));
 
   @override
   SessionGame followUnitsChange(UnitsChange change) =>
