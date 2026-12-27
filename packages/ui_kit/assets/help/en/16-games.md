@@ -120,12 +120,27 @@ relying on colour. Each zone's area matches its share of the territory's questio
 with even one question always stays visible. Point at a territory, or touch and hold it,
 for a tooltip that counts out what it holds, top to bottom as the picture shows it, for
 example **Territory 4**, **8 questions**, **2 mastered**, **1 correct**, **3 open** and
-**2 wrong**; the mastered line appears only in Drill mode and Level learning. Its outline thickens while the pointer rests on
-it, and a screen reader reads each territory out the same way. Territories never take the
-keyboard focus, so typing your answer and the rating keys work wherever the pointer rests.
+**2 wrong**; the mastered line appears only in Drill mode and Level learning. Each of its
+zone lines starts with a small territory in that zone's colour. A territory's outline
+thickens while the pointer rests on it, and a screen reader reads each territory out the
+same way. Territories never take the keyboard focus, so typing your answer and the rating
+keys work wherever the pointer rests.
 Where the counts line does not fit, it shortens to four coloured hexagons, each with its
 count: filled green for claimed, a green outline for advancing, red for contested and gray
 for neutral. A screen reader reads each of them out in words.
+
+To the right of the row, a tally counts the questions of all territories by zone, each
+count with a small territory in its zone's colour: in Drill mode and Level learning
+**mastered**, **correct**, **open** and **wrong**, for example 11 **mastered**, 11
+**correct**, 9 **open** and 9 **wrong**; in Once through and Endless mode **correct**, in
+green, **open** and **wrong**. **Open** also counts the questions not asked yet, so the
+counts always add up to the board's questions. The tally changes when you press
+**Continue**, like the counts line. Where two lines of its text fit beside the picture,
+at **Medium** and **Large** for example, it takes two rows; otherwise one line. It is
+only a legend and gives way: where the row would no longer fit beside it, the tally
+disappears, and it never makes the picture smaller. The compact strip has no tally. A
+screen reader reads it as one item, for example **Questions: 11 mastered, 11 correct, 9
+open, 9 wrong**.
 
 When you press **Continue** the rope slides to its new place. When a round ends, it slides
 on to the line, the winners jump for joy (after a draw the marker in the middle pulses),

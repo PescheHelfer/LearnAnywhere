@@ -134,13 +134,27 @@ des Gebiets, und ein Bereich mit auch nur einer Frage bleibt immer sichtbar. Zei
 auf ein Gebiet oder halten Sie es gedrückt, so zählt ein Tooltip auf, was es enthält, von
 oben nach unten wie im Bild, zum Beispiel **Gebiet 4**, **8 Fragen**, **2 beherrscht**,
 **1 richtig**, **3 offen** und **2 falsch**; die Zeile „beherrscht“ erscheint nur im
-Drill-Modus und beim Stufenlernen. Solange
-der Zeiger darauf ruht, wird sein Umriss kräftiger, und ein Bildschirmleser liest jedes
-Gebiet ebenso vor. Gebiete erhalten nie den Tastaturfokus, sodass die Eingabe Ihrer
+Drill-Modus und beim Stufenlernen. Jede seiner Bereichszeilen beginnt mit einem kleinen
+Gebiet in der Farbe dieses Bereichs. Solange der Zeiger auf einem Gebiet ruht, wird
+dessen Umriss kräftiger, und ein Bildschirmleser liest jedes Gebiet ebenso vor. Gebiete erhalten nie den Tastaturfokus, sodass die Eingabe Ihrer
 Antwort und die Bewertungstasten funktionieren, wo auch immer der Zeiger ruht. Wo die
 Zählzeile nicht Platz hat, verkürzt sie sich auf vier farbige Sechsecke, jedes mit seiner
 Zahl: grün gefüllt für erobert, grün umrandet für im Vormarsch, rot für umkämpft und grau
 für neutral. Ein Bildschirmleser liest jedes davon in Worten vor.
+
+Rechts neben der Reihe zählt eine Übersicht die Fragen aller Gebiete nach Bereichen,
+jede Zahl mit einem kleinen Gebiet in der Farbe ihres Bereichs: im Drill-Modus und beim
+Stufenlernen **beherrscht**, **richtig**, **offen** und **falsch**, zum Beispiel 11
+**beherrscht**, 11 **richtig**, 9 **offen** und 9 **falsch**; bei Einmal durchgehen und
+im Endlos-Modus **richtig** in Grün, **offen** und **falsch**. **Offen** zählt auch die
+Fragen, die noch nicht gestellt wurden, sodass die Zahlen immer die Fragen aller Gebiete
+ergeben. Die Übersicht ändert sich wie die Zählzeile, wenn Sie **Weiter** drücken. Wo
+zwei Zeilen ihres Textes neben dem Bild Platz haben, etwa bei **Mittel** und **Groß**,
+steht sie in zwei Reihen, sonst in einer Zeile. Sie ist nur eine Legende und weicht: Wo
+die Reihe nicht mehr daneben Platz hätte, verschwindet die Übersicht, und sie macht das
+Bild nie kleiner. Die kompakte Leiste hat keine Übersicht. Ein Bildschirmleser liest sie
+als ein Element vor, zum Beispiel **Fragen: 11 beherrscht, 11 richtig, 9 offen, 9
+falsch**.
 
 Drücken Sie **Weiter**, gleitet das Seil an seinen neuen Platz. Endet eine Runde, gleitet
 es weiter bis zur Linie, die Sieger springen vor Freude (nach einem Unentschieden pulsiert

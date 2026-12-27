@@ -380,14 +380,22 @@ void main() {
         tester.getRect(row).bottom,
         lessThanOrEqualTo(tester.getRect(find.text(_english)).top),
       );
-      // Only as wide as the wider of the row and the long counts line.
+      // The tally beside the row, and the box only as wide as the row with
+      // its tally, or the long counts line if that is wider.
+      final Finder tally = find.byType(TerritoryTally);
+      expect(tally, findsOneWidget);
+      expect(
+        tester.getRect(tally).left,
+        tester.getRect(row).right + TerritoryTally.gap,
+      );
       final double wide = tester.getSize(find.byType(TerritoryResult)).width;
       expect(wide, lessThan(800));
       expect(
         wide,
         closeTo(
           <double>[
-            tester.getSize(row).width,
+            tester.getRect(tally).right -
+                tester.getRect(find.byType(TerritoryResult)).left,
             tester.getSize(find.text(_english)).width,
           ].reduce((double a, double b) => a > b ? a : b),
           1,
@@ -433,6 +441,35 @@ void main() {
         find.text('Claimed 0 · Advancing 0 · Contested 0 · Neutral 2'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('too narrow for the tally beside the row, leaves the tally '
+        'out and keeps the Medium row', (WidgetTester tester) async {
+      await _pump(tester, result(800));
+      // Ten Medium territories at the narrowest gap, the gap and the tally.
+      final double needs =
+          TerritoryRowLayout.minWidth(10, GameStripSizing.medium.height) +
+          TerritoryTally.gap +
+          tester.getSize(find.byType(TerritoryTally)).width;
+      await _pump(tester, result(needs.ceilToDouble()));
+      expect(find.byType(TerritoryTally), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _pump(tester, result(needs.floorToDouble() - 1));
+      expect(find.byType(TerritoryTally), findsNothing);
+      final Finder row = find.byType(TerritoryRow);
+      expect(tester.getSize(row).height, GameStripSizing.medium.height);
+      // Back to the wider of the row and the counts line.
+      expect(
+        tester.getSize(find.byType(TerritoryResult)).width,
+        closeTo(
+          <double>[
+            tester.getSize(row).width,
+            tester.getSize(find.text(_english)).width,
+          ].reduce((double a, double b) => a > b ? a : b),
+          1,
+        ),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('too narrow for the Medium row, shows the compact line', (

@@ -442,11 +442,12 @@ keine Runde und bekommt keine Zeile.
 
 Mit [Eroberung](16-games.md#eroberung) trägt der Kasten den Titel **Spiel: Eroberung**.
 Er zeigt die Reihe der Gebiete, wie die Sitzung sie hinterlassen hat, ohne Bewegung, in
-der **Bildgröße** **Mittel**, gleich welche die Leiste benutzte, und darunter die Zeile,
-die sie zählt, zum Beispiel **Erobert 3 · Im Vormarsch 2 · Umkämpft 1 · Neutral 4**.
-Zeigen Sie auf ein Gebiet, erscheint wie in der Leiste sein Tooltip. In einem Fenster, das
-für diese Reihe zu schmal ist, zeigt der Kasten stattdessen die Gebiete im Kleinformat
-neben den Zahlen, wie die kompakte Leiste.
+der **Bildgröße** **Mittel**, gleich welche die Leiste benutzte, daneben die Übersicht
+ihrer Fragen und darunter die Zeile, die sie zählt, zum Beispiel **Erobert 3 · Im
+Vormarsch 2 · Umkämpft 1 · Neutral 4**. Zeigen Sie auf ein Gebiet, erscheint wie in der
+Leiste sein Tooltip. In einem Fenster, das für die Übersicht neben der Reihe zu schmal
+ist, lässt der Kasten die Übersicht weg; ist es für die Reihe selbst zu schmal, zeigt der
+Kasten stattdessen die Gebiete im Kleinformat neben den Zahlen, wie die kompakte Leiste.
 
 Das Ergebnis des Spiels zählt nie zu Ihrer Statistik, und steht **Spiel** auf **Kein**,
 gibt es keinen Kasten.

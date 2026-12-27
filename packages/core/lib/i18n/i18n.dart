@@ -865,6 +865,28 @@ enum LearnAnywhereMessage {
   /// Placeholder: {count}.
   gameTerritoryOpen,
 
+  /// Territory tally beside the row, its one screen-reader label: the
+  /// board's questions per zone. Placeholder: {zones}, the zones' counts in
+  /// the picture's order ([gameTerritoryMastered] and the rest), joined by
+  /// commas.
+  gameTerritoryTally,
+
+  /// Territory tally: the word after the count of the board's mastered
+  /// questions (Drill mode and Level learning only).
+  gameTerritoryTallyMastered,
+
+  /// Territory tally: the word after the count of the board's correct
+  /// questions (in Drill mode and Level learning, those not mastered yet).
+  gameTerritoryTallyCorrect,
+
+  /// Territory tally: the word after the count of the board's open
+  /// questions, those not asked yet included.
+  gameTerritoryTallyOpen,
+
+  /// Territory tally: the word after the count of the board's wrong
+  /// questions.
+  gameTerritoryTallyWrong,
+
   /// Tug of War readout, the round part. Placeholders: {round} (one-based),
   /// {used} (ratings the round has used), {limit} (the round limit).
   gameTugOfWarRound,
@@ -2395,6 +2417,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gameTerritoryCorrect: '{count} correct',
       LearnAnywhereMessage.gameTerritoryWrong: '{count} wrong',
       LearnAnywhereMessage.gameTerritoryOpen: '{count} open',
+      LearnAnywhereMessage.gameTerritoryTally: 'Questions: {zones}',
+      LearnAnywhereMessage.gameTerritoryTallyMastered: 'mastered',
+      LearnAnywhereMessage.gameTerritoryTallyCorrect: 'correct',
+      LearnAnywhereMessage.gameTerritoryTallyOpen: 'open',
+      LearnAnywhereMessage.gameTerritoryTallyWrong: 'wrong',
       LearnAnywhereMessage.gameTugOfWarRound: 'Round {round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundShort: 'R{round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundNumber: 'Round {round}',
@@ -3383,6 +3410,11 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.gameTerritoryCorrect: '{count} richtig',
       LearnAnywhereMessage.gameTerritoryWrong: '{count} falsch',
       LearnAnywhereMessage.gameTerritoryOpen: '{count} offen',
+      LearnAnywhereMessage.gameTerritoryTally: 'Fragen: {zones}',
+      LearnAnywhereMessage.gameTerritoryTallyMastered: 'beherrscht',
+      LearnAnywhereMessage.gameTerritoryTallyCorrect: 'richtig',
+      LearnAnywhereMessage.gameTerritoryTallyOpen: 'offen',
+      LearnAnywhereMessage.gameTerritoryTallyWrong: 'falsch',
       LearnAnywhereMessage.gameTugOfWarRound: 'Runde {round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundShort: 'R{round} · {used}/{limit}',
       LearnAnywhereMessage.gameTugOfWarRoundNumber: 'Runde {round}',

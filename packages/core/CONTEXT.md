@@ -249,6 +249,14 @@ rest open or not yet at the highest state; neutral when all are open. A wrong is
 final, so a territory with every question wrong is contested, not lost. In German
 **erobert**, **im Vormarsch**, **umkämpft**, **neutral**.
 
+**Tally** (of a Territory board) — the legend beside the row: the board's questions
+counted by state, mastered (Drill mode and Level learning only), correct, open and
+wrong, each count beside a small territory in that state's colour (a **swatch**). Open
+includes the questions not met yet, so the counts add up to the board's questions. It
+counts questions, where the counts line under the row counts territories. It is a
+legend, not a statistic, and it gives way wherever the row would no longer fit beside
+it. In German **Übersicht**.
+
 A game is presentation, like speech: a game result is not a measure of mastery, and no
 figure of a game is a statistic. Territory may *show* mastery the statistics decided;
 it never decides it.

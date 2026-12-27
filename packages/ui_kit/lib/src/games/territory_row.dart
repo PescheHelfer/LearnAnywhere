@@ -217,6 +217,19 @@ final class TerritoryRowLayout {
     territoryWidth,
     height,
   );
+
+  /// A pointy-topped hexagon filling [box]: a territory's shape.
+  static Path hexagon(Rect box) {
+    final double quarter = box.height / 4;
+    return Path()
+      ..moveTo(box.center.dx, box.top)
+      ..lineTo(box.right, box.top + quarter)
+      ..lineTo(box.right, box.bottom - quarter)
+      ..lineTo(box.center.dx, box.bottom)
+      ..lineTo(box.left, box.bottom - quarter)
+      ..lineTo(box.left, box.top + quarter)
+      ..close();
+  }
 }
 
 /// The territories in one row from the start edge, each a pointy-topped
@@ -232,10 +245,11 @@ final class TerritoryRowLayout {
 /// numbers or texture: it has to read at 28 px.
 ///
 /// Each territory carries what it holds ([territoryTooltip]) as a tooltip,
-/// shown on hover and on long press, and as its screen-reader label, one
-/// item per territory. While the pointer is over a territory its outline is
-/// drawn 2 px wide. Territories are never focusable, so Tab and the rating
-/// keys go on working however the pointer rests.
+/// shown on hover and on long press, each zone line with its swatch
+/// ([territoryTooltipSpan]), and as its screen-reader label in plain text,
+/// one item per territory. While the pointer is over a territory its
+/// outline is drawn 2 px wide. Territories are never focusable, so Tab and
+/// the rating keys go on working however the pointer rests.
 ///
 /// It expects a width that fits its territories at its height (the strip's
 /// size decision sees to that); narrower, it keeps the narrowest gap and
@@ -357,6 +371,9 @@ class TerritoryRow extends StatelessWidget {
             line: theme.colorScheme.onSurface,
           ),
         );
+        final LearnAnywhereGamePalette palette = LearnAnywhereGamePalette.of(
+          theme,
+        );
         return _TerritoryTargets(
           row: row,
           labels: <String>[
@@ -364,6 +381,15 @@ class TerritoryRow extends StatelessWidget {
               territoryTooltip(
                 messages,
                 figures,
+                showsMastery: summary.showsMastery,
+              ),
+          ],
+          tooltips: <InlineSpan>[
+            for (final TerritoryFigures figures in summary.territories)
+              territoryTooltipSpan(
+                messages,
+                figures,
+                palette,
                 showsMastery: summary.showsMastery,
               ),
           ],
@@ -375,46 +401,224 @@ class TerritoryRow extends StatelessWidget {
   }
 }
 
+/// A zone of a territory's hexagon, in the picture's order from the top:
+/// what its questions are.
+enum TerritoryZoneKind {
+  /// Mastered: green, in Drill mode and Level learning only.
+  mastered(
+    LearnAnywhereMessage.gameTerritoryMastered,
+    LearnAnywhereMessage.gameTerritoryTallyMastered,
+  ),
+
+  /// Correct: blue beside the mastered green, green on a board that shows
+  /// no mastery.
+  correct(
+    LearnAnywhereMessage.gameTerritoryCorrect,
+    LearnAnywhereMessage.gameTerritoryTallyCorrect,
+  ),
+
+  /// Open: gray, the questions not asked yet included.
+  open(
+    LearnAnywhereMessage.gameTerritoryOpen,
+    LearnAnywhereMessage.gameTerritoryTallyOpen,
+  ),
+
+  /// Wrong: red.
+  wrong(
+    LearnAnywhereMessage.gameTerritoryWrong,
+    LearnAnywhereMessage.gameTerritoryTallyWrong,
+  );
+
+  const TerritoryZoneKind(this.countMessage, this.wordMessage);
+
+  /// The zone's count in words, "{count} mastered".
+  final LearnAnywhereMessage countMessage;
+
+  /// The word after the tally's count, "mastered".
+  final LearnAnywhereMessage wordMessage;
+
+  /// The zone's colour in [palette], on a board that [showsMastery] or not.
+  Color colourIn(
+    LearnAnywhereGamePalette palette, {
+    required bool showsMastery,
+  }) => switch (this) {
+    TerritoryZoneKind.mastered => palette.learner,
+    TerritoryZoneKind.correct =>
+      showsMastery ? palette.correct : palette.learner,
+    TerritoryZoneKind.open => palette.neutral,
+    TerritoryZoneKind.wrong => palette.opponent,
+  };
+
+  /// The zones in the picture's order with their counts: mastered (only on a
+  /// board that [showsMastery]), correct, open and wrong.
+  static List<(TerritoryZoneKind, int)> counted({
+    required bool showsMastery,
+    required int mastered,
+    required int correct,
+    required int open,
+    required int wrong,
+  }) => <(TerritoryZoneKind, int)>[
+    if (showsMastery) (TerritoryZoneKind.mastered, mastered),
+    (TerritoryZoneKind.correct, correct),
+    (TerritoryZoneKind.open, open),
+    (TerritoryZoneKind.wrong, wrong),
+  ];
+}
+
+/// A small territory in [colour], outlined in [outline] like the row: what a
+/// zone looks like, in the tally and the tooltips.
+///
+/// Without an [outline] it takes the ambient text colour, and without a
+/// [height] the ambient font size, so inside a tooltip it matches the
+/// tooltip's text.
+class TerritorySwatch extends StatelessWidget {
+  /// Creates a swatch in [colour].
+  const TerritorySwatch({
+    super.key,
+    required this.colour,
+    this.outline,
+    this.height,
+  });
+
+  /// The zone's colour.
+  final Color colour;
+
+  /// The outline's colour; null for the ambient text colour.
+  final Color? outline;
+
+  /// The swatch's height; null for the ambient font size.
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle ambient = DefaultTextStyle.of(context).style;
+    final double tall =
+        height ??
+        MediaQuery.textScalerOf(context).scale(
+          ambient.fontSize ?? Theme.of(context).textTheme.bodyMedium!.fontSize!,
+        );
+    return CustomPaint(
+      size: Size(tall * TerritoryRowLayout.widthPerHeight, tall),
+      painter: _SwatchPainter(
+        colour: colour,
+        outline:
+            outline ?? ambient.color ?? Theme.of(context).colorScheme.onSurface,
+      ),
+    );
+  }
+}
+
+final class _SwatchPainter extends CustomPainter {
+  const _SwatchPainter({required this.colour, required this.outline});
+
+  final Color colour;
+  final Color outline;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect box = (Offset.zero & size).deflate(0.5);
+    if (box.isEmpty) {
+      return;
+    }
+    final Path hexagon = TerritoryRowLayout.hexagon(box);
+    canvas
+      ..drawPath(hexagon, Paint()..color = colour)
+      ..drawPath(
+        hexagon,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..strokeJoin = StrokeJoin.round
+          ..color = outline,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_SwatchPainter old) =>
+      old.colour != colour || old.outline != outline;
+}
+
 /// What territory [figures] holds: its number, its questions (free places
 /// included), and how many of them are in each zone, in the picture's order:
 /// mastered (only on a board that [showsMastery], Drill mode and Level
 /// learning), correct, open and wrong. Six lines there, five elsewhere. The
-/// tooltip of the territory and its screen-reader label.
+/// territory's screen-reader label, and its tooltip's text
+/// ([territoryTooltipSpan]).
 String territoryTooltip(
   LearnAnywhereLocalizations messages,
   TerritoryFigures figures, {
   required bool showsMastery,
 }) {
   return <String>[
-    messages
-        .message(LearnAnywhereMessage.gameTerritoryNumber)
-        .replaceAll('{number}', '${figures.number}'),
-    if (figures.places == 1)
-      messages.message(LearnAnywhereMessage.gameTerritoryOneQuestion)
-    else
-      messages.messageWithCount(
-        LearnAnywhereMessage.gameTerritoryQuestions,
-        figures.places,
-      ),
-    if (showsMastery)
-      messages.messageWithCount(
-        LearnAnywhereMessage.gameTerritoryMastered,
-        figures.mastered,
-      ),
-    messages.messageWithCount(
-      LearnAnywhereMessage.gameTerritoryCorrect,
-      figures.correct,
-    ),
-    messages.messageWithCount(
-      LearnAnywhereMessage.gameTerritoryOpen,
-      figures.open,
-    ),
-    messages.messageWithCount(
-      LearnAnywhereMessage.gameTerritoryWrong,
-      figures.wrong,
-    ),
+    ..._tooltipHead(messages, figures),
+    for (final (TerritoryZoneKind zone, int count) in _zonesOf(
+      figures,
+      showsMastery: showsMastery,
+    ))
+      messages.messageWithCount(zone.countMessage, count),
   ].join('\n');
 }
+
+/// The tooltip of territory [figures]: the lines of [territoryTooltip], each
+/// zone line starting with a swatch in its zone's colour from [palette]
+/// ([TerritorySwatch]), outlined in the tooltip's text colour. The swatches
+/// add no text: read as plain text it is [territoryTooltip].
+InlineSpan territoryTooltipSpan(
+  LearnAnywhereLocalizations messages,
+  TerritoryFigures figures,
+  LearnAnywhereGamePalette palette, {
+  required bool showsMastery,
+}) {
+  return TextSpan(
+    children: <InlineSpan>[
+      TextSpan(text: _tooltipHead(messages, figures).join('\n')),
+      for (final (TerritoryZoneKind zone, int count) in _zonesOf(
+        figures,
+        showsMastery: showsMastery,
+      )) ...<InlineSpan>[
+        const TextSpan(text: '\n'),
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 5),
+            child: TerritorySwatch(
+              colour: zone.colourIn(palette, showsMastery: showsMastery),
+            ),
+          ),
+        ),
+        TextSpan(text: messages.messageWithCount(zone.countMessage, count)),
+      ],
+    ],
+  );
+}
+
+/// The tooltip's first two lines: the territory's number and its questions.
+List<String> _tooltipHead(
+  LearnAnywhereLocalizations messages,
+  TerritoryFigures figures,
+) => <String>[
+  messages
+      .message(LearnAnywhereMessage.gameTerritoryNumber)
+      .replaceAll('{number}', '${figures.number}'),
+  if (figures.places == 1)
+    messages.message(LearnAnywhereMessage.gameTerritoryOneQuestion)
+  else
+    messages.messageWithCount(
+      LearnAnywhereMessage.gameTerritoryQuestions,
+      figures.places,
+    ),
+];
+
+List<(TerritoryZoneKind, int)> _zonesOf(
+  TerritoryFigures figures, {
+  required bool showsMastery,
+}) => TerritoryZoneKind.counted(
+  showsMastery: showsMastery,
+  mastered: figures.mastered,
+  correct: figures.correct,
+  open: figures.open,
+  wrong: figures.wrong,
+);
 
 /// Lays a target over each territory of [row] for its tooltip, its
 /// screen-reader label and the pointer, and draws the hovered territory's
@@ -423,14 +627,18 @@ class _TerritoryTargets extends StatefulWidget {
   const _TerritoryTargets({
     required this.row,
     required this.labels,
+    required this.tooltips,
     required this.line,
     required this.child,
   });
 
   final TerritoryRowLayout row;
 
-  /// Each territory's tooltip and label.
+  /// Each territory's screen-reader label.
   final List<String> labels;
+
+  /// Each territory's tooltip, its label with swatches.
+  final List<InlineSpan> tooltips;
 
   /// The colour of the hover outline (the text colour).
   final Color line;
@@ -485,7 +693,7 @@ class _TerritoryTargetsState extends State<_TerritoryTargets> {
                   }
                 },
                 child: Tooltip(
-                  message: widget.labels[i],
+                  richMessage: widget.tooltips[i],
                   // The label above says it once.
                   excludeFromSemantics: true,
                   child: const SizedBox.expand(),
@@ -516,7 +724,7 @@ final class _TerritoryHoverPainter extends CustomPainter {
       return;
     }
     canvas.drawPath(
-      _hexagon(inside),
+      TerritoryRowLayout.hexagon(inside),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = _hoverOutline
@@ -614,7 +822,7 @@ final class _TerritoryRowPainter extends CustomPainter {
       if (box.isEmpty) {
         continue;
       }
-      final Path hexagon = _hexagon(box);
+      final Path hexagon = TerritoryRowLayout.hexagon(box);
       final TerritoryZones edges = _offset(zones[i], box.top);
       canvas
         ..save()
@@ -715,23 +923,25 @@ void _fill(
   LearnAnywhereGamePalette palette, {
   required bool showsMastery,
 }) {
-  canvas.drawRect(box, Paint()..color = palette.neutral);
+  Paint paint(TerritoryZoneKind zone) =>
+      Paint()..color = zone.colourIn(palette, showsMastery: showsMastery);
+  canvas.drawRect(box, paint(TerritoryZoneKind.open));
   if (figures.mastered > 0) {
     canvas.drawRect(
       Rect.fromLTRB(box.left, box.top, box.right, edges.mastered),
-      Paint()..color = palette.learner,
+      paint(TerritoryZoneKind.mastered),
     );
   }
   if (figures.correct > 0) {
     canvas.drawRect(
       Rect.fromLTRB(box.left, edges.mastered, box.right, edges.top),
-      Paint()..color = showsMastery ? palette.correct : palette.learner,
+      paint(TerritoryZoneKind.correct),
     );
   }
   if (figures.wrong > 0) {
     canvas.drawRect(
       Rect.fromLTRB(box.left, edges.bottom, box.right, box.bottom),
-      Paint()..color = palette.opponent,
+      paint(TerritoryZoneKind.wrong),
     );
   }
 }
@@ -749,19 +959,6 @@ bool _sameFigures(List<TerritoryFigures> a, List<TerritoryFigures> b) {
     }
   }
   return true;
-}
-
-/// A pointy-topped hexagon filling [box].
-Path _hexagon(Rect box) {
-  final double quarter = box.height / 4;
-  return Path()
-    ..moveTo(box.center.dx, box.top)
-    ..lineTo(box.right, box.top + quarter)
-    ..lineTo(box.right, box.bottom - quarter)
-    ..lineTo(box.center.dx, box.bottom)
-    ..lineTo(box.left, box.bottom - quarter)
-    ..lineTo(box.left, box.top + quarter)
-    ..close();
 }
 
 /// The board's territories in miniature, for the compact line: as tall as
@@ -831,15 +1028,8 @@ final class _TerritoryMiniPainter extends CustomPainter {
       );
       canvas
         ..save()
-        ..clipPath(_hexagon(box));
-      _fill(
-        canvas,
-        box,
-        figures,
-        zones,
-        palette,
-        showsMastery: showsMastery,
-      );
+        ..clipPath(TerritoryRowLayout.hexagon(box));
+      _fill(canvas, box, figures, zones, palette, showsMastery: showsMastery);
       canvas.restore();
     }
   }

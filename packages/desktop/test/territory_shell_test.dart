@@ -50,9 +50,20 @@ String _counts(int claimed, int advancing, int contested, int neutral) =>
     'Neutral $neutral';
 
 /// The strip reading out [text].
-Finder _readsOut(String text) => find.descendant(
-  of: find.byKey(_strip),
-  matching: find.text(text),
+Finder _readsOut(String text) =>
+    find.descendant(of: find.byKey(_strip), matching: find.text(text));
+
+/// A tooltip reading [text], its swatches aside.
+Finder _tooltipReading(String text) => find.byWidgetPredicate(
+  (Widget widget) =>
+      widget is Text &&
+      widget.textSpan?.toPlainText(includePlaceholders: false) == text,
+);
+
+/// The tally reading out [text] to a screen reader, inside [of].
+Finder _tally(Finder of, String text) => find.descendant(
+  of: of,
+  matching: find.bySemanticsLabel('Questions: $text'),
 );
 
 /// Territory on the session screen: the Game field on Practice setup, the
@@ -201,12 +212,13 @@ void main() {
   }
 
   /// The Continue button on Practice setup over a session.
-  FilledButton continueButton(WidgetTester tester) => tester.widget<FilledButton>(
-    find.ancestor(
-      of: find.text('Continue'),
-      matching: find.byWidgetPredicate((Widget w) => w is FilledButton),
-    ),
-  );
+  FilledButton continueButton(WidgetTester tester) =>
+      tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Continue'),
+          matching: find.byWidgetPredicate((Widget w) => w is FilledButton),
+        ),
+      );
 
   Future<void> pressContinue(WidgetTester tester) async {
     await tester.tap(find.text('Continue'));
@@ -235,9 +247,10 @@ void main() {
   /// The counters the shell holds, as the session page is handed them.
   List<(int, DirectionStats, DirectionStats)> statistics(WidgetTester tester) =>
       <(int, DirectionStats, DirectionStats)>[
-        for (final UnitStats stats in tester
-            .widget<LearnSessionPage>(find.byType(LearnSessionPage))
-            .statistics)
+        for (final UnitStats stats
+            in tester
+                .widget<LearnSessionPage>(find.byType(LearnSessionPage))
+                .statistics)
           (stats.index, stats.direction1, stats.direction2),
       ];
 
@@ -343,7 +356,10 @@ void main() {
         matching: find.byType(TerritoryRow),
       );
       expect(row, findsOneWidget);
-      expect(tester.widget<TerritoryRow>(row).summary.territories, hasLength(4));
+      expect(
+        tester.widget<TerritoryRow>(row).summary.territories,
+        hasLength(4),
+      );
       // Small, the default, above the card.
       expect(tester.getSize(row).height, 28);
       expect(
@@ -406,11 +422,15 @@ void main() {
       await openDeck(tester);
       await startSession(tester);
       await answer(tester, false);
-      expect(<int>[
-        for (final (int, DirectionStats, DirectionStats) unit
-            in statistics(tester))
-          unit.$2.attempts + unit.$3.attempts,
-      ].fold<int>(0, (int sum, int n) => sum + n), 0);
+      expect(
+        <int>[
+          for (final (int, DirectionStats, DirectionStats) unit in statistics(
+            tester,
+          ))
+            unit.$2.attempts + unit.$3.attempts,
+        ].fold<int>(0, (int sum, int n) => sum + n),
+        0,
+      );
       expect(_readsOut(_counts(0, 0, 1, 3)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -432,10 +452,7 @@ void main() {
       await answer(tester, true);
       expect(_readsOut(_counts(2, 0, 1, 1)), findsOneWidget);
       expect(
-        tester
-            .widget<TerritoryStrip>(find.byKey(_strip))
-            .state
-            .territories,
+        tester.widget<TerritoryStrip>(find.byKey(_strip)).state.territories,
         hasLength(4),
       );
       // Endless mode keeps asking mastered questions: no mastery on the board.
@@ -599,6 +616,80 @@ void main() {
       });
     });
   }
+
+  testWidgets('Drill mode: the tally beside the row counts the board\'s '
+      'questions per zone, follows each rating, and stays in the completion '
+      'box', (WidgetTester tester) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await tester.runAsync(() async {
+      // Two questions, each mastered at its second attempt (at the default
+      // 40 % threshold); the draw alternates between them.
+      File(deckPath).writeAsStringSync(encodeDeckJson(_deck(2)));
+      writeSettings(
+        GameChoice.territory,
+        mode: SessionMode.superQuery,
+        minAttempts: 2,
+      );
+      await openDeck(tester);
+      await startSession(tester);
+      final Finder strip = find.byKey(_strip);
+      final Finder tally = find.descendant(
+        of: strip,
+        matching: find.byType(TerritoryTally),
+      );
+      expect(tally, findsOneWidget);
+      expect(
+        tester.getRect(tally).left,
+        greaterThan(
+          tester
+              .getRect(
+                find.descendant(of: strip, matching: find.byType(TerritoryRow)),
+              )
+              .right,
+        ),
+      );
+      expect(
+        _tally(strip, '0 mastered, 0 correct, 2 open, 0 wrong'),
+        findsOneWidget,
+      );
+      // The visible words, in the zones' order.
+      expect(
+        <String>[
+          for (final Element text
+              in find
+                  .descendant(of: tally, matching: find.byType(Text))
+                  .evaluate())
+            (text.widget as Text).data!,
+        ],
+        <String>['0', 'mastered', '0', 'correct', '2', 'open', '0', 'wrong'],
+      );
+
+      await answer(tester, true);
+      expect(
+        _tally(strip, '0 mastered, 1 correct, 1 open, 0 wrong'),
+        findsOneWidget,
+      );
+      await answer(tester, false);
+      expect(
+        _tally(strip, '0 mastered, 1 correct, 0 open, 1 wrong'),
+        findsOneWidget,
+      );
+      // The first again: its second attempt masters it.
+      await answer(tester, true);
+      expect(
+        _tally(strip, '1 mastered, 0 correct, 0 open, 1 wrong'),
+        findsOneWidget,
+      );
+      await answer(tester, true);
+      expect(question(), isNull);
+      expect(
+        _tally(find.byKey(_gameBox), '2 mastered, 0 correct, 0 open, 0 wrong'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+    semantics.dispose();
+  });
 
   testWidgets('Extend session keeps the board; another game starts afresh', (
     WidgetTester tester,
@@ -765,12 +856,17 @@ void main() {
       expect(row, findsOneWidget);
       expect(tester.getSize(row).height, 28);
       final Rect strip = tester.getRect(find.byKey(_strip));
-      final Rect pills = tester.getRect(find.byKey(const Key('learnStatPills')));
+      final Rect pills = tester.getRect(
+        find.byKey(const Key('learnStatPills')),
+      );
       // The row starts where the card's content starts.
       expect(strip.left, pills.left);
       expect(tester.getRect(row).left, strip.left);
       expect(
-        find.descendant(of: find.byKey(_strip), matching: find.byType(ColoredBox)),
+        find.descendant(
+          of: find.byKey(_strip),
+          matching: find.byType(ColoredBox),
+        ),
         findsNothing,
       );
 
@@ -814,7 +910,7 @@ void main() {
       await mouse.moveTo(tester.getCenter(first));
       await settle(tester);
       expect(
-        find.text('Territory 1\n1 question\n0 correct\n1 open\n0 wrong'),
+        _tooltipReading('Territory 1\n1 question\n0 correct\n1 open\n0 wrong'),
         findsOneWidget,
       );
 
@@ -830,7 +926,7 @@ void main() {
       expect(question(), 'q2');
       expect(_readsOut(_counts(0, 0, 1, 3)), findsOneWidget);
       expect(
-        find.text('Territory 1\n1 question\n0 correct\n0 open\n1 wrong'),
+        _tooltipReading('Territory 1\n1 question\n0 correct\n0 open\n1 wrong'),
         findsOneWidget,
       );
 
@@ -906,7 +1002,7 @@ void main() {
       await mouse.moveTo(tester.getCenter(second));
       await settle(tester);
       expect(
-        find.text('Territory 2\n1 question\n0 correct\n0 open\n1 wrong'),
+        _tooltipReading('Territory 2\n1 question\n0 correct\n0 open\n1 wrong'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -1087,9 +1183,9 @@ void main() {
 
   testWidgets('Difficult units only: flagging adds places, unflagging gives '
       'back the place of a question never rated', (WidgetTester tester) async {
-    File(deckPath).writeAsStringSync(
-      encodeDeckJson(_deck(4, difficult: <int>{1, 2})),
-    );
+    File(
+      deckPath,
+    ).writeAsStringSync(encodeDeckJson(_deck(4, difficult: <int>{1, 2})));
     await tester.runAsync(() async {
       writeSettings(
         GameChoice.territory,
@@ -1279,7 +1375,6 @@ LearningDeck _deck(int count, {Set<int> difficult = const <int>{}}) {
     ],
   );
 }
-
 
 /// A deck of four units with twelve answer fields each, a card taller than
 /// the session view.

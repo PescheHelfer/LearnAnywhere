@@ -38,6 +38,13 @@ double _share(double from, double to, double height) {
   return area(from, to) / area(0, height);
 }
 
+/// A tooltip reading [text], its swatches aside.
+Finder _tooltipReading(String text) => find.byWidgetPredicate(
+  (Widget widget) =>
+      widget is Text &&
+      widget.textSpan?.toPlainText(includePlaceholders: false) == text,
+);
+
 void main() {
   group('a territory\'s zones match its counts by area', () {
     // (places, correct, wrong): representative splits of 1, 3, 8 and 25.
@@ -133,8 +140,7 @@ void main() {
       (25, 10, 5, 4),
     ];
     for (final double height in <double>[28, 56]) {
-      for (final (int places, int mastered, int correct, int wrong)
-          in splits) {
+      for (final (int places, int mastered, int correct, int wrong) in splits) {
         test('$mastered mastered, $correct correct and $wrong wrong of '
             '$places at $height px', () {
           final TerritoryZones zones = territoryZones(
@@ -754,7 +760,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpRow(tester, board(80, 3, 2));
-      expect(find.text(firstTooltip), findsNothing);
+      expect(_tooltipReading(firstTooltip), findsNothing);
       // One outline per territory, none of them wider.
       expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawPath, 10));
 
@@ -765,7 +771,7 @@ void main() {
       addTearDown(mouse.removePointer);
       await mouse.moveTo(centreOf(tester, 0));
       await tester.pumpAndSettle();
-      expect(find.text(firstTooltip), findsOneWidget);
+      expect(_tooltipReading(firstTooltip), findsOneWidget);
       expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawPath, 11));
       final Offset rowOrigin = tester.getTopLeft(find.byType(TerritoryRow));
 
@@ -797,11 +803,89 @@ void main() {
       expect(find.byType(TerritoryRow), paintsExactlyCountTimes(#drawPath, 10));
     });
 
+    testWidgets('each zone line of the tooltip starts with a swatch in its '
+        'zone\'s colour, outlined in the tooltip\'s text colour, zones in the '
+        'picture\'s order', (WidgetTester tester) async {
+      final LearnAnywhereGamePalette palette = LearnAnywhereGamePalette.of(
+        LearnAnywhereTheme.light(),
+      );
+      // The first of ten territories of eight: 2 mastered, 1 correct, 3
+      // open and 2 wrong on a board that shows mastery.
+      TerritoryState state = TerritoryState.start(<SessionItem>[
+        for (var unit = 1; unit <= 80; unit += 1) _q(unit),
+      ]);
+      for (var unit = 1; unit <= 5; unit += 1) {
+        state = applyTerritory(
+          state,
+          RatedAttempt(
+            question: _q(unit),
+            rating: unit <= 3 ? AttemptRating.correct : AttemptRating.wrong,
+          ),
+        );
+      }
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      for (final (TerritoryState board, String label, List<Color> colours)
+          in <(TerritoryState, String, List<Color>)>[
+            (
+              followTerritoryMastered(state, <SessionItem>[_q(1), _q(2)]),
+              'Territory 1\n8 questions\n2 mastered\n1 correct\n3 open\n'
+                  '2 wrong',
+              <Color>[
+                palette.learner,
+                palette.correct,
+                palette.neutral,
+                palette.opponent,
+              ],
+            ),
+            (
+              state,
+              firstTooltip,
+              <Color>[palette.learner, palette.neutral, palette.opponent],
+            ),
+          ]) {
+        await mouse.moveTo(Offset.zero);
+        await pumpRow(tester, summarizeTerritory(board));
+        await mouse.moveTo(centreOf(tester, 0));
+        await tester.pumpAndSettle();
+        final Finder tooltip = _tooltipReading(label);
+        expect(tooltip, findsOneWidget);
+        final Color text = tester.widget<Text>(tooltip).style!.color!;
+        final Finder swatches = find.descendant(
+          of: tooltip,
+          matching: find.byType(TerritorySwatch),
+        );
+        expect(<Color>[
+          for (final Element swatch in swatches.evaluate())
+            (swatch.widget as TerritorySwatch).colour,
+        ], colours);
+        for (var i = 0; i < colours.length; i += 1) {
+          expect(
+            swatches.at(i),
+            paints
+              ..path(color: colours[i], style: PaintingStyle.fill)
+              ..path(color: text, style: PaintingStyle.stroke),
+          );
+          // Each swatch starts a line: below the one before.
+          if (i > 0) {
+            expect(
+              tester.getRect(swatches.at(i)).top,
+              greaterThan(tester.getRect(swatches.at(i - 1)).bottom),
+            );
+          }
+        }
+      }
+    });
+
     testWidgets('a long press shows the tooltip', (WidgetTester tester) async {
       await pumpRow(tester, board(80, 3, 2));
       await tester.longPressAt(centreOf(tester, 0));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(firstTooltip), findsOneWidget);
+      expect(_tooltipReading(firstTooltip), findsOneWidget);
     });
 
     testWidgets('the tooltip floats over the layout without moving it', (
@@ -811,12 +895,12 @@ void main() {
       final Rect before = tester.getRect(find.byType(TerritoryRow));
       await tester.longPressAt(centreOf(tester, 0));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(firstTooltip), findsOneWidget);
+      expect(_tooltipReading(firstTooltip), findsOneWidget);
       expect(tester.getRect(find.byType(TerritoryRow)), before);
       // Beside the row, not inside it.
       expect(
         tester
-            .getRect(find.text(firstTooltip))
+            .getRect(_tooltipReading(firstTooltip))
             .overlaps(tester.getRect(find.byType(TerritoryRow))),
         isFalse,
       );

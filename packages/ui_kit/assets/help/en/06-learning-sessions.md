@@ -388,10 +388,12 @@ yet is not a round and gets no line.
 
 With [Territory](16-games.md#territory), the box is titled **Game: Territory**. It shows
 the row of territories as the session left it, standing still, at the **Medium**
-**Picture size** whatever the strip used, with the line that counts them under it, for
-example **Claimed 3 · Advancing 2 · Contested 1 · Neutral 4**. Point at a territory for
-its tooltip, as in the strip. In a window too narrow for that row, the box shows the
-territories in miniature beside the counts instead, as the compact strip does.
+**Picture size** whatever the strip used, with the tally of their questions beside it
+and the line that counts them under it, for example **Claimed 3 · Advancing 2 ·
+Contested 1 · Neutral 4**. Point at a territory for its tooltip, as in the strip. In a
+window too narrow for the tally beside the row, the box leaves the tally out; too narrow
+for the row itself, it shows the territories in miniature beside the counts instead, as
+the compact strip does.
 
 The game's result never counts toward your statistics, and with **Game** set to **None**
 there is no box.

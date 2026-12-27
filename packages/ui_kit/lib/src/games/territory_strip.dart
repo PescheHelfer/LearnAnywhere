@@ -8,6 +8,7 @@ import '../theme/learn_anywhere_tokens.dart';
 import 'game_palette.dart';
 import 'game_strip.dart';
 import 'territory_row.dart';
+import 'territory_tally.dart';
 
 /// The game strip of Territory: draws whatever [state] it is handed, and
 /// reads nothing back (ADR-0009).
@@ -222,9 +223,9 @@ class _TerritoryStripState extends State<TerritoryStrip>
           sizing: widget.sizing,
           compact: widget.compact,
           minPictureWidth: minPictureWidth,
-          picture: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AnimatedBuilder(
+          picture: TerritoryRowBesideTally(
+            summary: summary,
+            row: AnimatedBuilder(
               animation: _controller,
               builder: (BuildContext context, Widget? child) => _row(summary),
             ),
@@ -326,13 +327,15 @@ class TerritoryCompactLine extends StatelessWidget {
 
 /// A game of Territory summed up at the end of a session: the final row at
 /// Medium size ([GameStripSizing.medium]), standing still, with its
-/// tooltips, and the counts line ([TerritoryReadout]) under it. Narrower
-/// than the Medium row needs, it shows the compact line
-/// ([TerritoryCompactLine]) instead.
+/// tooltips and the tally beside it ([TerritoryTally]), and the counts line
+/// ([TerritoryReadout]) under it. Too narrow for the tally beside the row,
+/// it leaves the tally out; narrower than the Medium row needs, it shows the
+/// compact line ([TerritoryCompactLine]) instead.
 ///
-/// It takes only the width it needs, the row's or the long counts line's,
-/// whichever is wider, and never more than it is given; it expects a
-/// bounded width. Nothing in it moves, so it needs no repaint boundary.
+/// It takes only the width it needs, the row's with its tally or the long
+/// counts line's, whichever is wider, and never more than it is given; it
+/// expects a bounded width. Nothing in it moves, so it needs no repaint
+/// boundary.
 class TerritoryResult extends StatelessWidget {
   /// Creates the result of [summary].
   const TerritoryResult({super.key, required this.summary});
@@ -358,22 +361,32 @@ class TerritoryResult extends StatelessWidget {
           width: double.infinity,
           height: height,
         )!.width;
+        // With the tally beside it where it fits in [width]; the row then
+        // keeps its widest gaps if it can.
+        final double pictureWidth =
+            TerritoryRowBesideTally.widthIn(
+              context,
+              summary,
+              width: width,
+              height: height,
+            ) ??
+            rowWidth;
         final double lineWidth = gameReadoutWidth(
           context,
           _countsLine(LearnAnywhereLocalizations.of(context), summary),
           gameReadoutStyle(context),
         ).ceilToDouble();
         return SizedBox(
-          width: math.min(width, math.max(rowWidth, lineWidth)),
+          width: math.min(width, math.max(pictureWidth, lineWidth)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               SizedBox(
                 height: height,
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TerritoryRow(summary: summary),
+                child: TerritoryRowBesideTally(
+                  summary: summary,
+                  row: TerritoryRow(summary: summary),
                 ),
               ),
               const SizedBox(height: 2),
