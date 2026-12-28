@@ -8,7 +8,8 @@ import '../lexicon/lexicon_category_selection.dart';
 /// Typed wrapper around [SharedPreferences] for desktop-specific settings.
 ///
 /// Covers UI theme, UI language, the zoom level, the content frame, how games
-/// are shown, the start folder, whether the welcome dialog is still due, last-used file-dialog
+/// are shown, the start folder, whether the welcome dialog is still due, the
+/// label of the last What's new notice shown, last-used file-dialog
 /// directories, and the lexicon's source, search folder, ticked masks and
 /// ticked categories.
 /// Window geometry is handled separately by `WindowGeometryService`.
@@ -41,6 +42,7 @@ final class DesktopPrefs {
   static const String _keyAutoLoadStats = 'auto_load_stats';
   static const String _keyAutoSaveStats = 'auto_save_stats';
   static const String _keyWelcome = 'welcome';
+  static const String _keyWhatsNewSeen = 'whats_new_seen';
 
   static const String _welcomePending = 'pending';
   static const String _welcomeDone = 'done';
@@ -184,6 +186,26 @@ final class DesktopPrefs {
   /// Records that the learner asked never to see the welcome dialog again.
   void markWelcomeDeclined() =>
       unawaited(_prefs.setString(_keyWelcome, _welcomeDeclined));
+
+  // --- What's new -------------------------------------------------------------
+
+  /// Settles, once per start, whether the What's new notice labelled [label]
+  /// is due, and returns the answer. Records [label] as seen either way, so a
+  /// due notice counts as seen the moment the program decides to show it, and
+  /// a start that closes or crashes with it open never shows it again.
+  ///
+  /// [welcomeDue] is this start's answer from [takeWelcomeDue], so this must
+  /// run right after it. A learner the Welcome is due for is new and is never
+  /// told what is "now" new. Anyone else is due when the label last seen
+  /// differs from [label], including when none was ever recorded: 1.5.0 and
+  /// older recorded none. Labels are only compared for difference, never
+  /// ordered as versions, so a skipped version shows only the newest notice.
+  bool takeWhatsNewDue({required bool welcomeDue, required String label}) {
+    final bool due =
+        !welcomeDue && _prefs.getString(_keyWhatsNewSeen) != label;
+    unawaited(_prefs.setString(_keyWhatsNewSeen, label));
+    return due;
+  }
 
   // --- Last-used dialog directories -----------------------------------------
 

@@ -30,6 +30,15 @@ the old one; see [The Android companion](14-android-companion.md#installing-and-
 
 ## What's new
 
+When you start a new version of Learn Anywhere that brings a new What's new notice, the
+notice opens once, right after the program starts, over whatever screen the start opens.
+It appears only if you used an earlier version: at the very first start you get **Welcome
+to Learn Anywhere** instead (see [The first run](01-getting-started.md#the-first-run)),
+and no notice. Nor do you get that version's notice later, not even at a start where the
+welcome comes back because it is still waiting for your answer. The notice counts as seen
+as soon as it appears, so it does not come back at a later start, even if the program is
+closed while it is open. If you skipped versions, you see only the newest notice.
+
 **Help ▸ What's new...** shows the current What's new notice: a few sentences about the
 noteworthy changes of the release that brought it. **Open the guide** closes the notice
 and opens this guide at the chapter the notice is about; **Close** or `Esc` closes it.

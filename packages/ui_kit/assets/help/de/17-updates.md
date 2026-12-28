@@ -35,6 +35,17 @@ APK über die alte installieren; siehe
 
 ## Was ist neu
 
+Wenn Sie eine neue Version von Learn Anywhere starten, die einen neuen Hinweis „Was ist
+neu“ bringt, öffnet sich der Hinweis einmal, gleich nach dem Programmstart, über dem
+Bildschirm, mit dem das Programm beginnt. Er erscheint nur, wenn Sie schon eine frühere
+Version benutzt haben: Beim allerersten Start erhalten Sie stattdessen **Willkommen bei
+Learn Anywhere** (siehe [Der erste Start](01-getting-started.md#der-erste-start)), und
+keinen Hinweis. Auch später erhalten Sie den Hinweis dieser Version nicht, nicht einmal
+bei einem Start, an dem dieses Fenster wiederkommt, weil es noch auf Ihre Antwort wartet.
+Der Hinweis gilt als gelesen, sobald er erscheint; er kommt also bei einem späteren Start
+nicht wieder, auch wenn das Programm geschlossen wird, während er offen ist. Haben Sie
+Versionen übersprungen, sehen Sie nur den neuesten Hinweis.
+
 **Hilfe ▸ Was ist neu...** zeigt den aktuellen Hinweis „Was ist neu“: ein paar Sätze über
 die wichtigsten Neuerungen der Version, die ihn gebracht hat. **Handbuch öffnen** schließt
 den Hinweis und öffnet dieses Handbuch beim Kapitel, um das es im Hinweis geht;

@@ -113,12 +113,12 @@ void main() {
     });
   });
 
-  group('DesktopPrefs.takeWelcomeDue', () {
-    Future<DesktopPrefs> prefsWith(Map<String, Object> values) async {
-      SharedPreferences.setMockInitialValues(values);
-      return DesktopPrefs(await SharedPreferences.getInstance());
-    }
+  Future<DesktopPrefs> prefsWith(Map<String, Object> values) async {
+    SharedPreferences.setMockInitialValues(values);
+    return DesktopPrefs(await SharedPreferences.getInstance());
+  }
 
+  group('DesktopPrefs.takeWelcomeDue', () {
     test('a first start is due, and stays due until answered', () async {
       final DesktopPrefs prefs = await prefsWith(<String, Object>{});
       expect(prefs.takeWelcomeDue(settingsFileExists: false), isTrue);
@@ -150,6 +150,91 @@ void main() {
       expect(declined.takeWelcomeDue(settingsFileExists: false), isTrue);
       declined.markWelcomeDeclined();
       expect(declined.takeWelcomeDue(settingsFileExists: false), isFalse);
+    });
+  });
+
+  group('DesktopPrefs.takeWhatsNewDue', () {
+    test('a first start with the Welcome due records the notice as seen', () async {
+      final DesktopPrefs prefs = await prefsWith(<String, Object>{});
+      final bool welcomeDue = prefs.takeWelcomeDue(settingsFileExists: false);
+      expect(welcomeDue, isTrue);
+      expect(
+        prefs.takeWhatsNewDue(welcomeDue: welcomeDue, label: '1.6.0'),
+        isFalse,
+      );
+      // Once welcomed, the next start is not told the notice is new.
+      prefs.markWelcomed();
+      expect(prefs.takeWhatsNewDue(welcomeDue: false, label: '1.6.0'), isFalse);
+    });
+
+    test('a learner from 1.5.0 with nothing recorded is due once', () async {
+      // 1.5.0 recorded the Welcome but never which notice was seen.
+      final DesktopPrefs prefs = await prefsWith(<String, Object>{
+        'welcome': 'done',
+        'theme': 'dark',
+      });
+      final bool welcomeDue = prefs.takeWelcomeDue(settingsFileExists: true);
+      expect(welcomeDue, isFalse);
+      expect(
+        prefs.takeWhatsNewDue(welcomeDue: welcomeDue, label: '1.6.0'),
+        isTrue,
+      );
+      // Seen as soon as it was decided: the next start is quiet.
+      expect(prefs.takeWhatsNewDue(welcomeDue: false, label: '1.6.0'), isFalse);
+    });
+
+    test('a Welcome still pending from an earlier start records the notice '
+        'as seen', () async {
+      final DesktopPrefs prefs = await prefsWith(<String, Object>{
+        'welcome': 'pending',
+        'window_width': 900.0,
+      });
+      final bool welcomeDue = prefs.takeWelcomeDue(settingsFileExists: true);
+      expect(welcomeDue, isTrue);
+      expect(
+        prefs.takeWhatsNewDue(welcomeDue: welcomeDue, label: '1.6.0'),
+        isFalse,
+      );
+      prefs.markWelcomed();
+      expect(prefs.takeWhatsNewDue(welcomeDue: false, label: '1.6.0'), isFalse);
+    });
+
+    test('the notice last seen is not due again', () async {
+      final DesktopPrefs prefs = await prefsWith(<String, Object>{
+        'welcome': 'done',
+        'whats_new_seen': '1.6.0',
+      });
+      expect(prefs.takeWhatsNewDue(welcomeDue: false, label: '1.6.0'), isFalse);
+    });
+
+    test('a different notice is due, whatever the order of the versions', () async {
+      final DesktopPrefs upgraded = await prefsWith(<String, Object>{
+        'welcome': 'done',
+        'whats_new_seen': '1.6.0',
+      });
+      expect(
+        upgraded.takeWhatsNewDue(welcomeDue: false, label: '1.10.0'),
+        isTrue,
+      );
+      expect(
+        upgraded.takeWhatsNewDue(welcomeDue: false, label: '1.10.0'),
+        isFalse,
+      );
+
+      // Going back to an older build shows its notice too: labels are only
+      // compared for difference.
+      final DesktopPrefs downgraded = await prefsWith(<String, Object>{
+        'welcome': 'done',
+        'whats_new_seen': '1.10.0',
+      });
+      expect(
+        downgraded.takeWhatsNewDue(welcomeDue: false, label: '1.6.0'),
+        isTrue,
+      );
+      expect(
+        downgraded.takeWhatsNewDue(welcomeDue: false, label: '1.6.0'),
+        isFalse,
+      );
     });
   });
 }

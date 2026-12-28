@@ -41,6 +41,7 @@ void main() {
   Future<void> pumpShell(
     WidgetTester tester, {
     Size size = const Size(1280, 800),
+    bool showWhatsNew = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -54,6 +55,7 @@ void main() {
         filePicker: DesktopFilePicker(documentsFolder: temp.path),
         speechEngine: const UnavailableTtsEngine(),
         settingsPath: settingsPath,
+        showWhatsNew: showWhatsNew,
       ),
     );
     await settle(tester);
@@ -78,6 +80,53 @@ void main() {
   }
 
   const String title = 'New in Learn Anywhere 1.6';
+
+  testWidgets('a start with the notice due shows it over the start screen', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      await pumpShell(tester, showWhatsNew: true);
+
+      expect(find.text(title), findsOneWidget);
+      expect(
+        find.textContaining('Learn Anywhere now has games.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Close'));
+      await settle(tester);
+      expect(find.text(title), findsNothing);
+    });
+  });
+
+  testWidgets('a start with the notice due shows it in German too', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{'locale': 'de'});
+    await tester.runAsync(() async {
+      await pumpShell(tester, showWhatsNew: true);
+
+      expect(find.text('Neu in Learn Anywhere 1.6'), findsOneWidget);
+      expect(
+        find.textContaining('Learn Anywhere hat jetzt Spiele.'),
+        findsOneWidget,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(find.text('Neu in Learn Anywhere 1.6'), findsNothing);
+    });
+  });
+
+  testWidgets('a start without the notice due shows none', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      await pumpShell(tester);
+      expect(find.text(title), findsNothing);
+      expect(find.text('Open the guide'), findsNothing);
+    });
+  });
 
   testWidgets("Help ▸ What's new… shows the games notice", (
     WidgetTester tester,

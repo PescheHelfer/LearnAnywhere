@@ -62,6 +62,23 @@ Store package (MSIX)" below) from the same clean release build as the ZIP. A rel
 ticket lists that build in its acceptance criteria, and lists the upload to Partner
 Center as a step for the user, who is the only one who can do it.
 
+At every desktop release, **ask the developer whether it brings a new What's new
+notice** (`lib/src/whats_new/whats_new_notice.dart`); never decide it yourself.
+
+- **If it does,** help write it: a few sentences, the noteworthy changes only (not the
+  version history), UI labels quoted verbatim from the catalogues, and a user guide
+  chapter for **Open the guide** to open. Replace the notice's title and text (EN + DE
+  `whatsNewTitle` / `whatsNewText` in `packages/core/lib/i18n/i18n.dart`), its chapter,
+  and its `label`, set by hand to the new version (never derived from `pubspec.yaml`).
+  Update the shell tests that quote its wording, then have the developer review it on
+  screen through **Help ▸ What's new...** before the release.
+- **If it does not,** leave the notice untouched, label included: the learners who saw
+  it are then not shown it again.
+
+The new label alone is what makes a returning learner see the notice once at their next
+start (`DesktopPrefs.takeWhatsNewDue`). Every release ticket records the answer in its
+acceptance criteria.
+
 Grep for the **outgoing** version (the one being replaced), not the incoming one,
 when hunting for stragglers — searching for the new number finds nothing by
 definition, which is how the AppImage version silently sat a release behind.

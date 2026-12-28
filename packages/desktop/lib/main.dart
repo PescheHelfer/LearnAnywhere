@@ -51,6 +51,12 @@ Future<void> main() async {
       const DesktopFileService().settingsFilePath(),
     ).existsSync(),
   );
+  // Right after the Welcome's rule, whose answer it takes: a learner the
+  // Welcome is due for is new and is never told what is new.
+  final bool showWhatsNew = prefs.takeWhatsNewDue(
+    welcomeDue: showWelcome,
+    label: currentWhatsNewNotice.label,
+  );
   final String? documentsFolder = await _documentsFolder();
 
   final WindowGeometryService geometryService = WindowGeometryService();
@@ -72,6 +78,7 @@ Future<void> main() async {
       prefs: prefs,
       filePicker: DesktopFilePicker(documentsFolder: documentsFolder),
       showWelcome: showWelcome,
+      showWhatsNew: showWhatsNew,
     ),
   );
 }
@@ -105,14 +112,25 @@ final class LearnAnywhereDesktopApp extends StatefulWidget {
     this.speechEngine,
     this.settingsPath,
     this.showWelcome = false,
+    this.showWhatsNew = false,
     this.exampleCopier,
-  });
+  }) : assert(
+         !(showWelcome && showWhatsNew),
+         'A learner the Welcome is due for is never shown What\'s new',
+       );
 
   /// Whether to show the first-start welcome dialog once the settings are
   /// loaded. `main` decides it ([DesktopPrefs.takeWelcomeDue]); it is off by
   /// default so a widget test sees the program as an existing learner does,
   /// unless it is testing the welcome itself.
   final bool showWelcome;
+
+  /// Whether to show the current What's new notice once the settings are
+  /// loaded, over whatever screen the start opens. `main` decides it
+  /// ([DesktopPrefs.takeWhatsNewDue]) and has already recorded the notice as
+  /// seen; it is never set together with [showWelcome]. Off by default, like
+  /// the welcome.
+  final bool showWhatsNew;
 
   /// Copies the bundled examples out. Null uses the root bundle; a test
   /// passes one with a fake asset loader.
@@ -289,6 +307,7 @@ final class _LearnAnywhereDesktopAppState
         speechEngine: _speechEngine,
         settingsPath: widget.settingsPath,
         showWelcome: widget.showWelcome,
+        showWhatsNew: widget.showWhatsNew,
         exampleCopier: widget.exampleCopier ?? ExampleCopier(),
         appTheme: _appTheme,
         locale: _locale,
@@ -396,6 +415,7 @@ final class _DesktopHome extends StatefulWidget {
     required this.speechEngine,
     required this.settingsPath,
     required this.showWelcome,
+    required this.showWhatsNew,
     required this.exampleCopier,
     required this.appTheme,
     required this.locale,
@@ -419,6 +439,9 @@ final class _DesktopHome extends StatefulWidget {
 
   /// See [LearnAnywhereDesktopApp.showWelcome].
   final bool showWelcome;
+
+  /// See [LearnAnywhereDesktopApp.showWhatsNew].
+  final bool showWhatsNew;
 
   /// See [LearnAnywhereDesktopApp.exampleCopier].
   final ExampleCopier exampleCopier;
@@ -799,6 +822,19 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
     }
   }
 
+  /// Shows the current What's new notice at a start it is due at, once the
+  /// first frame is up. `main` has already recorded it as seen.
+  Future<void> _offerWhatsNew() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) {
+      return;
+    }
+    await _showWhatsNew();
+    if (mounted) {
+      _restoreContentFocus();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -834,9 +870,16 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
           autoSaveStatistics: widget.prefs.autoSaveStats,
         );
     // The welcome may open a deck, so it waits for the settings that deck
-    // opening reads and writes.
+    // opening reads and writes. What's new waits for them too, so it lands
+    // over whatever screen the start opens; the two are never both due.
     unawaited(
-      _loadSettings().then((_) => widget.showWelcome ? _offerWelcome() : null),
+      _loadSettings().then(
+        (_) => widget.showWelcome
+            ? _offerWelcome()
+            : widget.showWhatsNew
+            ? _offerWhatsNew()
+            : null,
+      ),
     );
   }
 
