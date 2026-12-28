@@ -21,6 +21,14 @@ fallback, never a requirement; nothing breaks when it does not exist.
 Learn Anywhere folder as start folder and offers the *examples*. Not an installer: it
 belongs to the program, whichever way it was installed. German: **Willkommen**.
 
+**What's new** — the short notice of a release's few noteworthy changes, shown once at
+the first start of a version that brings a new one, and only to a learner who used an
+earlier version. It belongs to the version that introduced it and stays the current one
+until a later release brings its own; a learner who skipped versions sees only the
+newest. Not the *version history* in the About box, which lists every release's
+changes; not the *welcome*, which only a first-time learner sees; not release notes,
+which live outside the program. German: **Was ist neu**.
+
 **Examples** — the ready-made English deck and its mask that ship inside the program and
 are copied out for the learner to practise. Once copied they are an ordinary deck and
 mask of the learner's, with statistics and flags of their own. German: **Beispiele**.

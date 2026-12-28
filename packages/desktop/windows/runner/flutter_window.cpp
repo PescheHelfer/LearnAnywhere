@@ -22,7 +22,7 @@ namespace {
 // "practice/Ueben" menu item) is spelled as a universal character escape
 // rather than a literal non-ASCII byte, so this compiles correctly regardless
 // of the MSVC source-file encoding/code-page in effect.
-constexpr wchar_t kMenuAcceleratorChars[] = L"ABCDEFGHIJKLMNOPSTUVXYZ\u00DC";
+constexpr wchar_t kMenuAcceleratorChars[] = L"ABCDEFGHIJKLMNOPSTUVWXYZ\u00DC";
 
 bool IsMenuAcceleratorChar(WPARAM wparam) {
   const wchar_t upper = std::towupper(static_cast<wchar_t>(wparam));

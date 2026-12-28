@@ -33,6 +33,8 @@ import 'src/settings/games_settings_dialog.dart';
 import 'src/settings/settings_save.dart';
 import 'src/settings/speech_settings_page.dart';
 import 'src/statistics/statistics_page.dart';
+import 'src/whats_new/whats_new_dialog.dart';
+import 'src/whats_new/whats_new_notice.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -715,7 +717,10 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
   /// middle of an edit or a running session, and routing away would rebuild —
   /// and so discard — the page underneath. As a dialog everything stays
   /// mounted, and Esc or Close returns the reader to exactly where they were.
-  Future<void> _showHelpDialog() async {
+  ///
+  /// [initialChapterFileName] opens the guide at that chapter instead of at
+  /// the contents list, as **Open the guide** on the What's new notice does.
+  Future<void> _showHelpDialog({String? initialChapterFileName}) async {
     final LearnAnywhereLocalizations messages = LearnAnywhereLocalizations.of(
       context,
     );
@@ -765,13 +770,33 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
                   height: 1,
                   color: Theme.of(dialogContext).colorScheme.outlineVariant,
                 ),
-                const Expanded(child: HelpViewer()),
+                Expanded(
+                  child: HelpViewer(
+                    initialChapterFileName: initialChapterFileName,
+                  ),
+                ),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  /// Shows the current What's new notice over whatever is on screen, and
+  /// opens the user guide at its chapter when the learner asks for it.
+  ///
+  /// Records nothing: Help ▸ What's new… may show the notice any number of
+  /// times.
+  Future<void> _showWhatsNew() async {
+    const WhatsNewNotice notice = currentWhatsNewNotice;
+    final bool openGuide = await showWhatsNewDialog(
+      context: context,
+      notice: notice,
+    );
+    if (openGuide && mounted) {
+      await _showHelpDialog(initialChapterFileName: notice.chapterFileName);
+    }
   }
 
   @override
@@ -2238,6 +2263,14 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
             onPressed: () => unawaited(_showHelpDialog()),
             child: MenuAcceleratorLabel(
               messages.message(LearnAnywhereMessage.helpUserGuide),
+              builder: menuAcceleratorBuilder,
+            ),
+          ),
+          MenuItemButton(
+            // Over the current screen too, like the guide it can lead to.
+            onPressed: () => unawaited(_showWhatsNew()),
+            child: MenuAcceleratorLabel(
+              messages.message(LearnAnywhereMessage.helpWhatsNew),
               builder: menuAcceleratorBuilder,
             ),
           ),

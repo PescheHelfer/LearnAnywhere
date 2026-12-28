@@ -53,7 +53,8 @@ chmod +x Learn_Anywhere-*.AppImage
 ```
 
 Die Android-Begleit-App wird von derselben Releases-Seite installiert; siehe
-[Die Android-Begleit-App](14-android-companion.md).
+[Die Android-Begleit-App](14-android-companion.md). Wie jede Installationsart zu einer
+neuen Version kommt, steht unter [Updates](17-updates.md).
 
 ## Der erste Start
 

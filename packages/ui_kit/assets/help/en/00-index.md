@@ -41,6 +41,7 @@ learning units, and the drill still runs until everything is mastered.
 | [The Android companion](14-android-companion.md) | The read-only phone app: importing decks, practising, and what it leaves out |
 | [Speech](15-speech.md) | Telling the mask what language a field holds, hearing a field read aloud in a session, and choosing the voice and speed |
 | [Games](16-games.md) | Playing Tug of War or Territory while you learn, and why a game decides nothing |
+| [Updates](17-updates.md) | Getting a new version from the Store, as a ZIP or as an AppImage, and the What's new notice |
 
 ## How this guide is written
 

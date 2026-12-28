@@ -231,6 +231,21 @@ enum LearnAnywhereMessage {
   /// Help submenu: opens the bundled user guide.
   helpUserGuide,
 
+  /// Help submenu: shows the current What's new notice again.
+  helpWhatsNew,
+
+  /// What's new notice: title. Replaced, with [whatsNewText] and the
+  /// notice's label and chapter, whenever a release brings a new notice.
+  whatsNewTitle,
+
+  /// What's new notice: the text. `**…**` marks a label shown in bold, quoted
+  /// verbatim from this catalogue; a blank line starts a new paragraph.
+  whatsNewText,
+
+  /// What's new notice: button that closes it and opens the user guide at
+  /// the chapter the notice is about.
+  whatsNewOpenGuide,
+
   /// Help submenu: copies the bundled example deck and mask to a folder.
   helpCopyExamples,
 
@@ -2068,6 +2083,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.menuLexicon: 'Le&xicon', // top-bar X
       LearnAnywhereMessage.menuHelp: '&Help', // top-bar H
       LearnAnywhereMessage.helpUserGuide: '&User guide', // U
+      LearnAnywhereMessage.helpWhatsNew: "&What's new...", // W
       LearnAnywhereMessage.helpCopyExamples: '&Copy examples...', // C
       LearnAnywhereMessage.helpAbout: '&About', // A
       LearnAnywhereMessage.copyExamplesTitle: 'Copy examples',
@@ -2095,6 +2111,17 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.welcomeCopyExamples:
           'Copy the example deck and open it',
       LearnAnywhereMessage.welcomeDontAskAgain: "Don't ask again",
+      LearnAnywhereMessage.whatsNewTitle: 'New in Learn Anywhere 1.6',
+      LearnAnywhereMessage.whatsNewText:
+          'Learn Anywhere now has games. A game reacts to how you rate your '
+          'answers, without affecting your learning session.\n\n'
+          'Choose one in the **Game** field on **Practice setup**:\n\n'
+          '**Tug of War** — pull the rope to your side with correct '
+          'answers.\n\n'
+          '**Territory** — win a row of up to ten territories by answering '
+          'their questions correctly.\n\n'
+          'The **Games** chapter of the user guide tells you more.',
+      LearnAnywhereMessage.whatsNewOpenGuide: 'Open the guide',
       LearnAnywhereMessage.menuOptions: '&Options', // top-bar O
       LearnAnywhereMessage.menuOptionsAdvancedLearning: '&Advanced Learning Options', // A
       LearnAnywhereMessage.menuOptionsStatistics: 'Stat&istics', // I
@@ -3026,6 +3053,7 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.menuLexicon: 'Le&xikon', // top-bar X
       LearnAnywhereMessage.menuHelp: '&Hilfe', // top-bar H
       LearnAnywhereMessage.helpUserGuide: '&Benutzerhandbuch', // B
+      LearnAnywhereMessage.helpWhatsNew: '&Was ist neu...', // W
       LearnAnywhereMessage.helpCopyExamples: 'Beispiele &kopieren...', // K
       LearnAnywhereMessage.helpAbout: '&Programminfo', // P
       LearnAnywhereMessage.copyExamplesTitle: 'Beispiele kopieren',
@@ -3056,6 +3084,18 @@ final class LearnAnywhereCatalog {
       LearnAnywhereMessage.welcomeCopyExamples:
           'Beispiel-Lern-Datei kopieren und öffnen',
       LearnAnywhereMessage.welcomeDontAskAgain: 'Nicht mehr fragen',
+      LearnAnywhereMessage.whatsNewTitle: 'Neu in Learn Anywhere 1.6',
+      LearnAnywhereMessage.whatsNewText:
+          'Learn Anywhere hat jetzt Spiele. Ein Spiel reagiert darauf, wie '
+          'Sie Ihre Antworten bewerten, ohne Ihre Lernsitzung zu '
+          'beeinflussen.\n\n'
+          'Wählen Sie eines im Feld **Spiel** auf **Übung einrichten**:\n\n'
+          '**Tauziehen** — mit richtigen Antworten ziehen Sie das Seil auf '
+          'Ihre Seite.\n\n'
+          '**Eroberung** — erobern Sie eine Reihe von bis zu zehn Gebieten, '
+          'indem Sie deren Fragen richtig beantworten.\n\n'
+          'Mehr dazu im Kapitel **Spiele** des Benutzerhandbuchs.',
+      LearnAnywhereMessage.whatsNewOpenGuide: 'Handbuch öffnen',
       LearnAnywhereMessage.menuOptions: '&Optionen', // top-bar O
       LearnAnywhereMessage.menuOptionsAdvancedLearning: '&Erweiterte Lernoptionen', // E
       LearnAnywhereMessage.menuOptionsStatistics: 'Statisti&ken', // K

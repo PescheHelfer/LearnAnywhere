@@ -17,7 +17,14 @@ import 'help_content.dart';
 /// surface, which is what the Android shell will get.
 final class HelpViewer extends StatefulWidget {
   /// Creates the user guide viewer.
-  const HelpViewer({this.singleChapterFileName, super.key});
+  const HelpViewer({
+    this.singleChapterFileName,
+    this.initialChapterFileName,
+    super.key,
+  }) : assert(
+         singleChapterFileName == null || initialChapterFileName == null,
+         'a single-chapter viewer has no other chapter to start at',
+       );
 
   /// Base file name of the only chapter to show, e.g.
   /// `14-android-companion.md`, or `null` for the whole guide.
@@ -32,6 +39,15 @@ final class HelpViewer extends StatefulWidget {
   /// — the language folders hold identical file names — and falls back to
   /// English when only that translation exists.
   final String? singleChapterFileName;
+
+  /// Base file name of the chapter to open the whole guide at, e.g.
+  /// `16-games.md`, or `null` to open at the contents list as usual.
+  ///
+  /// Unlike [singleChapterFileName] this keeps the contents list and the
+  /// search box: the reader starts at the chapter and can read on from there.
+  /// It opens at the chapter's top, resolved in the reader's language. An
+  /// unknown name opens the guide as if none were given.
+  final String? initialChapterFileName;
 
   /// Width below which the contents list and the chapter share one column
   /// instead of sitting side by side.
@@ -88,6 +104,16 @@ final class _HelpViewerState extends State<HelpViewer> {
         // mode an unknown name means the caller asked for something this guide
         // does not have, and showing an unrelated chapter would hide that.
         _selectedFileName = only;
+        return;
+      }
+      // Only on the first load: a language switch keeps whichever chapter the
+      // reader has moved on to since.
+      final String? start = widget.initialChapterFileName;
+      if (_selectedFileName == null &&
+          start != null &&
+          library.chapterByFileName(start) != null) {
+        _selectedFileName = start;
+        _showChapterOnNarrow = true;
         return;
       }
       // Keep the reader on the same chapter across a language switch; the file

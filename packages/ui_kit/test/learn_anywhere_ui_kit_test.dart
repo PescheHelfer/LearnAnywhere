@@ -726,6 +726,52 @@ void main() {
             'silently fall back to an unrelated chapter',
       );
     });
+
+    // The desktop's What's new notice opens the whole guide at the chapter it
+    // is about, so the reader can read on from there.
+    testWidgets('a start chapter opens there, in the reader\'s language, with '
+        'contents and search beside it', (WidgetTester tester) async {
+      await _pumpHelpViewer(
+        tester,
+        const HelpViewer(initialChapterFileName: '16-games.md'),
+        locale: const Locale('de'),
+      );
+
+      expect(find.text('Ein Spiel wählen'), findsOneWidget);
+      expect(find.text('Choosing a game'), findsNothing);
+      expect(find.text('Inhalt'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('a start chapter on a narrow surface opens the chapter, with '
+        'the way back to the contents', (WidgetTester tester) async {
+      await _pumpHelpViewer(
+        tester,
+        const HelpViewer(initialChapterFileName: '16-games.md'),
+        size: const Size(600, 900),
+      );
+
+      expect(find.text('Choosing a game'), findsOneWidget);
+      await tester.tap(find.text('Contents'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choosing a game'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('an unknown start chapter falls back to the contents list', (
+      WidgetTester tester,
+    ) async {
+      await _pumpHelpViewer(
+        tester,
+        const HelpViewer(initialChapterFileName: 'no-such-chapter.md'),
+        size: const Size(600, 900),
+      );
+
+      expect(find.text('Contents'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('Getting started'), findsOneWidget);
+      expect(find.text('Choosing a game'), findsNothing);
+    });
   });
 
   group('rich text renderer', () {
@@ -1405,13 +1451,19 @@ double _relativeLuminance(Color color) {
 /// ui_kit's own tests see the bundled chapters under their bare asset keys
 /// (`assets/help/en/...`), so the real guide loads here — the viewer is
 /// exercised against the chapters that actually ship, not a fixture.
-Future<void> _pumpHelpViewer(WidgetTester tester, HelpViewer viewer) async {
-  tester.view.physicalSize = const Size(1200, 900);
+Future<void> _pumpHelpViewer(
+  WidgetTester tester,
+  HelpViewer viewer, {
+  Locale? locale,
+  Size size = const Size(1200, 900),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
     MaterialApp(
+      locale: locale,
       supportedLocales: LearnAnywhereLocalizations.supportedLocales,
       localizationsDelegates: LearnAnywhereLocalizations.localizationsDelegates,
       home: viewer,

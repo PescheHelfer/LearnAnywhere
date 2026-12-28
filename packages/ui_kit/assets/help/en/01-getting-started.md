@@ -46,7 +46,8 @@ chmod +x Learn_Anywhere-*.AppImage
 ```
 
 The Android companion is installed from the same Releases page; see
-[The Android companion](14-android-companion.md).
+[The Android companion](14-android-companion.md). How each kind of install gets a new
+version is described in [Updates](17-updates.md).
 
 ## The first run
 

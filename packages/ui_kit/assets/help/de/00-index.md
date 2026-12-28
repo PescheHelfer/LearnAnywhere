@@ -42,6 +42,7 @@ lange, bis alles beherrscht ist.
 | [Die Android-Begleit-App](14-android-companion.md) | Die App fürs Telefon: Lern-Dateien importieren, üben, und was sie weglässt |
 | [Sprachausgabe](15-speech.md) | Der Maske sagen, welche Sprache ein Feld enthält, sich ein Feld in einer Sitzung vorlesen lassen und Stimme und Tempo wählen |
 | [Spiele](16-games.md) | Tauziehen oder Eroberung spielen, während Sie lernen, und warum ein Spiel nichts entscheidet |
+| [Updates](17-updates.md) | Eine neue Version aus dem Store, als ZIP oder als AppImage bekommen, und der Hinweis „Was ist neu“ |
 
 ## Zur Schreibweise in diesem Handbuch
 
