@@ -93,14 +93,22 @@ add_line_if_missing() {
   line=$1
   grep -qxF "$line" "$SPEECHD_CONF" || { echo "" >> "$SPEECHD_CONF"; echo "$line" >> "$SPEECHD_CONF"; }
 }
+# Matches on the module NAME, not the whole line: some distros (Nobara, for one)
+# already ship an active AddModule "espeak-ng" line with different spacing, and
+# comparing whole lines would add a second one for the same module.
+add_module_if_missing() {
+  name=$1
+  line=$2
+  grep -qE "^[[:space:]]*AddModule[[:space:]]+\"$name\"" "$SPEECHD_CONF" || add_line_if_missing "$line"
+}
 # Every explicit AddModule line below is required SIMULTANEOUSLY, because
 # adding even one turns off speech-dispatcher's autodetection of every
 # OTHER module — see speechd/speechd.conf.snippet for the long version of
 # why. openjtalk is deliberately not added here; it needs its own optional
 # package and isn't needed for Learn Anywhere's languages.
-add_line_if_missing 'AddModule "espeak-ng" "sd_espeak-ng" "espeak-ng.conf"'
-add_line_if_missing 'AddModule "dummy"     "sd_dummy"    ""'
-add_line_if_missing 'AddModule "piper" "sd_generic" "piper.conf"'
+add_module_if_missing espeak-ng 'AddModule "espeak-ng" "sd_espeak-ng" "espeak-ng.conf"'
+add_module_if_missing dummy 'AddModule "dummy"     "sd_dummy"    ""'
+add_module_if_missing piper 'AddModule "piper" "sd_generic" "piper.conf"'
 # A second uncommented DefaultModule line is a config error, not silently
 # ignored, so replace rather than append if one is already there.
 if grep -qE '^DefaultModule ' "$SPEECHD_CONF"; then
