@@ -427,7 +427,8 @@ Ende hinaus weiterzumachen, statt dort aufzuhören.
 
 Das Ende der Sitzung behält die Zeile mit den Zahlen, die Sie über der Karte verfolgt
 haben, mit denselben Feldern und denselben Zeitfeldern, so wie sie nach Ihrer letzten
-Antwort standen. Darunter folgen die Meldung und **Sitzung erweitern**.
+Antwort standen. Darunter folgen die Meldung, **Sitzung erweitern** und **Schließen**
+(`Esc`), das Sie zum Arbeitsbereich zurückbringt.
 
 Mit [Tauziehen](16-games.md#tauziehen) folgt ein eigener Kasten, der den Namen des
 Spiels trägt, **Spiel: Tauziehen**. Er zeigt **Gewonnene Runden**, **Verlorene Runden**

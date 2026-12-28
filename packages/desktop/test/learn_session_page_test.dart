@@ -853,6 +853,62 @@ void main() {
   );
 
   testWidgets(
+    'the completion view offers Close with its Esc hint beside Extend '
+    'session with its F3 hint, and Close steps away',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var exited = false;
+      await tester.pumpWidget(buildPage(onExit: () => exited = true));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Start session'));
+      await tester.pumpAndSettle();
+      for (int i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+        await tester.pumpAndSettle();
+      }
+
+      final Finder extend = find.ancestor(
+        of: find.text('Extend session'),
+        matching: find.byWidgetPredicate((Widget w) => w is ButtonStyleButton),
+      );
+      final Finder close = find.ancestor(
+        of: find.text('Close'),
+        matching: find.byWidgetPredicate((Widget w) => w is ButtonStyleButton),
+      );
+      expect(extend, findsOneWidget);
+      expect(close, findsOneWidget);
+      expect(
+        find.descendant(of: extend, matching: find.text('F3')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: close, matching: find.text('Esc')),
+        findsOneWidget,
+      );
+      // Side by side, Close after Extend session.
+      expect(
+        tester.getCenter(close).dx,
+        greaterThan(tester.getCenter(extend).dx),
+      );
+      expect(
+        tester.getCenter(close).dy,
+        moreOrLessEquals(tester.getCenter(extend).dy),
+      );
+
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(exited, isTrue);
+    },
+  );
+
+  testWidgets(
     'level learning: F10 respects Hide & type, the ladder promotes 3->0 to '
     'mastery, and only the level-0 attempt reaches the drill statistics',
     (WidgetTester tester) async {

@@ -800,16 +800,26 @@ final class _TugOfWarPainter extends CustomPainter {
     ]) {
       _dashed(canvas, Offset(x, pad), Offset(x, groundY), colour, 2, 4, 3);
       // The flag flies inward from the top of the line, clear of the rope.
+      // A tint inside an edge of the team's colour, never a solid fill: the
+      // team walks over its own flag whenever the rope leaves the middle,
+      // and on a solid flag the figures' lines would melt into it.
       final double inward = x < cx ? 1 : -1;
       final double flag = h * 0.3;
-      canvas.drawPath(
-        Path()
-          ..moveTo(x, pad)
-          ..lineTo(x + inward * flag, pad + flag / 2)
-          ..lineTo(x, pad + flag)
-          ..close(),
-        Paint()..color = colour,
-      );
+      final Path flagPath = Path()
+        ..moveTo(x, pad)
+        ..lineTo(x + inward * flag, pad + flag / 2)
+        ..lineTo(x, pad + flag)
+        ..close();
+      canvas
+        ..drawPath(flagPath, Paint()..color = colour.withValues(alpha: 0.35))
+        ..drawPath(
+          flagPath,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.5, h * 0.025)
+            ..strokeJoin = StrokeJoin.round
+            ..color = colour,
+        );
     }
     final double drawPulse = celebrating == TugOfWarResult.drawn ? hop : 0;
     _dashed(

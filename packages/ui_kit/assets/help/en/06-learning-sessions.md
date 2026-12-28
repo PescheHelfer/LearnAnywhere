@@ -374,7 +374,8 @@ there.
 
 The end of the session keeps the row of figures you were watching above the card, with
 the same pills and the same time pills, as they stood after your last answer. Below
-them come the message and **Extend session**.
+them come the message, **Extend session** and **Close** (`Esc`), which takes you back to
+the workspace.
 
 With [Tug of War](16-games.md#tug-of-war), a box of its own follows, titled with the
 game's name, **Game: Tug of War**. It shows **Rounds won**, **Rounds lost** and **Rounds

@@ -1182,6 +1182,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       // session's by now, and the clock no longer runs.
       return _CompletionView(
         onExtend: _backToSetup,
+        onClose: _stepAway,
         noneLeft: _endedWithNoneLeft,
         pills: _StatPillRow(
           deck: widget.deck,
@@ -2090,7 +2091,7 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   }
 
   void _continueShortcut() {
-    // The completion view presses its one button, Extend session. It has no
+    // The completion view presses Extend session (Close is Esc's). It has no
     // unit either, but it is not the setup screen: starting a session here
     // would run it unseen behind the view, and the next two presses would
     // reveal and rate a unit nobody was shown.
@@ -4418,16 +4419,21 @@ final class _BlankInputCellState extends State<_BlankInputCell> {
 }
 
 /// The end of a session: the pill row it ended on, today's message with
-/// Extend session, and with a game, the game's result in a box of its own.
+/// Extend session and Close, and with a game, the game's result in a box of
+/// its own.
 final class _CompletionView extends StatelessWidget {
   const _CompletionView({
     required this.onExtend,
+    required this.onClose,
     required this.noneLeft,
     required this.pills,
     required this.game,
   });
 
   final VoidCallback onExtend;
+
+  /// Steps away to the home screen, as Esc does.
+  final VoidCallback onClose;
 
   /// Whether the session ran out of difficult units rather than mastering
   /// them all ([noDifficultUnitsLeft]), so it must not claim the latter.
@@ -4462,12 +4468,37 @@ final class _CompletionView extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: LearnAnywhereTokens.gapMedium),
-          FilledButton.icon(
-            onPressed: onExtend,
-            icon: const Icon(Icons.tune),
-            label: Text(
-              messages.message(LearnAnywhereMessage.learnExtendSession),
-            ),
+          // The keys these answer to, under each label as on Practice setup:
+          // Enter or F3 extends, Esc steps away.
+          Wrap(
+            spacing: LearnAnywhereTokens.gapSmall,
+            runSpacing: LearnAnywhereTokens.gapSmall,
+            children: <Widget>[
+              FilledButton.icon(
+                onPressed: onExtend,
+                icon: const Icon(Icons.tune),
+                label: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      messages.message(LearnAnywhereMessage.learnExtendSession),
+                    ),
+                    Text('F3', style: LearnAnywhereTokens.keyHint(context)),
+                  ],
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: onClose,
+                icon: const Icon(Icons.close),
+                label: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(messages.message(LearnAnywhereMessage.actionClose)),
+                    Text('Esc', style: LearnAnywhereTokens.keyHint(context)),
+                  ],
+                ),
+              ),
+            ],
           ),
           if (game != null) ...<Widget>[
             const SizedBox(height: LearnAnywhereTokens.gapLarge),
