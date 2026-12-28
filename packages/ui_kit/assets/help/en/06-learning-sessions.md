@@ -71,11 +71,11 @@ you back here to widen the range.
   produce it from nothing. This mode has a chapter of its own:
   [Level learning](07-level-learning.md).
 - **Drill mode** keeps a pool of every unit that is not yet **mastered** — correct rate
-  at or above your mastery threshold — and asks from that pool until it is empty. The
-  pool is recomputed from your statistics every time, so raising the threshold, or
-  widening the unit range, brings items back in without losing anything you already
-  recorded. You can stop mid-session and resume later, even after restarting the
-  program.
+  at or above your mastery threshold, and with the **Minimum-correct guard** on, enough
+  correct answers — and asks from that pool until it is empty. The pool is recomputed
+  from your statistics every time, so raising the threshold, or widening the unit range,
+  brings items back in without losing anything you already recorded. You can stop
+  mid-session and resume later, even after restarting the program.
 - **Endless mode** picks randomly from the whole range for as long as you keep going;
   nothing is ever removed from the pool.
 - **Once through** asks every in-range unit exactly once, then finishes.

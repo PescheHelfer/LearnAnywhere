@@ -615,13 +615,17 @@ DirectionStats recordAttempt(
 }
 
 /// Returns whether [stats] meets super-query mastery requirements.
+///
+/// The guard counts correct ratings, never attempts, so only a correct rating
+/// can make a direction mastered: a wrong one neither adds a correct rating
+/// nor raises the hit rate.
 bool isMastered(DirectionStats stats, SessionParameters parameters) {
   final double? hitRate = stats.hitRate;
   if (hitRate == null || hitRate < parameters.masteryThreshold) {
     return false;
   }
-  if (parameters.minimumAttemptsGuardEnabled &&
-      stats.attempts < parameters.minAttempts) {
+  if (parameters.minimumCorrectGuardEnabled &&
+      stats.correct < parameters.minCorrect) {
     return false;
   }
   return true;
@@ -1316,8 +1320,8 @@ LevelDirectionStats recordLevelLearningAttempt(
 /// Whether [stats] has reached free-recall (level 0) mastery and leaves the pool.
 ///
 /// True only when the unit is at [kFreeRecallLevel] and its level-0 track record
-/// meets mastery under [parameters]. With the min-attempts guard off (default) a
-/// single correct level-0 answer (1/1) already qualifies.
+/// meets mastery under [parameters]. With the minimum-correct guard off
+/// (default) a single correct level-0 answer (1/1) already qualifies.
 bool isLevelLearningMastered(
   LevelDirectionStats stats, {
   required SessionParameters parameters,
@@ -2069,8 +2073,8 @@ SessionParameters deckWideScope(SessionParameters parameters) {
     mode: parameters.mode,
     shuffle: parameters.shuffle,
     masteryThreshold: parameters.masteryThreshold,
-    minimumAttemptsGuardEnabled: parameters.minimumAttemptsGuardEnabled,
-    minAttempts: parameters.minAttempts,
+    minimumCorrectGuardEnabled: parameters.minimumCorrectGuardEnabled,
+    minCorrect: parameters.minCorrect,
   );
 }
 

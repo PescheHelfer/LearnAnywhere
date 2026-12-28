@@ -18,8 +18,8 @@ check an answer; changing one mid-session takes effect immediately.
 | Accent sensitive | On | Distinguishes accented characters when matching |
 | Accept near-misses as 'Almost' | On | Enables the Almost outcome |
 | 'Almost' similarity threshold (%) | 80 | How close a near-miss must be to count as Almost |
-| Minimum-attempts guard | Off | See below |
-| Minimum attempts | 2 | Value for the guard above |
+| Minimum-correct guard | Off | See below |
+| Minimum correct answers | 2 | Value for the guard above |
 | Wrong-answer ceiling | Off | See below |
 | Wrong-answer ceiling value | 10 | Value for the ceiling above |
 | Unit time | Off | Shows the **Unit time** pill: how long the current unit has been on screen |

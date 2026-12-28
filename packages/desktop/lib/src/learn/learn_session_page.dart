@@ -2230,15 +2230,15 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
   ///
   /// The "require typed answers" toggle now lives on the practice-setup screen,
   /// so [SessionParameters.withInput] is taken from the parameters, while the
-  /// minimum-attempts guard still comes from the advanced options.
+  /// minimum-correct guard still comes from the advanced options.
   SessionParameters _optionsApplied(SessionParameters parameters) {
     return parameters.copyWith(
       // Level Learning is always "with input" (every level ends in typing).
       withInput: parameters.mode == SessionMode.levelLearning
           ? true
           : parameters.withInput,
-      minimumAttemptsGuardEnabled: widget.options.minimumAttemptsGuardEnabled,
-      minAttempts: widget.options.minAttempts,
+      minimumCorrectGuardEnabled: widget.options.minimumCorrectGuardEnabled,
+      minCorrect: widget.options.minCorrect,
     );
   }
 
@@ -2267,8 +2267,8 @@ final class _LearnSessionPageState extends State<LearnSessionPage> {
       difficultOnly: difficultOnly ?? _draftParameters.difficultOnly,
       game: game ?? _draftParameters.game,
       masteryThreshold: threshold ?? _draftParameters.masteryThreshold,
-      minimumAttemptsGuardEnabled: widget.options.minimumAttemptsGuardEnabled,
-      minAttempts: widget.options.minAttempts,
+      minimumCorrectGuardEnabled: widget.options.minimumCorrectGuardEnabled,
+      minCorrect: widget.options.minCorrect,
     );
   }
 

@@ -1112,16 +1112,16 @@ void main() {
 
     // Guardrails persist through the fake settings-file store. Checked before
     // the language switch below, which re-renders every label in German.
-    await tester.tap(find.text('Minimum-attempts guard'));
+    await tester.tap(find.text('Minimum-correct guard'));
     await tester.pumpAndSettle();
-    expect(fileService.savedSettings.minimumAttemptsGuardEnabled, isTrue);
+    expect(fileService.savedSettings.minimumCorrectGuardEnabled, isTrue);
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Minimum attempts'),
+      find.widgetWithText(TextField, 'Minimum correct answers'),
       '3',
     );
     await tester.pumpAndSettle();
-    expect(fileService.savedSettings.minAttempts, 3);
+    expect(fileService.savedSettings.minCorrect, 3);
 
     // Language likewise applies and persists immediately.
     await tester.tap(find.text('German'));
@@ -1225,15 +1225,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Turn the minimum-attempts guard on (default minAttempts stays 2),
+      // Turn the minimum-correct guard on (default minCorrect stays 2),
       // then return to the library — MobileLibraryScreen is the app's
       // Navigator `home` route, built once and cached, so this only reaches
       // the setup screen below if it re-reads the settings live rather than
       // from a frozen constructor snapshot.
       await _openFromOverflow(tester, 'Settings');
-      await tester.tap(find.text('Minimum-attempts guard'));
+      await tester.tap(find.text('Minimum-correct guard'));
       await tester.pumpAndSettle();
-      expect(fileService.savedSettings.minimumAttemptsGuardEnabled, isTrue);
+      expect(fileService.savedSettings.minimumCorrectGuardEnabled, isTrue);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -1250,7 +1250,7 @@ void main() {
       await tester.tap(find.text('Start session'));
       await tester.pumpAndSettle();
 
-      // One correct answer is short of the min-attempts guard (2), so a
+      // One correct answer is short of the minimum-correct guard (2), so a
       // 100% hit rate must not yet count as mastered: the sole item stays in
       // the pool and another card is served, not the completion view.
       await tester.tap(find.text('Show answer'));

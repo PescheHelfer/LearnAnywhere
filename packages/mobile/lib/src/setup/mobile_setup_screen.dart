@@ -155,8 +155,8 @@ final class _MobileSetupScreenState extends State<MobileSetupScreen> {
       mode: settings.mode,
       shuffle: settings.shuffle,
       masteryThreshold: settings.masteryThreshold,
-      minimumAttemptsGuardEnabled: settings.minimumAttemptsGuardEnabled,
-      minAttempts: settings.minAttempts,
+      minimumCorrectGuardEnabled: settings.minimumCorrectGuardEnabled,
+      minCorrect: settings.minCorrect,
       difficultOnly: settings.difficultOnly,
     );
   }

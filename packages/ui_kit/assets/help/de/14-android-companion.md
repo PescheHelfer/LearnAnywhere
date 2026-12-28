@@ -344,11 +344,12 @@ oder **Hellblau**, dieselben fünf Erscheinungsbilder wie am Desktop.
 nicht Androids eigene App-Sprache, die es erst ab Android 13 gibt. Sie schaltet jede
 Beschriftung der App um und dieses Kapitel mit ihr.
 
-**Mindestabfragen beachten** und **Mindestabfragen** (Voreinstellung aus, 2) — eine
-Einheit darf erst dann als beherrscht gelten, wenn sie mindestens so oft abgefragt wurde.
-Ohne diese Regel setzt ein einziges glückliches **Gewusst** eine Einheit auf 100 %
-Trefferquote, womit sie die Beherrschungsschwelle sofort überspringt und ein Drill-Pool
-sich fast so schnell leert, wie Sie tippen können. Schalten Sie sie ein, wenn
+**Mindestzahl richtiger Antworten beachten** und **Mindestzahl richtiger Antworten**
+(Voreinstellung aus, 2) — eine Einheit darf erst dann als beherrscht gelten, wenn sie
+mindestens so oft richtig beantwortet wurde; eine falsche Antwort macht sie also nie
+beherrscht. Ohne diese Regel setzt ein einziges glückliches **Gewusst** eine Einheit auf
+100 % Trefferquote, womit sie die Beherrschungsschwelle sofort überspringt und ein
+Drill-Pool sich fast so schnell leert, wie Sie tippen können. Schalten Sie sie ein, wenn
 "beherrscht" auf dem Telefon dasselbe bedeuten soll wie am Desktop.
 
 **Falsch-Antworten begrenzen** und **Grenze für falsche Antworten** (Voreinstellung aus,

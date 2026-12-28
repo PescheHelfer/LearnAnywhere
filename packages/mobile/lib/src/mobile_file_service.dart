@@ -399,7 +399,7 @@ class MobileFileService {
     return p.join(documents.path, settingsFileName);
   }
 
-  /// Loads the guardrail settings (minimum-attempts guard, wrong-answer
+  /// Loads the guardrail settings (minimum-correct guard, wrong-answer
   /// ceiling), falling back to defaults when nothing has been saved yet.
   Future<LearnAnywhereSettings> loadSettings() async {
     return readSettingsFile(await settingsFilePath());

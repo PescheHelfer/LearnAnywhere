@@ -311,11 +311,12 @@ Blue**, the same five looks as the desktop.
 Android's own per-app language, which only exists on Android 13 and newer. It switches
 every label in the app and this chapter with it.
 
-**Minimum-attempts guard** and **Minimum attempts** (default off, 2) — a unit may not
-count as mastered until it has been asked at least this many times. Without it, one
-lucky **Knew it** puts a unit at 100% accuracy, which clears the mastery threshold
-immediately and empties a Drill pool almost as fast as you can tap. Turn it on if you
-want mastery on the phone to mean what it means on the desktop.
+**Minimum-correct guard** and **Minimum correct answers** (default off, 2) — a unit may
+not count as mastered until it has been answered correctly at least this many times, so
+a wrong answer never masters it. Without it, one lucky **Knew it** puts a unit at 100%
+accuracy, which clears the mastery threshold immediately and empties a Drill pool almost
+as fast as you can tap. Turn it on if you want mastery on the phone to mean what it
+means on the desktop.
 
 **Wrong-answer ceiling** and **Wrong-answer ceiling value** (default off, 10) — stops a
 unit's wrong-answer count from climbing without limit, so a card you once had trouble

@@ -71,7 +71,7 @@ Implemented helpers include:
 - Answer evaluation with trimming, optional case folding, optional accent stripping, plain-text comparison, equal-group multiset matching, complete-input handling, and all-or-nothing unit scoring.
 - Rating recording for correct, wrong, and no-count outcomes.
 - Optional wrong-answer ceiling that stops recording additional wrong attempts once the configured ceiling is reached.
-- Super-query mastery checks using hit-rate threshold plus optional minimum-attempts guard.
+- Super-query mastery checks using hit-rate threshold plus optional minimum-correct guard (counts correct ratings, so a wrong rating never masters).
 - Derived active super-query pools computed from current deck, statistics, range, direction selection, and threshold.
 - Practice item picking, including the optional each-once mode.
 - Statistics aggregation into the legacy bucket order.

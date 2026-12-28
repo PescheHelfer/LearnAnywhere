@@ -1101,8 +1101,8 @@ void main() {
         final SessionParameters withGuard = const SessionParameters(
           directionSelection: DirectionSelection.direction1,
           mode: SessionMode.superQuery,
-          minimumAttemptsGuardEnabled: true,
-          minAttempts: 2,
+          minimumCorrectGuardEnabled: true,
+          minCorrect: 2,
         );
         const List<UnitStats> stats = <UnitStats>[
           UnitStats(
@@ -1112,7 +1112,9 @@ void main() {
           ),
           UnitStats(
             index: 2,
-            direction1: DirectionStats(attempts: 1, correct: 1),
+            // Correct, then wrong: 50 % masters it without the guard, but
+            // the guard asks for two correct ratings, not two attempts.
+            direction1: DirectionStats(attempts: 2, correct: 1),
             direction2: DirectionStats(attempts: 1, correct: 1),
           ),
         ];
@@ -2992,8 +2994,8 @@ void main() {
         showStatisticsTime: true,
         showTotalTime: true,
         timeLimitSeconds: 90,
-        minimumAttemptsGuardEnabled: true,
-        minAttempts: 4,
+        minimumCorrectGuardEnabled: true,
+        minCorrect: 4,
         wrongAnswerCeilingEnabled: true,
         wrongAnswerCeiling: 7,
         mode: SessionMode.onceThrough,
@@ -3250,7 +3252,7 @@ void main() {
       expect(partial.shuffle, isTrue);
       expect(partial.mode, SessionMode.practice);
       expect(partial.direction, defaults.direction);
-      expect(partial.minAttempts, defaults.minAttempts);
+      expect(partial.minCorrect, defaults.minCorrect);
 
       // Unknown enum names and wrong types fall back to defaults.
       final LearnAnywhereSettings broken = decodeSettings(<String, Object?>{
@@ -3258,7 +3260,7 @@ void main() {
         'minAttempts': 'not-an-int',
       });
       expect(broken.mode, defaults.mode);
-      expect(broken.minAttempts, defaults.minAttempts);
+      expect(broken.minCorrect, defaults.minCorrect);
     });
 
     test('near misses count as Almost unless a settings file says no', () {
@@ -3753,7 +3755,7 @@ void main() {
         'minAttempts': 5,
       });
       expect(mixed.recentDeckPaths, isEmpty);
-      expect(mixed.minAttempts, 5);
+      expect(mixed.minCorrect, 5);
     });
 
     test('a stored list is normalized on decode', () {
@@ -4362,8 +4364,8 @@ void main() {
         mode: SessionMode.superQuery,
         shuffle: true,
         masteryThreshold: 0.8,
-        minimumAttemptsGuardEnabled: true,
-        minAttempts: 3,
+        minimumCorrectGuardEnabled: true,
+        minCorrect: 3,
       );
 
       final SessionParameters wide = deckWideScope(restricted);
@@ -4377,8 +4379,8 @@ void main() {
       expect(wide.mode, SessionMode.superQuery);
       expect(wide.shuffle, isTrue);
       expect(wide.masteryThreshold, 0.8);
-      expect(wide.minimumAttemptsGuardEnabled, isTrue);
-      expect(wide.minAttempts, 3);
+      expect(wide.minimumCorrectGuardEnabled, isTrue);
+      expect(wide.minCorrect, 3);
       // The session's own scope is untouched: only the readouts widen.
       expect(restricted.startIndex, 5);
       expect(restricted.endIndex, 10);

@@ -1180,8 +1180,8 @@ final class SessionParameters {
     this.mode = SessionMode.practice,
     this.shuffle = false,
     this.masteryThreshold = 0.4,
-    this.minimumAttemptsGuardEnabled = false,
-    this.minAttempts = 2,
+    this.minimumCorrectGuardEnabled = false,
+    this.minCorrect = 2,
     this.difficultOnly = false,
     this.game = GameChoice.none,
   });
@@ -1209,11 +1209,11 @@ final class SessionParameters {
   /// Required hit rate for mastery.
   final double masteryThreshold;
 
-  /// Whether mastery additionally requires [minAttempts].
-  final bool minimumAttemptsGuardEnabled;
+  /// Whether mastery additionally requires [minCorrect] correct ratings.
+  final bool minimumCorrectGuardEnabled;
 
-  /// Minimum attempts required when the guard is enabled.
-  final int minAttempts;
+  /// Correct ratings mastery requires when the guard is enabled.
+  final int minCorrect;
 
   /// Whether the session asks only difficult units, each only in the
   /// directions it is difficult in ([LearningUnit.isDifficultIn]).
@@ -1239,8 +1239,8 @@ final class SessionParameters {
     SessionMode? mode,
     bool? shuffle,
     double? masteryThreshold,
-    bool? minimumAttemptsGuardEnabled,
-    int? minAttempts,
+    bool? minimumCorrectGuardEnabled,
+    int? minCorrect,
     bool? difficultOnly,
     GameChoice? game,
   }) {
@@ -1252,9 +1252,9 @@ final class SessionParameters {
       mode: mode ?? this.mode,
       shuffle: shuffle ?? this.shuffle,
       masteryThreshold: masteryThreshold ?? this.masteryThreshold,
-      minimumAttemptsGuardEnabled:
-          minimumAttemptsGuardEnabled ?? this.minimumAttemptsGuardEnabled,
-      minAttempts: minAttempts ?? this.minAttempts,
+      minimumCorrectGuardEnabled:
+          minimumCorrectGuardEnabled ?? this.minimumCorrectGuardEnabled,
+      minCorrect: minCorrect ?? this.minCorrect,
       difficultOnly: difficultOnly ?? this.difficultOnly,
       game: game ?? this.game,
     );

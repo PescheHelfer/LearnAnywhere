@@ -411,7 +411,7 @@ void main() {
         TerritoryState.start(questions(4)),
         const <SessionItem>[],
       );
-      // A first correct that masters at once (no minimum attempts).
+      // A first correct that masters at once (no minimum-correct guard).
       final TerritoryMark? before = state.lastChange;
       state = followTerritoryMastered(rate(state, 3, c), <SessionItem>[q(3)]);
       expect(zones(state).first, (1, 0, 0, 0));

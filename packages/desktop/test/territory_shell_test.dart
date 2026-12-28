@@ -95,7 +95,7 @@ void main() {
     SessionMode mode = SessionMode.onceThrough,
     bool holdBackEveryWrong = false,
     bool difficultOnly = false,
-    int? minAttempts,
+    int? minCorrect,
   }) {
     File(settingsPath).writeAsStringSync(
       encodeSettingsJson(
@@ -108,9 +108,9 @@ void main() {
           wrongAnswerCeilingEnabled: holdBackEveryWrong,
           wrongAnswerCeiling: holdBackEveryWrong ? 0 : 10,
           difficultOnly: difficultOnly,
-          // Mastery waits for this many attempts, when given.
-          minimumAttemptsGuardEnabled: minAttempts != null,
-          minAttempts: minAttempts ?? 2,
+          // Mastery waits for this many correct answers, when given.
+          minimumCorrectGuardEnabled: minCorrect != null,
+          minCorrect: minCorrect ?? 2,
         ),
       ),
     );
@@ -502,10 +502,10 @@ void main() {
         'session ends', (WidgetTester tester) async {
       final SemanticsHandle semantics = tester.ensureSemantics();
       await tester.runAsync(() async {
-        // One question, mastered once it has three attempts (at the default
-        // 40 % threshold).
+        // One question, mastered at its second correct answer (at the
+        // default 40 % threshold).
         File(deckPath).writeAsStringSync(encodeDeckJson(_deck(1)));
-        writeSettings(GameChoice.territory, mode: mode, minAttempts: 3);
+        writeSettings(GameChoice.territory, mode: mode, minCorrect: 2);
         await openDeck(tester);
         await startSession(tester);
         expect(board(tester).showsMastery, isTrue);
@@ -526,12 +526,18 @@ void main() {
           findsOneWidget,
         );
 
-        // A wrong between: contested.
+        // A wrong between: 1 of 2 is above the threshold, but a wrong never
+        // masters. The question is asked again, wrong on a contested board.
         await answer(tester, false);
         expect(question(), 'q1');
         expect(_readsOut(_counts(0, 0, 1, 0)), findsOneWidget);
+        expect(
+          board(tester).territories.single.questions.values.single,
+          TerritoryQuestionState.wrong,
+        );
 
-        // 2 of 3: mastered, the session ends on a claimed board.
+        // The second correct, 2 of 3: mastered, the session ends on a claimed
+        // board.
         await answer(tester, true);
         expect(question(), isNull);
         final Finder box = find.byKey(_gameBox);
@@ -562,7 +568,7 @@ void main() {
         // Two questions, each mastered at its second correct; the draw never
         // repeats the one just asked while the other is left.
         File(deckPath).writeAsStringSync(encodeDeckJson(_deck(2)));
-        writeSettings(GameChoice.territory, mode: mode, minAttempts: 2);
+        writeSettings(GameChoice.territory, mode: mode, minCorrect: 2);
         await openDeck(tester);
         await startSession(tester);
         final String first = question()!;
@@ -622,13 +628,13 @@ void main() {
       'box', (WidgetTester tester) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
     await tester.runAsync(() async {
-      // Two questions, each mastered at its second attempt (at the default
-      // 40 % threshold); the draw alternates between them.
+      // Two questions, each mastered at its second correct answer (at the
+      // default 40 % threshold); the draw alternates between them.
       File(deckPath).writeAsStringSync(encodeDeckJson(_deck(2)));
       writeSettings(
         GameChoice.territory,
         mode: SessionMode.superQuery,
-        minAttempts: 2,
+        minCorrect: 2,
       );
       await openDeck(tester);
       await startSession(tester);
@@ -674,10 +680,16 @@ void main() {
         _tally(strip, '0 mastered, 1 correct, 0 open, 1 wrong'),
         findsOneWidget,
       );
-      // The first again: its second attempt masters it.
+      // The first again: its second correct masters it.
       await answer(tester, true);
       expect(
         _tally(strip, '1 mastered, 0 correct, 0 open, 1 wrong'),
+        findsOneWidget,
+      );
+      // The second's first correct, after its wrong: not mastered yet.
+      await answer(tester, true);
+      expect(
+        _tally(strip, '1 mastered, 1 correct, 0 open, 0 wrong'),
         findsOneWidget,
       );
       await answer(tester, true);

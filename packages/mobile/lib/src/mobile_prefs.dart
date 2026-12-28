@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Typed wrapper around [SharedPreferences] for mobile-specific settings.
 ///
-/// Covers UI theme and UI language only. Guardrail settings (minimum-attempts
+/// Covers UI theme and UI language only. Guardrail settings (minimum-correct
 /// guard, wrong-answer ceiling) live in the JSON settings file managed by the
 /// core package, mirroring desktop's split between `DesktopPrefs` and
 /// `LearnAnywhereSettings`.

@@ -113,7 +113,10 @@ A *wrong* rating stays a wrong rating even when a statistics setting stops it fr
 moving a counter.
 
 **Mastery** — a unit having met the criteria that take it out of the practice pool.
-Decided from the current statistics only.
+Decided from the current statistics only: the hit rate reaches the mastery threshold
+and, when the minimum-correct guard is on, the unit has at least that many correct
+ratings. The guard counts correct ratings, never attempts, so only a correct rating
+can make a unit mastered.
 
 ## Difficult units
 

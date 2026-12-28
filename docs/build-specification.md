@@ -387,8 +387,9 @@ the next three requirements fall out automatically — do not implement the pool
 
 - **Mastery** of `(unit, direction)`:
   - mastered when `hitRate >= superStatusThreshold` (`hitRate = correct/attempts`);
-  - **Optional minimum-attempts guard** (default **OFF**): when enabled, additionally require
-    `attempts >= minAttempts` (default `2`). **Must remain optional** so a perfectly-known unit can
+  - **Optional minimum-correct guard** (default **OFF**): when enabled, additionally require
+    `correct >= minCorrect` (default `2`). It counts correct ratings, never attempts, so a wrong
+    rating can never master a unit. **Must remain optional** so a perfectly-known unit can
     leave after a single correct answer;
   - a manual **No count** or **Wrong/Actually-wrong** rating simply leaves stats unchanged/lower,
     so the item naturally stays in (or returns to) the derived pool;
@@ -550,7 +551,7 @@ menu items). Before starting, the user picks:
 - **Input mode:** with answer input, or think-only.
 - **Mode:** Practice (endless random; optional "each once") or **Super-query** (mastery loop).
 - (When Super-query) the **required super status** threshold (default 40%) and the optional
-  minimum-attempts guard.
+  minimum-correct guard.
 
 Session flow:
 - Show the **prompt** (Q fields) for the active direction in the monospace, fixed-dimension unit
@@ -587,7 +588,7 @@ Session flow:
   [ADR-0006](adr/0006-learning-time-is-a-capped-deck-wide-total.md).
 - **Time limit** — warning tone after N seconds on one unit (0 = off).
 - **With answer input** — when off, the user cannot type; reveal + self-rate flow is used.
-- **Minimum-attempts guard** — optional, default off; with value (default 2). See §5.3.
+- **Minimum-correct guard** — optional, default off; with value (default 2). See §5.3.
 - **Wrong-answer ceiling** — optional, default off; with value (default 10). See §5.3.
 
 (The legacy "inverse-correctable" request is already satisfied by the unified rating screen,
@@ -686,7 +687,7 @@ formats, and business logic implemented and unit-tested** — but no feature UI 
    super-query, statistics, search). Write **unit tests** for every rule, including: role-driven
    prompt/answer/remark selection, equal-group order-independent matching, case/accent
    normalization, all-or-nothing scoring, the rating-record rules, the super-query mastery
-   conditions (with and without the optional min-attempts guard), and the statistics buckets.
+   conditions (with and without the optional minimum-correct guard), and the statistics buckets.
 3. Scaffold **`ui_kit`** with theme tokens, dark/light themes, and the **rich-text renderer**
    (runs → `TextSpan`).
 4. Scaffold **`desktop`** and **`mobile`** apps that build and launch a blank themed shell on
@@ -715,7 +716,7 @@ this order; after each, compile, run, and pause for approval (see §10).
 5. **Learn session** (§6.4) + **Query Options** (§6.5): unified Practice screen, with-input and
    think-only flows, the unified reveal+rating screen (default pre-selected, Enter/F3/Continue),
    live session statistics, interrupt/resume, clock/time-limit, Practice + Super-query with the
-   optional min-attempts guard and wrong-answer ceiling, and the completion/extend flow.
+   optional minimum-correct guard and wrong-answer ceiling, and the completion/extend flow.
 6. **Statistics** (§6.6): bucket views, detailed view, working bar chart, save selected units as
    a new `.vok`, load/save/clear stats.
 7. **Lexicon** (§6.7): memory search and file-oriented search with display/load modes + warnings.

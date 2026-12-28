@@ -893,8 +893,8 @@ final class _DesktopHomeState extends State<_DesktopHome> with WindowListener {
       showStatisticsTime: settings.showStatisticsTime,
       showTotalTime: settings.showTotalTime,
       timeLimitSeconds: settings.timeLimitSeconds,
-      minimumAttemptsGuardEnabled: settings.minimumAttemptsGuardEnabled,
-      minAttempts: settings.minAttempts,
+      minimumCorrectGuardEnabled: settings.minimumCorrectGuardEnabled,
+      minCorrect: settings.minCorrect,
       wrongAnswerCeilingEnabled: settings.wrongAnswerCeilingEnabled,
       wrongAnswerCeiling: settings.wrongAnswerCeiling,
     );

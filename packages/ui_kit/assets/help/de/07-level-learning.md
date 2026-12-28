@@ -37,9 +37,11 @@ als unbeantwortet.
 
 Eine Einheit wird **befördert** — geht eine Stufe tiefer, was *weniger* Unterstützung
 bedeutet —, sobald die Trefferquote der aktuellen Stufe Ihre Beherrschungsschwelle
-erreicht. Es gibt **keine automatische Rückstufung**: eine falsche Antwort erhöht nur
-den Versuchszähler dieser Stufe, sie schickt eine Einheit nie wieder nach oben. Eine
-Einheit verlässt den Übungspool endgültig erst, wenn sie Stufe 0 beherrscht.
+erreicht (mit eingeschaltetem **Mindestzahl richtiger Antworten beachten** erst, wenn
+diese Stufe auch genug richtige Antworten hat). Es gibt
+**keine automatische Rückstufung**: eine falsche Antwort erhöht nur den Versuchszähler
+dieser Stufe, sie schickt eine Einheit nie wieder nach oben und befördert sie auch nie.
+Eine Einheit verlässt den Übungspool endgültig erst, wenn sie Stufe 0 beherrscht.
 
 Ist [Nur schwierige Einheiten](06-learning-sessions.md#nur-schwierige-einheiten-abfragen)
 eingeschaltet, enthält der Pool nur die schwierigen Einheiten im Bereich, jede nur in

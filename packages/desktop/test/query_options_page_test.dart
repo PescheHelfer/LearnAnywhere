@@ -45,7 +45,7 @@ void main() {
       'Wrong input correctable',
       "'Almost' similarity threshold (%)",
       'Guardrails',
-      'Minimum-attempts guard',
+      'Minimum-correct guard',
       'Wrong-answer ceiling value',
       'Time display',
       'Unit time',
@@ -91,7 +91,7 @@ void main() {
     await open(tester);
     // The defaults: every switch a value hangs on is off.
     expect(enabled("'Almost' similarity threshold (%)"), isFalse);
-    expect(enabled('Minimum attempts'), isFalse);
+    expect(enabled('Minimum correct answers'), isFalse);
     expect(enabled('Wrong-answer ceiling value'), isFalse);
     expect(enabled('Time limit (seconds)'), isFalse);
     expect(find.text('2'), findsOneWidget);
@@ -100,13 +100,13 @@ void main() {
       tester,
       options: const DesktopQueryOptions(
         almostEnabled: true,
-        minimumAttemptsGuardEnabled: true,
+        minimumCorrectGuardEnabled: true,
         wrongAnswerCeilingEnabled: true,
         showUnitTime: true,
       ),
     );
     expect(enabled("'Almost' similarity threshold (%)"), isTrue);
-    expect(enabled('Minimum attempts'), isTrue);
+    expect(enabled('Minimum correct answers'), isTrue);
     expect(enabled('Wrong-answer ceiling value'), isTrue);
     expect(enabled('Time limit (seconds)'), isTrue);
   });
