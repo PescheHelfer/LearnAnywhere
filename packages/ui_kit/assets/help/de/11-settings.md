@@ -18,8 +18,8 @@ Antwortprüfung aus; eine Änderung mitten in einer Sitzung wirkt sofort.
 | Akzente beachten | An | Unterscheidet Akzente beim Vergleich |
 | Beinahe-Treffer als „Fast“ akzeptieren | An | Schaltet das Ergebnis "Fast" frei |
 | Ähnlichkeitsschwelle für „Fast“ (%) | 80 | Wie nah ein Beinahe-Treffer sein muss, um als "Fast" zu zählen |
-| Mindestabfragen beachten | Aus | Siehe unten |
-| Mindestabfragen | 2 | Wert für den obigen Schutz |
+| Mindestzahl richtiger Antworten beachten | Aus | Siehe unten |
+| Mindestzahl richtiger Antworten | 2 | Wert für den obigen Schutz |
 | Falsch-Antworten begrenzen | Aus | Siehe unten |
 | Grenze für falsche Antworten | 10 | Wert für die obige Begrenzung |
 | Einheitszeit | Aus | Zeigt die Anzeige **Einheitszeit**: wie lange die aktuelle Einheit schon auf dem Bildschirm steht |

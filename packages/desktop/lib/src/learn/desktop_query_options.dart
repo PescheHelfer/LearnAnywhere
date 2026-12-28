@@ -15,8 +15,8 @@ final class DesktopQueryOptions {
     this.showStatisticsTime = false,
     this.showTotalTime = false,
     this.timeLimitSeconds = 0,
-    this.minimumAttemptsGuardEnabled = false,
-    this.minAttempts = 2,
+    this.minimumCorrectGuardEnabled = false,
+    this.minCorrect = 2,
     this.wrongAnswerCeilingEnabled = false,
     this.wrongAnswerCeiling = 10,
   });
@@ -57,11 +57,11 @@ final class DesktopQueryOptions {
   /// Warning time limit in seconds. Zero disables the warning.
   final int timeLimitSeconds;
 
-  /// Whether mastery requires a minimum number of attempts.
-  final bool minimumAttemptsGuardEnabled;
+  /// Whether mastery requires a minimum number of correct ratings.
+  final bool minimumCorrectGuardEnabled;
 
-  /// Minimum attempts required when the guard is enabled.
-  final int minAttempts;
+  /// Correct ratings mastery requires when the guard is enabled.
+  final int minCorrect;
 
   /// Whether wrong answers stop being counted after a ceiling.
   final bool wrongAnswerCeilingEnabled;
@@ -106,8 +106,8 @@ final class DesktopQueryOptions {
     bool? showStatisticsTime,
     bool? showTotalTime,
     int? timeLimitSeconds,
-    bool? minimumAttemptsGuardEnabled,
-    int? minAttempts,
+    bool? minimumCorrectGuardEnabled,
+    int? minCorrect,
     bool? wrongAnswerCeilingEnabled,
     int? wrongAnswerCeiling,
   }) {
@@ -125,9 +125,9 @@ final class DesktopQueryOptions {
       showStatisticsTime: showStatisticsTime ?? this.showStatisticsTime,
       showTotalTime: showTotalTime ?? this.showTotalTime,
       timeLimitSeconds: timeLimitSeconds ?? this.timeLimitSeconds,
-      minimumAttemptsGuardEnabled:
-          minimumAttemptsGuardEnabled ?? this.minimumAttemptsGuardEnabled,
-      minAttempts: minAttempts ?? this.minAttempts,
+      minimumCorrectGuardEnabled:
+          minimumCorrectGuardEnabled ?? this.minimumCorrectGuardEnabled,
+      minCorrect: minCorrect ?? this.minCorrect,
       wrongAnswerCeilingEnabled:
           wrongAnswerCeilingEnabled ?? this.wrongAnswerCeilingEnabled,
       wrongAnswerCeiling: wrongAnswerCeiling ?? this.wrongAnswerCeiling,

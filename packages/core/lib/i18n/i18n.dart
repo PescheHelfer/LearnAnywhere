@@ -1247,7 +1247,7 @@ enum LearnAnywhereMessage {
   /// Heading of the group of options deciding how an answer is matched.
   queryOptionsAnswerMatching,
 
-  /// Heading of the group holding the minimum-attempts guard and the
+  /// Heading of the group holding the minimum-correct guard and the
   /// wrong-answer ceiling.
   queryOptionsGuardrails,
 
@@ -1269,11 +1269,11 @@ enum LearnAnywhereMessage {
   /// Require typed answers option.
   queryOptionWithAnswerInput,
 
-  /// Minimum-attempts guard option.
-  queryOptionMinimumAttemptsGuard,
+  /// Minimum-correct guard option.
+  queryOptionMinimumCorrectGuard,
 
-  /// Minimum attempts value option.
-  queryOptionMinimumAttempts,
+  /// Minimum correct answers value option.
+  queryOptionMinimumCorrect,
 
   /// Wrong-answer ceiling option.
   queryOptionWrongAnswerCeiling,
@@ -2630,9 +2630,9 @@ final class LearnAnywhereCatalog {
           'the Unit time pill is highlighted; the session goes on. 0 means no '
           'limit. Needs Unit time on.',
       LearnAnywhereMessage.queryOptionWithAnswerInput: 'Require typed answers',
-      LearnAnywhereMessage.queryOptionMinimumAttemptsGuard:
-          'Minimum-attempts guard',
-      LearnAnywhereMessage.queryOptionMinimumAttempts: 'Minimum attempts',
+      LearnAnywhereMessage.queryOptionMinimumCorrectGuard:
+          'Minimum-correct guard',
+      LearnAnywhereMessage.queryOptionMinimumCorrect: 'Minimum correct answers',
       LearnAnywhereMessage.queryOptionWrongAnswerCeiling:
           'Wrong-answer ceiling',
       LearnAnywhereMessage.queryOptionWrongAnswerCeilingValue:
@@ -3648,9 +3648,10 @@ final class LearnAnywhereCatalog {
           'geht weiter. 0 bedeutet kein Limit. Setzt Einheitszeit voraus.',
       LearnAnywhereMessage.queryOptionWithAnswerInput:
           'Mit Eingabe der Antwort',
-      LearnAnywhereMessage.queryOptionMinimumAttemptsGuard:
-          'Mindestabfragen beachten',
-      LearnAnywhereMessage.queryOptionMinimumAttempts: 'Mindestabfragen',
+      LearnAnywhereMessage.queryOptionMinimumCorrectGuard:
+          'Mindestzahl richtiger Antworten beachten',
+      LearnAnywhereMessage.queryOptionMinimumCorrect:
+          'Mindestzahl richtiger Antworten',
       LearnAnywhereMessage.queryOptionWrongAnswerCeiling:
           'Falsch-Antworten begrenzen',
       LearnAnywhereMessage.queryOptionWrongAnswerCeilingValue:

@@ -34,10 +34,11 @@ as unanswered.
 ## Moving down the ladder
 
 A unit **promotes** — moves to the next level down, meaning *less* support — the moment
-its current level's own accuracy reaches your mastery threshold. There is **no
-automatic demotion**: a wrong answer only adds to that level's own attempt count, it
-never sends a unit back up. A unit leaves the practice pool for good only once it has
-mastered level 0.
+its current level's own accuracy reaches your mastery threshold (with the
+**Minimum-correct guard** on, once that level also has enough correct answers). There is
+**no automatic demotion**: a wrong answer only adds to that level's own attempt count,
+it never sends a unit back up, and it never promotes one either. A unit leaves the
+practice pool for good only once it has mastered level 0.
 
 With [Difficult units only](06-learning-sessions.md#asking-difficult-units-only)
 switched on, the pool holds just the difficult units in the range, each only in the

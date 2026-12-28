@@ -181,22 +181,22 @@ final class QueryOptionsPage extends StatelessWidget {
       ),
       _SwitchOption(
         title: messages.message(
-          LearnAnywhereMessage.queryOptionMinimumAttemptsGuard,
+          LearnAnywhereMessage.queryOptionMinimumCorrectGuard,
         ),
-        value: options.minimumAttemptsGuardEnabled,
+        value: options.minimumCorrectGuardEnabled,
         onChanged: (bool value) {
-          onChanged(options.copyWith(minimumAttemptsGuardEnabled: value));
+          onChanged(options.copyWith(minimumCorrectGuardEnabled: value));
         },
       ),
       _NumberOption(
         title: messages.message(
-          LearnAnywhereMessage.queryOptionMinimumAttempts,
+          LearnAnywhereMessage.queryOptionMinimumCorrect,
         ),
-        value: options.minAttempts,
+        value: options.minCorrect,
         minimum: 1,
-        enabled: options.minimumAttemptsGuardEnabled,
+        enabled: options.minimumCorrectGuardEnabled,
         onChanged: (int value) {
-          onChanged(options.copyWith(minAttempts: value));
+          onChanged(options.copyWith(minCorrect: value));
         },
       ),
       _SwitchOption(

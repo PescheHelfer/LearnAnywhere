@@ -87,9 +87,9 @@ answer.
 
 ## Guardrails
 
-- **Minimum-attempts guard**, with a **Minimum attempts** value, prevents a unit from
-  counting as mastered on a lucky first try — it must also have been attempted at least
-  this many times.
+- **Minimum-correct guard**, with a **Minimum correct answers** value, prevents a unit
+  from counting as mastered on a lucky first try — it must also have been answered
+  correctly at least this many times. A wrong answer therefore never masters a unit.
 - **Wrong-answer ceiling**, with a **Wrong-answer ceiling value**, stops adding to a
   unit's wrong count once it has accumulated that many — useful if you would rather a
   handful of early mistakes not dominate its long-term accuracy forever.

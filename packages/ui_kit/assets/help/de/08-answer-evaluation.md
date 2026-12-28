@@ -100,9 +100,10 @@ haben, die nichts damit zu tun haben, ob Sie die Antwort wussten.
 
 ## Schutzmechanismen
 
-- **Mindestabfragen beachten** verhindert mit dem Wert **Mindestabfragen**, dass eine
-  Einheit schon beim ersten Glückstreffer als gemeistert gilt — sie muss auch
-  mindestens so oft abgefragt worden sein.
+- **Mindestzahl richtiger Antworten beachten** verhindert mit dem Wert
+  **Mindestzahl richtiger Antworten**, dass eine Einheit schon beim ersten Glückstreffer
+  als gemeistert gilt — sie muss auch mindestens so oft richtig beantwortet worden sein.
+  Eine falsche Antwort lässt eine Einheit deshalb nie als gemeistert gelten.
 - **Falsch-Antworten begrenzen** stoppt mit dem Wert **Grenze für falsche Antworten**
   das weitere Hinzufügen zum Falsch-Zähler einer Einheit, sobald diese Anzahl erreicht
   ist — nützlich, wenn eine Handvoll früher Fehler nicht auf Dauer die langfristige

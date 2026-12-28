@@ -194,8 +194,8 @@ final class LearnAnywhereSettings {
     this.showStatisticsTime = false,
     this.showTotalTime = false,
     this.timeLimitSeconds = 0,
-    this.minimumAttemptsGuardEnabled = false,
-    this.minAttempts = 2,
+    this.minimumCorrectGuardEnabled = false,
+    this.minCorrect = 2,
     this.wrongAnswerCeilingEnabled = false,
     this.wrongAnswerCeiling = 10,
     this.mode = SessionMode.superQuery,
@@ -254,11 +254,11 @@ final class LearnAnywhereSettings {
   /// Warning time limit in seconds. Zero disables the warning.
   final int timeLimitSeconds;
 
-  /// Whether mastery requires a minimum number of attempts.
-  final bool minimumAttemptsGuardEnabled;
+  /// Whether mastery requires a minimum number of correct ratings.
+  final bool minimumCorrectGuardEnabled;
 
-  /// Minimum attempts required when the guard is enabled.
-  final int minAttempts;
+  /// Correct ratings mastery requires when the guard is enabled.
+  final int minCorrect;
 
   /// Whether wrong answers stop being counted after a ceiling.
   final bool wrongAnswerCeilingEnabled;
@@ -363,8 +363,8 @@ final class LearnAnywhereSettings {
     bool? showStatisticsTime,
     bool? showTotalTime,
     int? timeLimitSeconds,
-    bool? minimumAttemptsGuardEnabled,
-    int? minAttempts,
+    bool? minimumCorrectGuardEnabled,
+    int? minCorrect,
     bool? wrongAnswerCeilingEnabled,
     int? wrongAnswerCeiling,
     SessionMode? mode,
@@ -400,9 +400,9 @@ final class LearnAnywhereSettings {
       showStatisticsTime: showStatisticsTime ?? this.showStatisticsTime,
       showTotalTime: showTotalTime ?? this.showTotalTime,
       timeLimitSeconds: timeLimitSeconds ?? this.timeLimitSeconds,
-      minimumAttemptsGuardEnabled:
-          minimumAttemptsGuardEnabled ?? this.minimumAttemptsGuardEnabled,
-      minAttempts: minAttempts ?? this.minAttempts,
+      minimumCorrectGuardEnabled:
+          minimumCorrectGuardEnabled ?? this.minimumCorrectGuardEnabled,
+      minCorrect: minCorrect ?? this.minCorrect,
       wrongAnswerCeilingEnabled:
           wrongAnswerCeilingEnabled ?? this.wrongAnswerCeilingEnabled,
       wrongAnswerCeiling: wrongAnswerCeiling ?? this.wrongAnswerCeiling,
@@ -441,8 +441,8 @@ final class LearnAnywhereSettings {
         other.showStatisticsTime == showStatisticsTime &&
         other.showTotalTime == showTotalTime &&
         other.timeLimitSeconds == timeLimitSeconds &&
-        other.minimumAttemptsGuardEnabled == minimumAttemptsGuardEnabled &&
-        other.minAttempts == minAttempts &&
+        other.minimumCorrectGuardEnabled == minimumCorrectGuardEnabled &&
+        other.minCorrect == minCorrect &&
         other.wrongAnswerCeilingEnabled == wrongAnswerCeilingEnabled &&
         other.wrongAnswerCeiling == wrongAnswerCeiling &&
         other.mode == mode &&
@@ -477,8 +477,8 @@ final class LearnAnywhereSettings {
     showStatisticsTime,
     showTotalTime,
     timeLimitSeconds,
-    minimumAttemptsGuardEnabled,
-    minAttempts,
+    minimumCorrectGuardEnabled,
+    minCorrect,
     wrongAnswerCeilingEnabled,
     wrongAnswerCeiling,
     mode,
@@ -561,8 +561,10 @@ Map<String, Object?> encodeSettings(LearnAnywhereSettings settings) {
     'showStatisticsTime': settings.showStatisticsTime,
     'showTotalTime': settings.showTotalTime,
     'timeLimitSeconds': settings.timeLimitSeconds,
-    'minimumAttemptsGuardEnabled': settings.minimumAttemptsGuardEnabled,
-    'minAttempts': settings.minAttempts,
+    // The guard's keys keep their former names, from when it counted attempts
+    // rather than correct ratings, so a learner's guard and value carry over.
+    'minimumAttemptsGuardEnabled': settings.minimumCorrectGuardEnabled,
+    'minAttempts': settings.minCorrect,
     'wrongAnswerCeilingEnabled': settings.wrongAnswerCeilingEnabled,
     'wrongAnswerCeiling': settings.wrongAnswerCeiling,
     'mode': settings.mode.name,
@@ -643,11 +645,11 @@ LearnAnywhereSettings decodeSettings(Object? value) {
     ),
     showTotalTime: _bool(json['showTotalTime'], defaults.showTotalTime),
     timeLimitSeconds: _int(json['timeLimitSeconds'], defaults.timeLimitSeconds),
-    minimumAttemptsGuardEnabled: _bool(
+    minimumCorrectGuardEnabled: _bool(
       json['minimumAttemptsGuardEnabled'],
-      defaults.minimumAttemptsGuardEnabled,
+      defaults.minimumCorrectGuardEnabled,
     ),
-    minAttempts: _int(json['minAttempts'], defaults.minAttempts),
+    minCorrect: _int(json['minAttempts'], defaults.minCorrect),
     wrongAnswerCeilingEnabled: _bool(
       json['wrongAnswerCeilingEnabled'],
       defaults.wrongAnswerCeilingEnabled,

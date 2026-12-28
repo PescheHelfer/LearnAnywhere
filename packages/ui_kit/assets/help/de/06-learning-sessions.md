@@ -81,11 +81,12 @@ erweitern** Sie hierher zurückbringt, um den Bereich zu erweitern.
   hinunter, bis Sie sie aus dem Nichts hervorbringen können. Dieser Modus hat ein
   eigenes Kapitel: [Stufenlernen](07-level-learning.md).
 - **Drill-Modus** hält einen Pool aus jeder noch nicht **gemeisterten** Einheit —
-  Trefferquote unterhalb der Beherrschungsschwelle — und fragt aus diesem Pool, bis er
-  leer ist. Der Pool wird jedes Mal neu aus Ihrer Statistik berechnet; ein Anheben der
-  Schwelle oder ein Erweitern des Einheitenbereichs bringt Einheiten also zurück, ohne
-  bereits Verzeichnetes zu verlieren. Sie können mittendrin aufhören und später
-  fortsetzen, auch nach einem Neustart des Programms.
+  Trefferquote unterhalb der Beherrschungsschwelle oder, mit eingeschaltetem
+  **Mindestzahl richtiger Antworten beachten**, noch zu wenige richtige Antworten — und
+  fragt aus diesem Pool, bis er leer ist. Der Pool wird jedes Mal neu aus Ihrer
+  Statistik berechnet; ein Anheben der Schwelle oder ein Erweitern des Einheitenbereichs
+  bringt Einheiten also zurück, ohne bereits Verzeichnetes zu verlieren. Sie können
+  mittendrin aufhören und später fortsetzen, auch nach einem Neustart des Programms.
 - **Endlos-Modus** wählt zufällig aus dem gesamten Bereich, solange Sie weitermachen;
   nichts wird je aus dem Pool entfernt.
 - **Einmal durchgehen** fragt jede Einheit im Bereich genau einmal und ist dann fertig.

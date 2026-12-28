@@ -347,11 +347,11 @@ void main() {
 
   test('loadSettings and saveSettings round-trip, beside the library', () async {
     final LearnAnywhereSettings defaults = await service.loadSettings();
-    expect(defaults.minimumAttemptsGuardEnabled, isFalse);
+    expect(defaults.minimumCorrectGuardEnabled, isFalse);
 
     const LearnAnywhereSettings guardrails = LearnAnywhereSettings(
-      minimumAttemptsGuardEnabled: true,
-      minAttempts: 3,
+      minimumCorrectGuardEnabled: true,
+      minCorrect: 3,
       wrongAnswerCeilingEnabled: true,
       wrongAnswerCeiling: 5,
     );
@@ -362,8 +362,8 @@ void main() {
     expect(settingsFile.parent.path, documents.path);
 
     final LearnAnywhereSettings reloaded = await service.loadSettings();
-    expect(reloaded.minimumAttemptsGuardEnabled, isTrue);
-    expect(reloaded.minAttempts, 3);
+    expect(reloaded.minimumCorrectGuardEnabled, isTrue);
+    expect(reloaded.minCorrect, 3);
     expect(reloaded.wrongAnswerCeilingEnabled, isTrue);
     expect(reloaded.wrongAnswerCeiling, 5);
   });
@@ -375,22 +375,22 @@ void main() {
     File(await service.settingsFilePath()).writeAsStringSync(
       encodeSettingsJson(
         const LearnAnywhereSettings(
-          minAttempts: 4,
+          minCorrect: 4,
           recentDeckPaths: <String>['/decks/french.vok', '/decks/latin.vok'],
         ),
       ),
     );
 
     final LearnAnywhereSettings loaded = await service.loadSettings();
-    expect(loaded.minAttempts, 4);
+    expect(loaded.minCorrect, 4);
     expect(loaded.recentDeckPaths, <String>[
       '/decks/french.vok',
       '/decks/latin.vok',
     ]);
 
-    await service.saveSettings(loaded.copyWith(minAttempts: 6));
+    await service.saveSettings(loaded.copyWith(minCorrect: 6));
     final LearnAnywhereSettings resaved = await service.loadSettings();
-    expect(resaved.minAttempts, 6);
+    expect(resaved.minCorrect, 6);
     expect(resaved.recentDeckPaths, loaded.recentDeckPaths);
   });
 }

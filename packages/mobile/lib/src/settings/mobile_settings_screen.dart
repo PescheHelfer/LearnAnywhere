@@ -172,24 +172,24 @@ final class _MobileSettingsScreenState extends State<MobileSettingsScreen> {
             const SizedBox(height: LearnAnywhereTokens.gapMedium),
             MobileToggleRow(
               label: messages.message(
-                LearnAnywhereMessage.queryOptionMinimumAttemptsGuard,
+                LearnAnywhereMessage.queryOptionMinimumCorrectGuard,
               ),
-              value: settings.minimumAttemptsGuardEnabled,
+              value: settings.minimumCorrectGuardEnabled,
               onChanged: (bool value) {
                 _applySettings(
-                  settings.copyWith(minimumAttemptsGuardEnabled: value),
+                  settings.copyWith(minimumCorrectGuardEnabled: value),
                 );
               },
             ),
             MobileNumberRow(
               label: messages.message(
-                LearnAnywhereMessage.queryOptionMinimumAttempts,
+                LearnAnywhereMessage.queryOptionMinimumCorrect,
               ),
-              value: settings.minAttempts,
+              value: settings.minCorrect,
               minimum: 1,
-              enabled: settings.minimumAttemptsGuardEnabled,
+              enabled: settings.minimumCorrectGuardEnabled,
               onChanged: (int value) {
-                _applySettings(settings.copyWith(minAttempts: value));
+                _applySettings(settings.copyWith(minCorrect: value));
               },
             ),
             MobileToggleRow(
