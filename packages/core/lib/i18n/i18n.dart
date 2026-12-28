@@ -630,6 +630,9 @@ enum LearnAnywhereMessage {
   /// About page version history entry for 1.5.0.
   aboutVersion1500,
 
+  /// About page version history entry for 1.6.0.
+  aboutVersion1600,
+
   /// About page bundled-font credit.
   aboutFontCredit,
 
@@ -2342,6 +2345,12 @@ final class LearnAnywhereCatalog {
           'Lexicon search folder, searched by mask and by the categories '
           'of one mask; several ticked categories remembered per mask; '
           'Ctrl+click on an isolated bucket shows all again.',
+      LearnAnywhereMessage.aboutVersion1600:
+          '1.6.0 – Games while learning: Tug of War and Territory, chosen '
+          'under Game on Practice setup, with Games... under Options; Esc '
+          'and other screens only pause a session, Continue in Learn '
+          'resumes it; Minimum-correct guard counts correct answers, not '
+          'attempts; What\'s new... in Help; Updates chapter in the guide.',
       LearnAnywhereMessage.aboutFontCredit:
           'Lab Mono font by Martin Wecke, licensed under OFL-1.1',
       LearnAnywhereMessage.editorEmptyTitle: 'No learning units',
@@ -3342,6 +3351,13 @@ final class LearnAnywhereCatalog {
           'Maske und nach Kategorien einer Maske; mehrere angekreuzte '
           'Kategorien je Maske gemerkt; Strg+Klick auf einen einzeln '
           'angezeigten Bereich zeigt wieder alle.',
+      LearnAnywhereMessage.aboutVersion1600:
+          '1.6.0 – Spiele beim Lernen: Tauziehen und Eroberung, gewählt '
+          'unter Spiel in Übung einrichten, mit Spiele... unter Optionen; '
+          'Esc und andere Bildschirme unterbrechen eine Sitzung nur, '
+          'Fortsetzen unter Lern setzt sie fort; Mindestzahl richtiger '
+          'Antworten statt Versuche; Was ist neu... unter Hilfe; Kapitel '
+          'Updates im Handbuch.',
       LearnAnywhereMessage.aboutFontCredit:
           'Schriftart Lab Mono von Martin Wecke, lizenziert unter OFL-1.1',
       LearnAnywhereMessage.editorEmptyTitle: 'Keine Lerneinheiten',
